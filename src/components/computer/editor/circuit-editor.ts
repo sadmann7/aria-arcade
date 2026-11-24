@@ -19,24 +19,27 @@ import {
 } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/react/primitive";
 
-import { gateSize, type Layout, readSum } from "@/lib/adder";
+import { readSum } from "@/lib/builds/adder";
+import {
+  type Gate,
+  type GateKind,
+  gateSize,
+  hasOutput,
+  type Layout,
+  parsePort,
+  portKey,
+  type Signals,
+  type Wire,
+} from "@/lib/circuit/circuit";
 import {
   canConnect,
   connect as connectWire,
-  type Gate,
-  type GateKind,
-  hasOutput,
-  isSame,
   nextLabel,
-  parsePort,
-  portKey,
   removeGate,
-  type Signals,
-  step,
-  type Wire,
-} from "@/lib/circuit";
+} from "@/lib/circuit/edit";
+import { isSame, step } from "@/lib/circuit/simulate";
 
-interface BoardOptions {
+interface CircuitEditorOptions {
   layout: Layout;
   tickMs?: number;
 }
@@ -47,7 +50,7 @@ interface Viewport {
   zoom: number;
 }
 
-interface BoardState {
+interface CircuitEditorState {
   gates: Gate[];
   wires: Wire[];
   positions: Record<string, MovePoint>;
@@ -101,14 +104,14 @@ const portNames: Record<string, string> = {
   out: "output",
 };
 
-function gateAt(state: BoardState, id: string): MovePoint {
+function gateAt(state: CircuitEditorState, id: string): MovePoint {
   const at = state.positions[id] ?? { x: 0, y: 0 };
   const draft = state.moving;
   if (!draft?.keys.includes(id)) return at;
   return { x: at.x + draft.dx, y: at.y + draft.dy };
 }
 
-function portPoint(state: BoardState, key: string): MovePoint {
+function portPoint(state: CircuitEditorState, key: string): MovePoint {
   const { id, port } = parsePort(key);
   const at = gateAt(state, id);
   const offset = portOffsets[port] ?? { x: 0, y: 0 };
@@ -120,7 +123,7 @@ function curve(from: MovePoint, to: MovePoint) {
   return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
 }
 
-function draftPath(state: BoardState) {
+function draftPath(state: CircuitEditorState) {
   const draft = state.connecting;
   if (!draft) return "";
   const from = portPoint(state, draft.from);
@@ -134,10 +137,10 @@ function sourceOf(key: string) {
 
 let nextId = 0;
 
-export const board = definePrimitive({
-  name: "board",
+export const circuitEditor = definePrimitive({
+  name: "circuit-editor",
   options: { layout: "value", tickMs: "number" },
-  state: (options: BoardOptions) => ({
+  state: (options: CircuitEditorOptions) => ({
     gates: options.layout.gates,
     wires: options.layout.wires,
     positions: options.layout.positions,
@@ -203,7 +206,7 @@ export const board = definePrimitive({
       if (next) restoreEdit(next, `Redid ${next.action}.`);
     };
 
-    const viewport = createViewport<BoardState>(context, {
+    const viewport = createViewport<CircuitEditorState>(context, {
       key: "viewport",
       surface: root,
       minZoom: () => 0.2,
@@ -211,7 +214,7 @@ export const board = definePrimitive({
       message: (zoom) => `Board at ${Math.round(zoom * 100)} percent`,
     });
 
-    const move = createMove<BoardState>(context, {
+    const move = createMove<CircuitEditorState>(context, {
       key: "positions",
       draft: "moving",
       step: () => 8,
@@ -231,7 +234,7 @@ export const board = definePrimitive({
       },
     });
 
-    const connect = createConnect<BoardState>(context, {
+    const connect = createConnect<CircuitEditorState>(context, {
       slot: "port",
       draft: "connecting",
       canConnect,
@@ -252,7 +255,7 @@ export const board = definePrimitive({
       },
     });
 
-    const roving = createRovingFocus<BoardState, KeyedProps>(context, {
+    const roving = createRovingFocus<CircuitEditorState, KeyedProps>(context, {
       slot: "gate",
       key: "focused",
       move: spatialMove(),
@@ -471,7 +474,7 @@ export const board = definePrimitive({
     root: slot<
       {},
       Pick<
-        BoardState,
+        CircuitEditorState,
         | "gates"
         | "wires"
         | "signals"
@@ -523,8 +526,8 @@ export const board = definePrimitive({
         style: css({ position: "absolute", left: "0", top: "0" }),
       }),
       live: live<
-        BoardState,
-        { viewport: ReturnType<typeof createViewport<BoardState>> },
+        CircuitEditorState,
+        { viewport: ReturnType<typeof createViewport<CircuitEditorState>> },
         {}
       >((state, { api }) => ({ style: api.viewport.style(state) })),
     }),
@@ -572,8 +575,8 @@ export const board = definePrimitive({
         };
       },
       live: live<
-        BoardState,
-        { move: ReturnType<typeof createMove<BoardState>> },
+        CircuitEditorState,
+        { move: ReturnType<typeof createMove<CircuitEditorState>> },
         KeyedProps
       >((state, { api, key }) => ({
         style: api.move.style(state, key),
@@ -608,8 +611,8 @@ export const board = definePrimitive({
         };
       },
       live: live<
-        BoardState,
-        { connect: ReturnType<typeof createConnect<BoardState>> },
+        CircuitEditorState,
+        { connect: ReturnType<typeof createConnect<CircuitEditorState>> },
         KeyedProps
       >((state, { api, key }) => {
         const at = portPoint(state, key);
@@ -631,9 +634,11 @@ export const board = definePrimitive({
         d: curve(portPoint(state, props.from), portPoint(state, props.to)),
         "data-on": state.signals[sourceOf(props.from)] ? "" : undefined,
       }),
-      live: live<BoardState, unknown, WireProps>((state, { props }) => ({
-        d: curve(portPoint(state, props.from), portPoint(state, props.to)),
-      })),
+      live: live<CircuitEditorState, unknown, WireProps>(
+        (state, { props }) => ({
+          d: curve(portPoint(state, props.from), portPoint(state, props.to)),
+        }),
+      ),
     }),
     control: slot<KeyedProps>({
       props: { value: "string" },
@@ -656,12 +661,14 @@ export const board = definePrimitive({
     }),
     draft: slot({
       attrs: (state) => ({ d: draftPath(state) }),
-      live: live<BoardState, unknown, {}>((state) => ({ d: draftPath(state) })),
+      live: live<CircuitEditorState, unknown, {}>((state) => ({
+        d: draftPath(state),
+      })),
     }),
   }),
 });
 
-const parts = createParts(board, {
+const parts = createParts(circuitEditor, {
   root: "div",
   world: "div",
   gate: "button",
@@ -671,10 +678,10 @@ const parts = createParts(board, {
   control: "button",
 });
 
-export const Board = parts.Root;
-export const BoardWorld = parts.World;
-export const BoardGate = parts.Gate;
-export const BoardPort = parts.Port;
-export const BoardWire = parts.Wire;
-export const BoardDraft = parts.Draft;
-export const BoardControl = parts.Control;
+export const CircuitEditor = parts.Root;
+export const CircuitWorld = parts.World;
+export const CircuitGate = parts.Gate;
+export const CircuitPort = parts.Port;
+export const CircuitWire = parts.Wire;
+export const CircuitDraft = parts.Draft;
+export const CircuitControl = parts.Control;

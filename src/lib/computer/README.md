@@ -20,6 +20,6 @@ pnpm dev
   moves a gate, C starts a wire from the focused gate's output (arrows pick
   an input, Enter connects), Delete removes a gate.
 
-`src/lib/circuit.ts` is the simulation and `src/lib/adder.ts` builds the
+`src/lib/circuit` holds the simulation and `src/lib/builds/adder.ts` builds the
 adder. The tests check the adder against every pair of 4-bit numbers, with and
 without a carry in.

@@ -1,0 +1,58 @@
+/**
+ * Every NAND reads its inputs from the previous tick, so each tick moves a
+ * signal through one gate.
+ */
+import {
+  type Circuit,
+  parsePort,
+  portKey,
+  type Signals,
+} from "@/lib/circuit/circuit";
+
+export function step(
+  circuit: Circuit,
+  signals: Signals,
+  switches: Signals,
+): Signals {
+  const driver = new Map<string, string>();
+  for (const wire of circuit.wires) {
+    driver.set(wire.to, parsePort(wire.from).id);
+  }
+  const read = (id: string, port: string) => {
+    const source = driver.get(portKey(id, port));
+    return source === undefined ? false : (signals[source] ?? false);
+  };
+
+  const next: Signals = {};
+  for (const gate of circuit.gates) {
+    if (gate.kind === "switch") next[gate.id] = switches[gate.id] ?? false;
+    if (gate.kind === "nand") {
+      next[gate.id] = !(read(gate.id, "a") && read(gate.id, "b"));
+    }
+    if (gate.kind === "lamp") next[gate.id] = read(gate.id, "in");
+  }
+  return next;
+}
+
+export function isSame(a: Signals, b: Signals) {
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => a[key] === b[key])
+  );
+}
+
+export function settle(
+  circuit: Circuit,
+  signals: Signals,
+  switches: Signals,
+  limit = 1000,
+) {
+  let current = signals;
+  for (let ticks = 0; ticks < limit; ticks++) {
+    const next = step(circuit, current, switches);
+    if (isSame(next, current)) return { signals: current, ticks, stable: true };
+    current = next;
+  }
+  return { signals: current, ticks: limit, stable: false };
+}

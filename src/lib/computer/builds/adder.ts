@@ -1,23 +1,16 @@
-import type { MovePoint } from "@ui-sdk/core";
-
 import {
-  type Circuit,
   type Gate,
   type GateKind,
+  type Layout,
+  type Point,
   portKey,
   type Wire,
-} from "@/lib/circuit";
+} from "@/lib/circuit/circuit";
 
 export const bits = 4;
 
-export const gateSize = { width: 72, height: 56 };
-
 const column = 128;
 const row = 232;
-
-export interface Layout extends Circuit {
-  positions: Record<string, MovePoint>;
-}
 
 export function aSwitch(bit: number) {
   return `a${bit}`;
@@ -38,9 +31,9 @@ export const carryOut = "cout";
 export function fourBitAdder(): Layout {
   const gates: Gate[] = [];
   const wires: Wire[] = [];
-  const positions: Record<string, MovePoint> = {};
+  const positions: Record<string, Point> = {};
 
-  const add = (id: string, kind: GateKind, label: string, at: MovePoint) => {
+  const add = (id: string, kind: GateKind, label: string, at: Point) => {
     gates.push({ id, kind, label });
     positions[id] = at;
   };

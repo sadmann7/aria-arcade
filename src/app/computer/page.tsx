@@ -1,4 +1,4 @@
-import { CircuitBoard } from "@/components/board/circuit-board";
+import { EditorScreen } from "@/components/editor/editor-screen";
 
 export default function Page() {
   return (
@@ -10,7 +10,7 @@ export default function Page() {
           through one gate.
         </p>
       </header>
-      <CircuitBoard />
+      <EditorScreen />
     </main>
   );
 }

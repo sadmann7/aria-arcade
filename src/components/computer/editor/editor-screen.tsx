@@ -1,0 +1,98 @@
+"use client";
+
+import * as React from "react";
+
+import {
+  CircuitDraft,
+  CircuitEditor,
+  CircuitGate,
+  CircuitPort,
+  CircuitWire,
+  CircuitWorld,
+} from "@/components/editor/circuit-editor";
+import { ClockToolbar } from "@/components/editor/clock-toolbar";
+import { GateFace, gateVariants } from "@/components/editor/gate-face";
+import { AdderReadout } from "@/components/editor/readout";
+import { fourBitAdder } from "@/lib/builds/adder";
+import { hasOutput, inputsOf, portKey } from "@/lib/circuit/circuit";
+
+const layout = fourBitAdder();
+
+const panel =
+  "absolute rounded-xl border border-border bg-popover backdrop-blur-sm";
+
+export function EditorScreen() {
+  return (
+    <CircuitEditor
+      layout={layout}
+      aria-label="Four-bit adder built from NAND gates"
+      className="relative min-h-0 flex-1 cursor-grab bg-background bg-[radial-gradient(var(--color-grid)_1px,transparent_1px)] bg-size-[16px_16px] outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-ring)]"
+    >
+      {(state) => (
+        <>
+          <CircuitWorld>
+            <svg
+              className="pointer-events-none absolute overflow-visible"
+              width="1"
+              height="1"
+              aria-hidden
+            >
+              {state.wires.map((wire) => (
+                <CircuitWire
+                  key={`${wire.from}>${wire.to}`}
+                  value={`${wire.from}>${wire.to}`}
+                  from={wire.from}
+                  to={wire.to}
+                  className="fill-none stroke-wire stroke-2 transition-[stroke] duration-80 ease-linear data-on:stroke-signal data-on:drop-shadow-[0_0_3px_var(--color-signal-glow)]"
+                />
+              ))}
+              <CircuitDraft className="fill-none stroke-ring stroke-2 [stroke-dasharray:6_4]" />
+            </svg>
+            {state.gates.map((gate) => (
+              <CircuitGate
+                key={gate.id}
+                value={gate.id}
+                className={gateVariants(gate.kind)}
+              >
+                <GateFace gate={gate} />
+              </CircuitGate>
+            ))}
+            {state.gates.flatMap((gate) =>
+              [
+                ...inputsOf(gate.kind),
+                ...(hasOutput(gate.kind) ? ["out"] : []),
+              ].map((port) => (
+                <CircuitPort
+                  key={portKey(gate.id, port)}
+                  value={portKey(gate.id, port)}
+                  className="-mt-1.5 -ml-1.5 size-3 cursor-crosshair rounded-full border-2 border-wire bg-background p-0 data-[connect=candidate]:border-ring data-[connect=source]:border-ring data-[connect=source]:bg-ring data-[connect=target]:border-ring data-[connect=target]:bg-ring data-[direction=out]:data-on:border-signal data-[direction=out]:data-on:bg-signal"
+                />
+              )),
+            )}
+          </CircuitWorld>
+
+          <AdderReadout
+            className={`${panel} top-4 right-4 max-[720px]:left-4 max-[720px]:justify-between max-[720px]:gap-2`}
+            switches={state.switches}
+            signals={state.signals}
+            stable={state.stable}
+            tick={state.tick}
+          />
+
+          <ClockToolbar
+            className={`${panel} bottom-4 left-1/2 max-w-[calc(100%-32px)] -translate-x-1/2 overflow-x-auto max-[720px]:right-4 max-[720px]:left-4 max-[720px]:max-w-none max-[720px]:translate-x-0 max-[720px]:flex-wrap max-[720px]:justify-center max-[720px]:overflow-visible`}
+            running={state.running}
+          />
+
+          <p
+            className={`${panel} top-4 left-4 max-w-[300px] px-3.5 py-2.5 text-xs/normal text-muted-foreground max-[720px]:hidden`}
+          >
+            Click a switch to flip it. Drag from an output dot to an input dot
+            to wire it. Keyboard: arrows move between gates, Alt+arrows move a
+            gate, C wires its output, Delete removes it, Ctrl+Z undoes an edit.
+          </p>
+        </>
+      )}
+    </CircuitEditor>
+  );
+}
