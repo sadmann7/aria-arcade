@@ -41,7 +41,7 @@ const help: Record<Program, { screen: string; text: string }> = {
   square: {
     screen:
       "Screen. Arrow keys turn the square, space changes its color and Escape stops the program.",
-    text: "Click the screen, then turn the square with the arrow keys. Space changes its color and Escape stops the program. The square moves a pixel every 400 instructions on either CPU.",
+    text: "Click the screen, then turn the square with the arrow keys. Space changes its color and Escape stops the program. The square moves a pixel every 400 instructions on either CPU, and switching CPU hands it over mid-run, where it is.",
   },
   doom: {
     screen:
@@ -71,6 +71,7 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
   const [program, setProgram] = React.useState<Program>(initialProgram);
   const [cpu, setCpu] = React.useState<Cpu>("emulator");
   const [failure, setFailure] = React.useState<string | null>(null);
+  const [handing, setHanding] = React.useState(false);
   const [rate, setRate] = React.useState(rates[0] ?? 10_000);
   const [running, setRunning] = React.useState(true);
   const [ready, setReady] = React.useState(false);
@@ -80,6 +81,7 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
 
   const start = (nextProgram: Program, nextCpu: Cpu) => {
     setReady(false);
+    setHanding(false);
     setStats(null);
     setFailure(null);
     setRunning(true);
@@ -114,6 +116,7 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
         requestAnimationFrame(() => worker.postMessage({ type: "frame" }));
       } else if (message.type === "ready") {
         setReady(true);
+        setHanding(false);
       } else if (message.type === "failed") {
         setFailure(message.error);
       } else {
@@ -149,11 +152,13 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
   const status = failure
     ? failure
     : !ready
-      ? cpu === "gates"
-        ? "Building the gate core…"
-        : program === "doom"
-          ? "Loading Doom and Freedoom…"
-          : "Starting…"
+      ? handing
+        ? `Handing the program to the ${cpu === "gates" ? "NAND gates" : "emulator"}…`
+        : cpu === "gates"
+          ? "Building the gate core…"
+          : program === "doom"
+            ? "Loading Doom and Freedoom…"
+            : "Starting…"
       : stats?.error
         ? `${label} stopped after ${number.format(stats.count)} instructions: ${stats.error}`
         : stats?.halted
@@ -198,7 +203,13 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
             onValueChange={(value) => {
               if (!value) return;
               setCpu(value);
-              start(program, value);
+              if (!handing && (!ready || stats?.halted || failure)) {
+                start(program, value);
+                return;
+              }
+              setReady(false);
+              setHanding(true);
+              send({ type: "cpu", cpu: value });
             }}
           >
             <SegmentedControlIndicator className={indicator} />

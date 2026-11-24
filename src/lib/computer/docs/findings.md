@@ -282,6 +282,27 @@ or a dead end would save the next person time, and say how it was measured.
   into the binary, and the build compiles in a fresh `mktemp` directory.
   `-ffile-prefix-map` maps it to a fixed name.
 
+## Hand-off
+
+- At a fetch the core's state is the PC, the 31 registers and memory. The
+  instruction register, the three state flip-flops and the multiplier are
+  all rewritten before anything reads them, so they can hold anything.
+- Cycle mode keeps a flip-flop as its slave latch, `sq` and `sn`. Tick mode
+  needs the master too: between cycles the clock is high, the slave copies
+  the master, and a slave written alone flips back to the old master on the
+  next settle. `restore` writes both latches, and the slave's set and reset
+  gates when they're copying.
+- The first tick-mode test only handed over to a fresh core, whose clock
+  starts low, so the master follows D anyway, and leaving the master out
+  passed. Handing over a second time, to a core that has run, catches it.
+  Found by deleting that line on purpose.
+- The count of instructions retired goes along with the state, or the
+  timer would jump and a program like Doom would see time move.
+- `stepInstruction` returns false at an `ecall` with the core still in
+  execute, so a program that has reached its end can't be handed back.
+- Comparing two 64 MB memories with `toEqual` took about 16 seconds of a
+  20-second test; `Buffer.equals` takes milliseconds.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

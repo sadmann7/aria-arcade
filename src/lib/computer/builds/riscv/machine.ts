@@ -47,6 +47,13 @@ function core() {
 // per clock cycle and agrees with ticks at every clock edge.
 export type Mode = "ticks" | "cycles";
 
+/** What the core holds at a fetch, besides memory. */
+export interface CoreState {
+  pc: number;
+  registers: Int32Array;
+  count: number;
+}
+
 export function createGateMachine(
   memory: Uint8Array,
   mode: Mode = "cycles",
@@ -110,6 +117,46 @@ export function createGateMachine(
     );
   };
 
+  // The gates of each flip-flop that holds a bit of the PC or a register,
+  // found from its slave's id.
+  const flops = (slave: string) => {
+    const path = slave.slice(0, -"sq".length);
+    const of = (part: string) => slot(`${path}${part}`);
+    return {
+      mq: of("mq"),
+      mn: of("mn"),
+      ss: of("ss"),
+      sr: of("sr"),
+      sq: of("sq"),
+      sn: of("sn"),
+    };
+  };
+  const held = {
+    pc: Array.from({ length: 32 }, (_, bit) => flops(pcBit(bit))),
+    registers: Array.from({ length: 32 }, (_, register) =>
+      register === 0
+        ? []
+        : Array.from({ length: 32 }, (_, bit) =>
+            flops(registerBit(register, bit)),
+          ),
+    ),
+  };
+  // Stores a bit in both latches. While the clock is high the slave copies
+  // the master, so its set and reset gates follow too; while it's low they
+  // both rest high and the master follows D on the next settle anyway.
+  const store = (flop: ReturnType<typeof flops>, on: boolean) => {
+    const value = on ? 1 : 0;
+    const copying = state[flop.ss] === 0 || state[flop.sr] === 0;
+    state[flop.mq] = value;
+    state[flop.mn] = 1 - value;
+    state[flop.sq] = value;
+    state[flop.sn] = 1 - value;
+    if (copying) {
+      state[flop.ss] = 1 - value;
+      state[flop.sr] = value;
+    }
+  };
+
   const phase = () =>
     state[slots.execute] === 1
       ? "execute"
@@ -160,8 +207,33 @@ export function createGateMachine(
     throw new Error("The core is stuck.");
   };
 
+  const snapshot = (): CoreState => ({
+    pc: readWord(slots.pc) | 0,
+    registers: Int32Array.from({ length: 32 }, (_, index) =>
+      index === 0 ? 0 : readWord(slots.registers[index] ?? []) | 0,
+    ),
+    count,
+  });
+
+  // Puts a CPU's state into the flip-flops. Only at a fetch does nothing
+  // else in the core hold state that the next instruction reads.
+  const restore = (from: CoreState) => {
+    if (phase() !== "fetch") throw new Error("The core isn't at a fetch.");
+    held.pc.forEach((flop, bit) => store(flop, ((from.pc >>> bit) & 1) === 1));
+    held.registers.forEach((bits, register) =>
+      bits.forEach((flop, bit) =>
+        store(flop, (((from.registers[register] ?? 0) >>> bit) & 1) === 1),
+      ),
+    );
+    count = from.count;
+    settle();
+  };
+
   return {
     cycle,
+    snapshot,
+    restore,
+    memory,
     stepInstruction,
     phase,
     pc: () => readWord(slots.pc) | 0,

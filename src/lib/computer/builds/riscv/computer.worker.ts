@@ -5,6 +5,7 @@ export type Program = "square" | "doom";
 
 export type ToWorker =
   | { type: "start"; run: number; program: Program; cpu: Cpu; rate: number }
+  | { type: "cpu"; cpu: Cpu }
   | { type: "key"; key: number; pressed: boolean }
   | { type: "frame" }
   | { type: "rate"; rate: number }
@@ -102,46 +103,89 @@ function loop() {
   timer = setTimeout(loop, running && !computer.halted() ? 0 : 50);
 }
 
+type Start = Extract<ToWorker, { type: "start" }>;
+
+let latest: Start | undefined;
+
+// Loads the program and runs it from the start on the CPU asked for.
+function begin(start: Start) {
+  latest = start;
+  if (timer) clearTimeout(timer);
+  timer = undefined;
+  computer = undefined;
+  run = start.run;
+  failure = undefined;
+  const started = start.run;
+  memoryFor(start.program).then(
+    (memory) => {
+      if (started !== run) return;
+      computer = createComputer({
+        memory,
+        cpu: start.cpu,
+        rate:
+          start.program === "doom" ? doomClock : (latest?.rate ?? start.rate),
+        onFrame: (pixels, frame) =>
+          post({ run, type: "frame", pixels, frame }, [pixels.buffer]),
+      });
+      computer.requestFrame();
+      post({ run, type: "ready" });
+      post({
+        run,
+        type: "stats",
+        count: 0,
+        frames: 0,
+        perSecond: 0,
+        halted: false,
+      });
+      last = performance.now();
+      sample = { at: last, count: 0 };
+      loop();
+    },
+    (error: unknown) => {
+      if (started !== run) return;
+      post({
+        run,
+        type: "failed",
+        error: error instanceof Error ? error.message : String(error),
+      });
+    },
+  );
+}
+
 self.addEventListener("message", (event: MessageEvent<ToWorker>) => {
   const message = event.data;
   if (message.type === "start") {
-    if (timer) clearTimeout(timer);
-    timer = undefined;
-    computer = undefined;
-    run = message.run;
-    failure = undefined;
-    const started = message.run;
-    memoryFor(message.program).then(
-      (memory) => {
-        if (started !== run) return;
-        computer = createComputer({
-          memory,
-          cpu: message.cpu,
-          rate: message.program === "doom" ? doomClock : message.rate,
-          onFrame: (pixels, frame) =>
-            post({ run, type: "frame", pixels, frame }, [pixels.buffer]),
-        });
-        computer.requestFrame();
-        post({ run, type: "ready" });
-        last = performance.now();
-        sample = { at: last, count: 0 };
-        loop();
-      },
-      (error: unknown) => {
-        if (started !== run) return;
-        post({
-          run,
-          type: "failed",
-          error: error instanceof Error ? error.message : String(error),
-        });
-      },
-    );
+    begin(message);
+  } else if (message.type === "cpu") {
+    if (!computer) return;
+    try {
+      if (!computer.switchTo(message.cpu) && latest) {
+        begin({ ...latest, cpu: message.cpu });
+        return;
+      }
+    } catch (error) {
+      failure = error instanceof Error ? error.message : String(error);
+    }
+    last = performance.now();
+    sample = { at: last, count: computer.count() };
+    perSecond = 0;
+    post({ run, type: "ready" });
+    post({
+      run,
+      type: "stats",
+      count: computer.count(),
+      frames: computer.frames(),
+      perSecond,
+      halted: computer.halted() || failure !== undefined,
+      error: failure,
+    });
   } else if (message.type === "key") {
     computer?.pressKey(message.key, message.pressed);
   } else if (message.type === "frame") {
     computer?.requestFrame();
   } else if (message.type === "rate") {
     computer?.setRate(message.rate);
+    if (latest) latest = { ...latest, rate: message.rate };
   } else {
     running = message.running;
     last = performance.now();

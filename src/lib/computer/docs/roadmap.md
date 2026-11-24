@@ -85,20 +85,23 @@ halves:
   multiply, on random programs that mix them with every other instruction,
   and on the C programs built with multiply, whose division runs through
   the reciprocal.
+- **Hand-off** (`/riscv`): a running program moves between the emulator and
+  the gate core at a fetch, the only point where the core holds nothing but
+  the PC, the registers and memory. The gates' flip-flops are written
+  directly, both latches of each, and the count of instructions retired goes
+  along, so the timer doesn't jump. Switching CPU on the page hands the
+  square over mid-run. The tests run the rest of a program on the other CPU
+  in lockstep with the one that kept going, and hand a booted Doom to the
+  gates and back with the same frames after.
 
 ## Next
 
-1. **Hand-off.** Copy the software CPU's PC, registers and memory into the
-   gate core's flip-flops and memory, and back, at a fetch, when nothing
-   else in the core holds state. Tested by running the same
-   stretch of a program on each from the same state. Booting Doom takes too
-   long on the gates, so this is how they reach a frame.
-2. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
+1. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
    their wires as one wire with its value as a number. Only the drawing
    changes: the circuit and how it flattens stay the same. The register file
    chip alone has 113 pins. Nothing before this depends on it, so it can
    land any time after the core.
-3. **Doom on the gates.** The software CPU boots Doom and hands over, and
+2. **Doom on the gates.** The software CPU boots Doom and hands over, and
    the gate core draws a frame, pixel for pixel what the software CPU draws.
    While the software CPU plays, the gates re-run a slice of its
    instructions and are checked against it live. The screen always says

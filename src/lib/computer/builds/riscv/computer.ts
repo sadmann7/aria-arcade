@@ -2,8 +2,10 @@
  * A program on either CPU with the screen, keys and timer attached, run in
  * slices of wall time. The emulator holds to a set number of instructions a
  * second, so its timer keeps pace with the wall clock; the gates run as fast
- * as they can.
+ * as they can. Switching CPU hands the running program over between
+ * instructions.
  */
+import { handToEmulator, handToGates } from "@/lib/builds/riscv/handoff";
 import { createGateMachine } from "@/lib/builds/riscv/machine";
 import {
   createDevices,
@@ -41,23 +43,31 @@ export function createComputer({
     drawScreen(devices, pixels);
     onFrame(pixels, frames);
   });
-  const emulator =
-    cpu === "emulator" ? createMachine(memory, 0, devices) : undefined;
-  const runner = emulator && createFastRunner(emulator);
-  const gates =
-    cpu === "gates" ? createGateMachine(memory, "cycles", devices) : undefined;
+  const emulator = createMachine(memory, 0, devices);
+  let runner = createFastRunner(emulator);
+  let gates: ReturnType<typeof createGateMachine> | undefined;
+  let current = cpu;
   let halted = false;
   let budget = 0;
   let speed = rate;
 
-  const count = () => emulator?.count ?? gates?.count() ?? 0;
+  // The gate core shares the emulator's memory and devices, so handing over
+  // copies only the PC, the registers and the count.
+  const gateCore = () => {
+    gates ??= createGateMachine(memory, "cycles", devices);
+    return gates;
+  };
+  if (cpu === "gates") gateCore();
+
+  const count = () =>
+    current === "gates" ? (gates?.count() ?? 0) : emulator.count;
 
   // Runs for up to `milliseconds` of wall time, or `elapsed` worth of
   // instructions at `rate` on the emulator.
   const run = (milliseconds: number, elapsed: number) => {
     if (halted) return;
     const end = performance.now() + milliseconds;
-    if (emulator && runner) {
+    if (current === "emulator") {
       budget = Math.min(budget + (speed * elapsed) / 1000, speed / 10);
       while (budget >= 1 && performance.now() < end) {
         const ran = runner(Math.min(Math.floor(budget), 100_000));
@@ -69,18 +79,35 @@ export function createComputer({
       }
       return;
     }
-    if (!gates) return;
+    const core = gateCore();
     while (performance.now() < end) {
-      if (!gates.stepInstruction()) {
+      if (!core.stepInstruction()) {
         halted = true;
         return;
       }
     }
   };
 
+  // Moves the running program to the other CPU between instructions, or
+  // returns false when it has already halted.
+  const switchTo = (next: Cpu) => {
+    if (halted) return false;
+    if (next === current) return true;
+    if (next === "gates") {
+      handToGates(emulator, gateCore());
+    } else if (gates) {
+      handToEmulator(gates, emulator);
+      runner = createFastRunner(emulator);
+    }
+    current = next;
+    budget = 0;
+    return true;
+  };
+
   return {
     run,
     count,
+    switchTo,
     frames: () => frames,
     halted: () => halted,
     // Asks for the next finished frame, drawn as RGBA.
