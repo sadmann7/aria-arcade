@@ -99,6 +99,35 @@ or a dead end would save the next person time, and say how it was measured.
   `step`: the whole suite went from about 15 seconds to 2.
 - `new Function` builds the engine. A strict Content Security Policy without
   `unsafe-eval` would block it; WASM would need `wasm-unsafe-eval` instead.
+- One long function stops being fast as circuits grow. In Node the 566-gate
+  CPU ran at 2.8 million ticks a second and the 18,387-gate register file at
+  1,803: 1,600 million gate evaluations a second against 33 million. The
+  same lines split into functions of 500 gates ran at 40,800 ticks a second,
+  and 100 gates at 44,300. The cause wasn't checked; V8 declining to
+  optimize very large functions fits. Measured with a throwaway test that
+  timed the generated tick function on each chip's bench.
+- Benchmarks of the engine need a long warm-up. The 2,275-gate ALU measured
+  17,000 ticks a second after 2,000 warm-up ticks and 548,000 after 20,000.
+
+## RISC-V core
+
+- NAND counts of the RV32I chips: ALU 2,171 (adder 288, shifter 680),
+  register file 18,274, immediate 406, decoder 152, load unit 273 and store
+  unit 264, 21,540 in all. About 12,000 are the register file's 31 registers
+  at 387 each, so roughly 10,000 NANDs sit between flip-flops. The PC and
+  the control aren't built yet.
+- The ALU's worst case settles in 84 ticks: subtract turning on with both
+  inputs 0, a carry through all 32 bits. The core's clock period isn't known
+  until the control is built; 150 to 200 ticks is a guess.
+- The reference emulator ran 25.6 million instructions a second in Node, on
+  a seven-instruction loop with a load and a store.
+- The speed budget for Doom, all estimates until it runs on the emulator: 2
+  to 3 million instructions a frame, a guess from the PCs Doom ran well on,
+  so 35 frames a second is 70 to 100 million instructions a second. Through
+  10,000 NANDs each that's 700 to 1,000 billion gate evaluations a second
+  against about 1 billion measured, so no tuning lets the gates play it.
+  Evaluating 10,000 gates once per instruction gives under 100,000
+  instructions a second: a frame every 30 seconds or more.
 
 ## Rendering
 
