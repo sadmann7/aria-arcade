@@ -15,17 +15,21 @@ pnpm dev
 
 - Click a switch to flip it. Signals move through one gate per tick, so you
   can watch a carry ripple from bit 0 to the carry out.
-- **Back** and **Step** move through time one tick at a time. **Settle** runs
-  until nothing changes.
-- Drag a gate to move it. Drag from an output dot to an input dot to wire it.
-  Wiring into an input that already has a wire replaces it; wiring the same
-  pair again removes it.
+- **Run** starts and stops the clock. **Back** and **Step** move through time
+  one tick at a time, **Settle** runs until nothing changes, **Reset** restarts
+  the signals from tick 0, and **Fit** fits the board to the screen.
+- **Switch**, **NAND** and **Lamp** add a gate. Drag a gate to move it. Drag
+  from an output dot to an input dot to wire it. Wiring into an input that
+  already has a wire replaces it; wiring the same pair again removes it.
+- **Undo** and **Redo** step through edits, separately from Back and Step,
+  which only move the signals. The shortcuts are Ctrl+Z (⌘Z) and
+  Ctrl+Shift+Z (⌘⇧Z) or Ctrl+Y.
 - Keyboard: arrows move between gates by where they sit, Alt with an arrow
   moves a gate, C starts a wire from the focused gate's output (arrows pick
   an input, Enter connects), Delete removes a gate.
 
-`src/lib/circuit` holds the simulation and `src/lib/builds/adder.ts` builds the
-adder. The tests check the adder against every pair of 4-bit numbers, with and
-without a carry in, the register against every value it can load, and the CPU
-against a reference interpreter for every instruction, operand and
-accumulator value.
+`src/lib/circuit` holds the simulation, and `src/lib/builds` builds the adder,
+the register and the CPU from NAND gates. The tests check the adder against
+every pair of 4-bit numbers, with and without a carry in, the register against
+every value it can load, and the CPU against a reference interpreter for every
+instruction, operand and accumulator value.
