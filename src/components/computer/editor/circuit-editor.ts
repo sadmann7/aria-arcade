@@ -15,6 +15,7 @@ import {
   matchesShortcut,
   type MoveDraft,
   type MovePoint,
+  selects,
   spatialMove,
 } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/react/primitive";
@@ -41,7 +42,6 @@ import { isSame, step } from "@/lib/circuit/simulate";
 interface CircuitEditorOptions {
   layout: Layout;
   tickMs?: number;
-  ticksPerFrame?: number;
   fitTop?: number;
   summary?: (signals: Signals) => string;
 }
@@ -139,6 +139,33 @@ function sourceOf(key: string) {
   return parsePort(key).id;
 }
 
+// The board's parts read these through the readout, the toolbar or not at all,
+// so a tick only reaches the gates, ports and wires whose signal changed.
+const ticking = {
+  tick: [],
+  stable: [],
+  running: [],
+  canUndo: [],
+  canRedo: [],
+  viewport: [],
+} as const;
+
+function movedWith<Props>(
+  values: (part: { key: string; props: Props }) => readonly string[],
+) {
+  return {
+    values,
+    moved: (
+      previous: MoveDraft | null,
+      next: MoveDraft | null,
+      notify: (name: string) => void,
+    ) => {
+      for (const key of previous?.keys ?? []) notify(key);
+      for (const key of next?.keys ?? []) notify(key);
+    },
+  };
+}
+
 // The toolbar floats over the bottom of the board, so fitting leaves room for it.
 const fitInset = { top: 24, right: 32, bottom: 88, left: 32 };
 
@@ -149,7 +176,6 @@ export const circuitEditor = definePrimitive({
   options: {
     layout: "value",
     tickMs: "number",
-    ticksPerFrame: "number",
     fitTop: "number",
     summary: "value",
   },
@@ -327,10 +353,7 @@ export const circuitEditor = definePrimitive({
     };
     const startTimer = () => {
       stopTimer();
-      timer = setInterval(
-        () => advance(context.options().ticksPerFrame ?? 1),
-        context.options().tickMs ?? 90,
-      );
+      timer = setInterval(() => advance(1), context.options().tickMs ?? 90);
     };
     context.onDestroy(stopTimer);
 
@@ -524,31 +547,11 @@ export const circuitEditor = definePrimitive({
     };
   },
   slots: (slot) => ({
-    root: slot<
-      {},
-      Pick<
-        CircuitEditorState,
-        | "gates"
-        | "wires"
-        | "signals"
-        | "switches"
-        | "tick"
-        | "running"
-        | "stable"
-        | "canUndo"
-        | "canRedo"
-      >
-    >({
+    root: slot<{}, Pick<CircuitEditorState, "gates" | "wires" | "running">>({
       state: (state) => ({
         gates: state.gates,
         wires: state.wires,
-        signals: state.signals,
-        switches: state.switches,
-        tick: state.tick,
         running: state.running,
-        stable: state.stable,
-        canUndo: state.canUndo,
-        canRedo: state.canRedo,
       }),
       attrs: () => ({
         tabindex: "0",
@@ -586,6 +589,14 @@ export const circuitEditor = definePrimitive({
     }),
     gate: slot<KeyedProps>({
       props: { value: "string" },
+      selects: selects<CircuitEditorState, unknown, KeyedProps>({
+        ...ticking,
+        signals: ({ key }) => [key],
+        switches: ({ key }) => [key],
+        positions: ({ key }) => [key],
+        moving: movedWith(({ key }) => [key]),
+        connecting: [],
+      }),
       role: (state, { key }) =>
         state.gates.find((gate) => gate.id === key)?.kind === "switch"
           ? "switch"
@@ -647,6 +658,22 @@ export const circuitEditor = definePrimitive({
     }),
     port: slot<KeyedProps>({
       props: { value: "string" },
+      selects: selects<CircuitEditorState, unknown, KeyedProps>({
+        ...ticking,
+        signals: ({ key }) => [sourceOf(key)],
+        switches: [],
+        positions: ({ key }) => [sourceOf(key)],
+        moving: movedWith(({ key }) => [sourceOf(key)]),
+        connecting: {
+          values: ({ key }) => [key],
+          moved: (previous, next, notify) => {
+            if (previous?.from !== next?.from) return true;
+            if (previous?.to) notify(previous.to);
+            if (next?.to) notify(next.to);
+          },
+        },
+        focused: [],
+      }),
       attrs: (state, { key }) => {
         const at = portPoint(state, key);
         return {
@@ -683,6 +710,18 @@ export const circuitEditor = definePrimitive({
     }),
     wire: slot<WireProps>({
       props: { value: "string", from: "string", to: "string" },
+      selects: selects<CircuitEditorState, unknown, WireProps>({
+        ...ticking,
+        signals: ({ props }) => [sourceOf(props.from)],
+        switches: [],
+        positions: ({ props }) => [sourceOf(props.from), sourceOf(props.to)],
+        moving: movedWith(({ props }) => [
+          sourceOf(props.from),
+          sourceOf(props.to),
+        ]),
+        connecting: [],
+        focused: [],
+      }),
       attrs: (state, { props }) => ({
         d: curve(portPoint(state, props.from), portPoint(state, props.to)),
         "data-on": state.signals[sourceOf(props.from)] ? "" : undefined,
@@ -692,6 +731,17 @@ export const circuitEditor = definePrimitive({
           d: curve(portPoint(state, props.from), portPoint(state, props.to)),
         }),
       ),
+    }),
+    readout: slot<
+      {},
+      Pick<CircuitEditorState, "signals" | "switches" | "tick" | "stable">
+    >({
+      state: (state) => ({
+        signals: state.signals,
+        switches: state.switches,
+        tick: state.tick,
+        stable: state.stable,
+      }),
     }),
     control: slot<KeyedProps>({
       props: { value: "string" },
@@ -729,6 +779,7 @@ const parts = createParts(circuitEditor, {
   wire: "path",
   draft: "path",
   control: "button",
+  readout: "div",
 });
 
 export const CircuitEditor = parts.Root;
@@ -738,3 +789,4 @@ export const CircuitPort = parts.Port;
 export const CircuitWire = parts.Wire;
 export const CircuitDraft = parts.Draft;
 export const CircuitControl = parts.Control;
+export const CircuitReadout = parts.Readout;

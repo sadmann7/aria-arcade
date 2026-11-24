@@ -8,6 +8,7 @@ import {
   CircuitEditor,
   CircuitGate,
   CircuitPort,
+  CircuitReadout,
   CircuitWire,
   CircuitWorld,
 } from "@/components/editor/circuit-editor";
@@ -23,13 +24,11 @@ interface EditorScreenProps {
 }
 
 export function EditorScreen({ build }: EditorScreenProps) {
-  const { label, layout, tickMs, ticksPerFrame, fitTop, summary, Readout } =
-    builds[build];
+  const { label, layout, tickMs, fitTop, summary, Readout } = builds[build];
   return (
     <CircuitEditor
       layout={layout}
       tickMs={tickMs}
-      ticksPerFrame={ticksPerFrame}
       fitTop={fitTop}
       summary={summary}
       aria-label={label}
@@ -50,7 +49,7 @@ export function EditorScreen({ build }: EditorScreenProps) {
                   value={`${wire.from}>${wire.to}`}
                   from={wire.from}
                   to={wire.to}
-                  className="fill-none stroke-wire stroke-2 transition-[stroke] duration-80 ease-linear data-on:stroke-signal data-on:drop-shadow-[0_0_3px_var(--color-signal-glow)]"
+                  className="fill-none stroke-wire stroke-2 transition-[stroke] duration-80 ease-linear data-on:stroke-signal"
                 />
               ))}
               <CircuitDraft className="fill-none stroke-ring stroke-2 [stroke-dasharray:6_4]" />
@@ -78,13 +77,17 @@ export function EditorScreen({ build }: EditorScreenProps) {
             )}
           </CircuitWorld>
 
-          <Readout
-            className={`${panel} top-4 right-4 max-[720px]:left-4 max-[720px]:justify-between max-[720px]:gap-2`}
-            switches={state.switches}
-            signals={state.signals}
-            stable={state.stable}
-            tick={state.tick}
-          />
+          <CircuitReadout className="contents">
+            {(readout) => (
+              <Readout
+                className={`${panel} top-4 right-4 max-[720px]:left-4 max-[720px]:justify-between max-[720px]:gap-2`}
+                switches={readout.switches}
+                signals={readout.signals}
+                stable={readout.stable}
+                tick={readout.tick}
+              />
+            )}
+          </CircuitReadout>
 
           <ClockToolbar
             className={`${panel} bottom-4 left-1/2 max-w-[calc(100%-32px)] -translate-x-1/2 overflow-x-auto max-[720px]:right-4 max-[720px]:left-4 max-[720px]:max-w-none max-[720px]:translate-x-0 max-[720px]:flex-wrap max-[720px]:justify-center max-[720px]:overflow-visible`}

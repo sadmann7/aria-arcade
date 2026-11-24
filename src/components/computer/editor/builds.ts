@@ -24,7 +24,6 @@ interface Build {
   label: string;
   layout: Layout;
   tickMs?: number;
-  ticksPerFrame?: number;
   fitTop?: number;
   summary: (signals: Signals) => string;
   Readout: React.ComponentType<ReadoutProps>;
@@ -46,8 +45,7 @@ export const builds: Record<BuildName, Build> = {
   cpu: {
     label: "Four-bit CPU built from NAND gates",
     layout: simpleCpu(),
-    tickMs: 30,
-    ticksPerFrame: 3,
+    tickMs: 25,
     fitTop: 220,
     summary: (signals) =>
       `PC ${readNumber(signals, pcLamp, pcBits)}, A ${readNumber(signals, accumulatorLamp, dataBits)}`,
