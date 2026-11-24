@@ -4,12 +4,9 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { circuitEditor } from "@/components/editor/circuit-editor";
 import { fourBitAdder } from "@/lib/builds/adder";
-import {
-  hasOutput,
-  inputsOf,
-  type Layout,
-  portKey,
-} from "@/lib/circuit/circuit";
+import { createBuilder } from "@/lib/builds/builder";
+import { fullAdderChip } from "@/lib/builds/chips";
+import { type Layout, portKey, portsOf } from "@/lib/circuit/circuit";
 
 type View = ReturnType<typeof mount<typeof circuitEditor>>;
 
@@ -21,11 +18,12 @@ afterEach(() => {
 
 function markup(layout: Layout) {
   const gates = layout.gates.map((gate) => `<gate value="${gate.id}"></gate>`);
-  const ports = layout.gates.flatMap((gate) =>
-    [...inputsOf(gate.kind), ...(hasOutput(gate.kind) ? ["out"] : [])].map(
+  const ports = layout.gates.flatMap((gate) => {
+    const { inputs, outputs } = portsOf(gate, layout.chips);
+    return [...inputs, ...outputs].map(
       (port) => `<port value="${portKey(gate.id, port)}"></port>`,
-    ),
-  );
+    );
+  });
   const wires = layout.wires.map(
     (wire) =>
       `<wire value="${wire.from}>${wire.to}" from="${wire.from}" to="${wire.to}"></wire>`,
@@ -97,5 +95,58 @@ describe("circuit editor parts", () => {
     view.part("gate", "a0")?.focus();
     await view.keys("Escape");
     expect(roles()).toEqual([]);
+  });
+
+  test("show the gates inside an open chip, and refuse edits there", () => {
+    const builder = createBuilder();
+    for (const id of ["a", "b", "c"]) {
+      builder.add(id, "switch", id, { x: 0, y: 0 });
+    }
+    builder.chip("fa", fullAdderChip, "Adder", { x: 200, y: 0 });
+    builder.wire("a", "fa", "a");
+    builder.wire("b", "fa", "b");
+    builder.wire("c", "fa", "cin");
+    builder.add("sum", "lamp", "Sum", { x: 400, y: 0 });
+    builder.wire("fa:sum", "sum", "in");
+    const view = open(builder.layout());
+    view.api.toggle("a");
+    view.api.settle();
+    expect(view.state.shown.sum).toBe(true);
+    expect(view.state.shown["fa:sum"]).toBe(true);
+    expect(view.state.shown["fa:a"]).toBe(true);
+
+    view.api.open("fa");
+    const { gates, shown, signals } = view.state;
+    expect(view.state.path).toEqual([{ id: "fa", label: "Adder" }]);
+    expect(gates.map((gate) => gate.id)).toEqual(
+      fullAdderChip.chip.gates.map((gate) => gate.id),
+    );
+    for (const gate of gates.filter((item) => item.kind === "nand")) {
+      expect(shown[gate.id]).toBe(Boolean(signals[`fa/${gate.id}`]));
+    }
+    expect([shown.a, shown.b, shown.cin, shown.sum, shown.cout]).toEqual([
+      true,
+      false,
+      false,
+      true,
+      false,
+    ]);
+
+    view.api.remove("1");
+    view.api.undoEdit();
+    expect(view.state.gates).toBe(gates);
+
+    view.api.toggle("b");
+    view.api.settle();
+    expect([
+      view.state.shown.b,
+      view.state.shown.sum,
+      view.state.shown.cout,
+    ]).toEqual([true, false, true]);
+
+    view.api.leaveTo(0);
+    expect(view.state.path).toEqual([]);
+    expect(view.state.gates.map((gate) => gate.id)).toContain("fa");
+    expect(view.state.shown.sum).toBe(false);
   });
 });

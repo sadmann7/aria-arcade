@@ -206,6 +206,14 @@ describe("chips", () => {
     });
   });
 
+  test("refuses a wire to a pin the chip doesn't have", () => {
+    const builder = createBuilder();
+    builder.add("s", "switch", "S", { x: 0, y: 0 });
+    builder.chip("adder", fullAdderChip, "Adder", { x: 0, y: 0 });
+    builder.wire("s", "adder", "carry");
+    expect(() => flat(builder.layout())).toThrow("No input adder:carry.");
+  });
+
   test("refuses a chip it doesn't know and one that contains itself", () => {
     const circuit: Circuit = {
       gates: [{ id: "x", kind: "chip", label: "X", chip: "loop" }],

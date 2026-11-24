@@ -20,15 +20,21 @@ import {
 } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/react/primitive";
 
+import { flat } from "@/lib/circuit/chips";
 import {
+  type Chip,
+  type Circuit,
   type Gate,
   type GateKind,
   gateSize,
-  hasOutput,
   type Layout,
   parsePort,
+  pinLabel,
   portKey,
+  portOffset,
+  portsOf,
   type Signals,
+  sizeOf,
   type Wire,
 } from "@/lib/circuit/circuit";
 import {
@@ -52,10 +58,25 @@ interface Viewport {
   zoom: number;
 }
 
+interface Scope {
+  gates: Gate[];
+  wires: Wire[];
+  positions: Record<string, MovePoint>;
+}
+
+interface Crumb {
+  id: string;
+  label: string;
+}
+
 interface CircuitEditorState {
   gates: Gate[];
   wires: Wire[];
   positions: Record<string, MovePoint>;
+  chips: Record<string, Chip>;
+  path: Crumb[];
+  outside: Scope | null;
+  shown: Record<string, boolean>;
   moving: MoveDraft | null;
   connecting: ConnectDraft | null;
   viewport: Viewport;
@@ -92,13 +113,6 @@ interface WireProps {
   to: string;
 }
 
-const portOffsets: Record<string, MovePoint> = {
-  a: { x: 0, y: 18 },
-  b: { x: 0, y: 38 },
-  in: { x: 0, y: 28 },
-  out: { x: gateSize.width, y: 28 },
-};
-
 const portNames: Record<string, string> = {
   a: "input A",
   b: "input B",
@@ -113,11 +127,72 @@ function gateAt(state: CircuitEditorState, id: string): MovePoint {
   return { x: at.x + draft.dx, y: at.y + draft.dy };
 }
 
+const indexes = new WeakMap<Gate[], Map<string, Gate>>();
+
+function gateById(gates: Gate[], id: string) {
+  let index = indexes.get(gates);
+  if (!index) {
+    index = new Map(gates.map((gate) => [gate.id, gate]));
+    indexes.set(gates, index);
+  }
+  return index.get(id);
+}
+
 function portPoint(state: CircuitEditorState, key: string): MovePoint {
   const { id, port } = parsePort(key);
   const at = gateAt(state, id);
-  const offset = portOffsets[port] ?? { x: 0, y: 0 };
+  const gate = gateById(state.gates, id);
+  const offset = gate ? portOffset(gate, port, state.chips) : { x: 0, y: 0 };
   return { x: at.x + offset.x, y: at.y + offset.y };
+}
+
+function wireKey(wire: Wire) {
+  return `${wire.from}>${wire.to}`;
+}
+
+function simulated(state: CircuitEditorState): Circuit {
+  const { gates, wires } = state.outside ?? state;
+  return { gates, wires, chips: state.chips };
+}
+
+function prefixOf(path: Crumb[]) {
+  return path.map((crumb) => `${crumb.id}/`).join("");
+}
+
+// What each gate, port and wire on the open level shows, through the pins of
+// the chips around it.
+function shownOf(state: CircuitEditorState) {
+  const { resolve, driven } = flat(simulated(state));
+  const prefix = prefixOf(state.path);
+  const on = (id: string | undefined) =>
+    id === undefined ? false : Boolean(state.signals[id]);
+  const shown: Record<string, boolean> = {};
+  for (const gate of state.gates) {
+    const { inputs, outputs } = portsOf(gate, state.chips);
+    for (const port of outputs) {
+      shown[portKey(gate.id, port)] = on(
+        resolve(prefix + portKey(gate.id, port)),
+      );
+    }
+    for (const port of inputs) {
+      shown[portKey(gate.id, port)] = on(
+        driven(prefix + portKey(gate.id, port)),
+      );
+    }
+    shown[gate.id] =
+      gate.kind === "switch"
+        ? Boolean(state.switches[gate.id])
+        : gate.kind === "nand" || gate.kind === "lamp"
+          ? on(prefix + gate.id)
+          : gate.kind === "input"
+            ? Boolean(shown[portKey(gate.id, "out")])
+            : gate.kind === "output"
+              ? Boolean(shown[portKey(gate.id, "in")])
+              : false;
+  }
+  for (const wire of state.wires)
+    shown[wireKey(wire)] = Boolean(shown[wire.from]);
+  return shown;
 }
 
 function curve(from: MovePoint, to: MovePoint) {
@@ -139,9 +214,11 @@ function sourceOf(key: string) {
   return parsePort(key).id;
 }
 
-// The board's parts read these through the readout, the toolbar or not at all,
-// so a tick only reaches the gates, ports and wires whose signal changed.
+// The board's parts read signals only through `shown`, so a tick reaches just
+// the gates, ports and wires whose signal changed.
 const ticking = {
+  signals: [],
+  switches: [],
   tick: [],
   stable: [],
   running: [],
@@ -183,6 +260,10 @@ export const circuitEditor = definePrimitive({
     gates: options.layout.gates,
     wires: options.layout.wires,
     positions: options.layout.positions,
+    chips: options.layout.chips ?? {},
+    path: [] as Crumb[],
+    outside: null as Scope | null,
+    shown: {} as Record<string, boolean>,
     moving: null as MoveDraft | null,
     connecting: null as ConnectDraft | null,
     viewport: { x: 24, y: 24, zoom: 1 },
@@ -236,11 +317,13 @@ export const circuitEditor = definePrimitive({
       announce(message);
     };
     const undoEdit = () => {
+      if (store.get().path.length > 0) return;
       const undone = current.action;
       const previous = edits.undo();
       if (previous) restoreEdit(previous, `Undid ${undone}.`);
     };
     const redoEdit = () => {
+      if (store.get().path.length > 0) return;
       const next = edits.redo();
       if (next) restoreEdit(next, `Redid ${next.action}.`);
     };
@@ -260,6 +343,7 @@ export const circuitEditor = definePrimitive({
       scale: () => store.get().viewport.zoom,
       label: gateLabel,
       set: (positions, details) => {
+        if (inside()) return false;
         const moved = Object.keys(positions).filter(
           (id) => positions[id] !== store.get().positions[id],
         );
@@ -273,14 +357,18 @@ export const circuitEditor = definePrimitive({
       },
     });
 
+    const inside = () => store.get().path.length > 0;
+
     const connect = createConnect<CircuitEditorState>(context, {
       slot: "port",
       draft: "connecting",
-      canConnect,
+      canConnect: (from, to) => !inside() && canConnect(store.get(), from, to),
       point: (x, y) => viewport.toCanvas(x, y),
       label: (key) => {
         const { id, port } = parsePort(key);
-        return `${gateLabel(id)} ${portNames[port] ?? port}`;
+        const gate = gateById(store.get().gates, id);
+        const pin = gate && pinLabel(gate, port, store.get().chips);
+        return `${gateLabel(id)} ${pin ?? portNames[port] ?? port}`;
       },
       connect: (from, to, details) => {
         const state = store.get();
@@ -320,7 +408,7 @@ export const circuitEditor = definePrimitive({
       let count = 0;
       let settled = false;
       while (count < limit) {
-        const next = step(state, signals, state.switches);
+        const next = step(simulated(state), signals, state.switches);
         if (isSame(next, signals)) {
           settled = true;
           break;
@@ -344,6 +432,80 @@ export const circuitEditor = definePrimitive({
         );
       }
       return count;
+    };
+
+    let shownFrom: unknown[] = [];
+    const showSignals = () => {
+      const state = store.get();
+      const from = [
+        state.signals,
+        state.switches,
+        state.gates,
+        state.wires,
+        state.path,
+        state.chips,
+      ];
+      if (from.every((value, index) => value === shownFrom[index])) return;
+      shownFrom = from;
+      store.set({ shown: shownOf(state) });
+    };
+    showSignals();
+    context.onDestroy(store.subscribe(showSignals));
+
+    const views: Viewport[] = [];
+    const scopeAt = (path: Crumb[]): Scope | undefined => {
+      const state = store.get();
+      let scope: Scope | undefined = state.outside ?? state;
+      for (const crumb of path) {
+        const gate: Gate | undefined = scope && gateById(scope.gates, crumb.id);
+        scope = state.chips[gate?.chip ?? ""];
+      }
+      return scope;
+    };
+    const open = (id: string) => {
+      const state = store.get();
+      const gate = gateById(state.gates, id);
+      const chip = state.chips[gate?.chip ?? ""];
+      if (!gate || !chip) return;
+      views.push(state.viewport);
+      const { gates, wires, positions } = state;
+      store.set({
+        outside: state.outside ?? { gates, wires, positions },
+        path: [...state.path, { id, label: gate.label }],
+        gates: chip.gates,
+        wires: chip.wires,
+        positions: chip.positions,
+        focused: null,
+        moving: null,
+        connecting: null,
+      });
+      announce(`Opened ${gate.label}, ${chip.label}. Press Escape to go back.`);
+      requestAnimationFrame(() => {
+        fit();
+        root()?.focus();
+      });
+    };
+    const leaveTo = (depth: number) => {
+      const state = store.get();
+      if (depth >= state.path.length) return;
+      const path = state.path.slice(0, depth);
+      const scope = scopeAt(path);
+      if (!scope) return;
+      const left = state.path[depth];
+      store.set({
+        path,
+        outside: depth === 0 ? null : state.outside,
+        gates: scope.gates,
+        wires: scope.wires,
+        positions: scope.positions,
+        focused: null,
+        moving: null,
+        connecting: null,
+      });
+      const view = views.splice(depth).at(0);
+      if (view) viewport.setViewport(view, { reason: "imperative" });
+      announce(`Back to ${path.at(-1)?.label ?? "the board"}.`);
+      if (left) requestAnimationFrame(() => roving.focus(left.id));
     };
 
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -397,6 +559,7 @@ export const circuitEditor = definePrimitive({
     };
 
     const addGate = (kind: GateKind) => {
+      if (inside()) return;
       const state = store.get();
       const frame = root()?.getBoundingClientRect();
       const center = frame
@@ -424,6 +587,7 @@ export const circuitEditor = definePrimitive({
     };
 
     const remove = (id: string) => {
+      if (inside()) return;
       const state = store.get();
       const label = gateLabel(id);
       store.set({ ...removeGate(state, id), stable: false });
@@ -440,11 +604,22 @@ export const circuitEditor = definePrimitive({
         connect.keydown(event);
         return;
       }
-      const gate = store.get().gates.find((item) => item.id === key);
+      const state = store.get();
+      const gate = gateById(state.gates, key);
       if (!gate) return;
-      if (event.key === "c" && hasOutput(gate.kind)) {
+      if (event.key === "Enter" && gate.kind === "chip") {
         event.preventDefault();
-        connect.start(portKey(key, "out"));
+        open(key);
+        return;
+      }
+      if (inside()) {
+        roving.keydown(event, el);
+        return;
+      }
+      const output = portsOf(gate, state.chips).outputs[0];
+      if (event.key === "c" && output) {
+        event.preventDefault();
+        connect.start(portKey(key, output));
         return;
       }
       if (event.key === "Delete" || event.key === "Backspace") {
@@ -457,16 +632,19 @@ export const circuitEditor = definePrimitive({
     };
 
     const fit = () => {
-      const { positions } = store.get();
-      const points = Object.values(positions);
+      const { gates, positions, chips } = store.get();
+      const boxes = gates.map((gate) => ({
+        at: positions[gate.id] ?? { x: 0, y: 0 },
+        size: sizeOf(gate, chips),
+      }));
       const frame = root()?.getBoundingClientRect();
-      if (points.length === 0 || !frame) return;
-      const left = Math.min(...points.map((point) => point.x));
-      const top = Math.min(...points.map((point) => point.y));
+      if (boxes.length === 0 || !frame) return;
+      const left = Math.min(...boxes.map(({ at }) => at.x));
+      const top = Math.min(...boxes.map(({ at }) => at.y));
       const width =
-        Math.max(...points.map((point) => point.x)) + gateSize.width - left;
+        Math.max(...boxes.map(({ at, size }) => at.x + size.width)) - left;
       const height =
-        Math.max(...points.map((point) => point.y)) + gateSize.height - top;
+        Math.max(...boxes.map(({ at, size }) => at.y + size.height)) - top;
       const inset = {
         ...fitInset,
         top: context.options().fitTop ?? fitInset.top,
@@ -520,8 +698,15 @@ export const circuitEditor = definePrimitive({
       gateKeydown,
       undoEdit,
       redoEdit,
+      open,
+      leaveTo,
       editKeydown: (event: KeyboardEvent) => {
         if (connect.active()) return false;
+        if (event.key === "Escape" && inside()) {
+          event.preventDefault();
+          leaveTo(store.get().path.length - 1);
+          return true;
+        }
         if (
           matchesShortcut(event, "mod+shift+z") ||
           matchesShortcut(event, "mod+y")
@@ -547,10 +732,15 @@ export const circuitEditor = definePrimitive({
     };
   },
   slots: (slot) => ({
-    root: slot<{}, Pick<CircuitEditorState, "gates" | "wires" | "running">>({
+    root: slot<
+      {},
+      Pick<CircuitEditorState, "gates" | "wires" | "chips" | "path" | "running">
+    >({
       state: (state) => ({
         gates: state.gates,
         wires: state.wires,
+        chips: state.chips,
+        path: state.path,
         running: state.running,
       }),
       attrs: () => ({
@@ -591,29 +781,26 @@ export const circuitEditor = definePrimitive({
       props: { value: "string" },
       selects: selects<CircuitEditorState, unknown, KeyedProps>({
         ...ticking,
-        signals: ({ key }) => [key],
-        switches: ({ key }) => [key],
+        shown: ({ key }) => [key],
         positions: ({ key }) => [key],
         moving: movedWith(({ key }) => [key]),
         connecting: [],
       }),
       role: (state, { key }) =>
-        state.gates.find((gate) => gate.id === key)?.kind === "switch"
-          ? "switch"
-          : undefined,
+        gateById(state.gates, key)?.kind === "switch" ? "switch" : undefined,
       roles: ["switch"],
       focus: "roving",
       press: ({ api, key, store }) => {
-        const gate = store.get().gates.find((item) => item.id === key);
+        const gate = gateById(store.get().gates, key);
         if (gate?.kind === "switch") api.toggle(key);
       },
       attrs: (state, part) => {
-        const gate = state.gates.find((item) => item.id === part.key);
+        const gate = gateById(state.gates, part.key);
         const at = state.positions[part.key] ?? { x: 0, y: 0 };
-        const on =
-          gate?.kind === "switch"
-            ? Boolean(state.switches[part.key])
-            : Boolean(state.signals[part.key]);
+        const size = gate ? sizeOf(gate, state.chips) : gateSize;
+        const on = Boolean(state.shown[part.key]);
+        const editable = state.path.length === 0;
+        const wires = gate && portsOf(gate, state.chips).outputs.length > 0;
         return {
           type: "button",
           tabindex: part.api.roving.tabIndex(state, part),
@@ -623,17 +810,27 @@ export const circuitEditor = definePrimitive({
               ? `${gate.label}, ${on ? "lit" : "dark"}`
               : gate?.kind === "nand"
                 ? `${gate.label}, output ${on ? "high" : "low"}`
-                : gate?.label,
+                : gate?.kind === "chip"
+                  ? `${gate.label}, ${state.chips[gate.chip ?? ""]?.label ?? "chip"}`
+                  : gate?.kind === "input" || gate?.kind === "output"
+                    ? `${gate.label} pin, ${on ? "high" : "low"}`
+                    : gate?.label,
           "aria-keyshortcuts":
-            gate && hasOutput(gate.kind) ? "C Delete" : "Delete",
+            [
+              gate?.kind === "chip" ? "Enter" : "",
+              editable && wires ? "C" : "",
+              editable ? "Delete" : "",
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined,
           "data-kind": gate?.kind,
           "data-on": on ? "" : undefined,
           style: css({
             position: "absolute",
             left: `${at.x}px`,
             top: `${at.y}px`,
-            width: `${gateSize.width}px`,
-            height: `${gateSize.height}px`,
+            width: `${size.width}px`,
+            height: `${size.height}px`,
             "touch-action": "none",
           }),
         };
@@ -651,17 +848,19 @@ export const circuitEditor = definePrimitive({
         keydown: (event, { api, el, key }) => {
           if (el) api.gateKeydown(event, key, el);
         },
-        pointerdown: (event, { api, el, key }) => {
-          if (el) api.move.pointerdown(event, key, el);
+        pointerdown: (event, { api, el, key, store }) => {
+          if (el && store.get().path.length === 0) {
+            api.move.pointerdown(event, key, el);
+          }
         },
+        dblclick: (_event, { api, key }) => api.open(key),
       },
     }),
     port: slot<KeyedProps>({
       props: { value: "string" },
       selects: selects<CircuitEditorState, unknown, KeyedProps>({
         ...ticking,
-        signals: ({ key }) => [sourceOf(key)],
-        switches: [],
+        shown: ({ key }) => [key],
         positions: ({ key }) => [sourceOf(key)],
         moving: movedWith(({ key }) => [sourceOf(key)]),
         connecting: {
@@ -676,12 +875,16 @@ export const circuitEditor = definePrimitive({
       }),
       attrs: (state, { key }) => {
         const at = portPoint(state, key);
+        const { id, port } = parsePort(key);
+        const gate = gateById(state.gates, id);
+        const output =
+          gate && portsOf(gate, state.chips).outputs.includes(port);
         return {
           type: "button",
           tabindex: "-1",
           "aria-hidden": "true",
-          "data-direction": parsePort(key).port === "out" ? "out" : "in",
-          "data-on": state.signals[sourceOf(key)] ? "" : undefined,
+          "data-direction": output ? "out" : "in",
+          "data-on": state.shown[key] ? "" : undefined,
           style: css({
             position: "absolute",
             left: `${at.x}px`,
@@ -702,9 +905,11 @@ export const circuitEditor = definePrimitive({
         };
       }),
       on: {
-        pointerdown: (event, { api, el, key }) => {
+        pointerdown: (event, { api, el, key, store }) => {
           event.stopPropagation();
-          if (el) api.connect.pointerdown(event, key, el);
+          if (el && store.get().path.length === 0) {
+            api.connect.pointerdown(event, key, el);
+          }
         },
       },
     }),
@@ -712,8 +917,7 @@ export const circuitEditor = definePrimitive({
       props: { value: "string", from: "string", to: "string" },
       selects: selects<CircuitEditorState, unknown, WireProps>({
         ...ticking,
-        signals: ({ props }) => [sourceOf(props.from)],
-        switches: [],
+        shown: ({ key }) => [key],
         positions: ({ props }) => [sourceOf(props.from), sourceOf(props.to)],
         moving: movedWith(({ props }) => [
           sourceOf(props.from),
@@ -724,7 +928,7 @@ export const circuitEditor = definePrimitive({
       }),
       attrs: (state, { props }) => ({
         d: curve(portPoint(state, props.from), portPoint(state, props.to)),
-        "data-on": state.signals[sourceOf(props.from)] ? "" : undefined,
+        "data-on": state.shown[`${props.from}>${props.to}`] ? "" : undefined,
       }),
       live: live<CircuitEditorState, unknown, WireProps>(
         (state, { props }) => ({
@@ -743,6 +947,14 @@ export const circuitEditor = definePrimitive({
         stable: state.stable,
       }),
     }),
+    crumb: slot<{ value: string; depth: number }>({
+      props: { value: "string", depth: "number" },
+      attrs: (state, { props }) => ({
+        type: "button",
+        "aria-current": props.depth === state.path.length ? "page" : undefined,
+      }),
+      press: ({ api, props }) => api.leaveTo(props.depth),
+    }),
     control: slot<KeyedProps>({
       props: { value: "string" },
       attrs: (state, { key }) => ({
@@ -750,7 +962,8 @@ export const circuitEditor = definePrimitive({
         "aria-pressed": key === "run" ? String(state.running) : undefined,
         "aria-disabled":
           (key === "undo" && !state.canUndo) ||
-          (key === "redo" && !state.canRedo)
+          (key === "redo" && !state.canRedo) ||
+          (state.path.length > 0 && /^(undo|redo|add-)/.test(key))
             ? "true"
             : undefined,
         "aria-keyshortcuts":
@@ -780,6 +993,7 @@ const parts = createParts(circuitEditor, {
   draft: "path",
   control: "button",
   readout: "div",
+  crumb: "button",
 });
 
 export const CircuitEditor = parts.Root;
@@ -790,3 +1004,4 @@ export const CircuitWire = parts.Wire;
 export const CircuitDraft = parts.Draft;
 export const CircuitControl = parts.Control;
 export const CircuitReadout = parts.Readout;
+export const CircuitCrumb = parts.Crumb;

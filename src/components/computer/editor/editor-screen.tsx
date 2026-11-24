@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { type BuildName, builds } from "@/components/editor/builds";
 import {
+  CircuitCrumb,
   CircuitDraft,
   CircuitEditor,
   CircuitGate,
@@ -14,7 +15,7 @@ import {
 } from "@/components/editor/circuit-editor";
 import { ClockToolbar } from "@/components/editor/clock-toolbar";
 import { GateFace, gateVariants } from "@/components/editor/gate-face";
-import { hasOutput, inputsOf, portKey } from "@/lib/circuit/circuit";
+import { portKey, portsOf } from "@/lib/circuit/circuit";
 
 const panel =
   "absolute rounded-xl border border-border bg-popover backdrop-blur-sm";
@@ -60,21 +61,19 @@ export function EditorScreen({ build }: EditorScreenProps) {
                 value={gate.id}
                 className={gateVariants(gate.kind)}
               >
-                <GateFace gate={gate} />
+                <GateFace gate={gate} chips={state.chips} />
               </CircuitGate>
             ))}
-            {state.gates.flatMap((gate) =>
-              [
-                ...inputsOf(gate.kind),
-                ...(hasOutput(gate.kind) ? ["out"] : []),
-              ].map((port) => (
+            {state.gates.flatMap((gate) => {
+              const { inputs, outputs } = portsOf(gate, state.chips);
+              return [...inputs, ...outputs].map((port) => (
                 <CircuitPort
                   key={portKey(gate.id, port)}
                   value={portKey(gate.id, port)}
                   className="-mt-1.5 -ml-1.5 size-3 cursor-crosshair rounded-full border-2 border-wire bg-background p-0 data-[connect=candidate]:border-ring data-[connect=source]:border-ring data-[connect=source]:bg-ring data-[connect=target]:border-ring data-[connect=target]:bg-ring data-[direction=out]:data-on:border-signal data-[direction=out]:data-on:bg-signal"
                 />
-              )),
-            )}
+              ));
+            })}
           </CircuitWorld>
 
           <CircuitReadout className="contents">
@@ -94,13 +93,39 @@ export function EditorScreen({ build }: EditorScreenProps) {
             running={state.running}
           />
 
-          <p
-            className={`${panel} top-4 left-4 max-w-[300px] px-3.5 py-2.5 text-xs/normal text-muted-foreground max-[720px]:hidden`}
-          >
-            Click a switch to flip it. Drag from an output dot to an input dot
-            to wire it. Keyboard: arrows move between gates, Alt+arrows move a
-            gate, C wires its output, Delete removes it, Ctrl+Z undoes an edit.
-          </p>
+          {state.path.length > 0 ? (
+            <div
+              className={`${panel} top-4 left-4 grid max-w-[320px] gap-1.5 px-3.5 py-2.5 text-xs/normal max-[720px]:right-4 max-[720px]:max-w-none`}
+            >
+              <nav aria-label="Open chips" className="flex flex-wrap gap-1">
+                {[{ id: "", label: "Board" }, ...state.path].map(
+                  (crumb, depth) => (
+                    <CircuitCrumb
+                      key={`${depth}-${crumb.id}`}
+                      value={`${depth}-${crumb.id}`}
+                      depth={depth}
+                      className="cursor-pointer rounded-md px-1.5 py-0.5 text-muted-foreground after:ml-1.5 after:text-muted-foreground after:content-['›'] last:after:content-none hover:text-foreground aria-[current=page]:text-foreground"
+                    >
+                      {crumb.label}
+                    </CircuitCrumb>
+                  ),
+                )}
+              </nav>
+              <p className="text-muted-foreground">
+                Inside a chip the board is read-only. Press Escape or pick a
+                level above to go back.
+              </p>
+            </div>
+          ) : (
+            <p
+              className={`${panel} top-4 left-4 max-w-[300px] px-3.5 py-2.5 text-xs/normal text-muted-foreground max-[720px]:hidden`}
+            >
+              Click a switch to flip it. Drag from an output dot to an input dot
+              to wire it. Double-click a chip, or press Enter on it, to open it.
+              Keyboard: arrows move between gates, Alt+arrows move a gate, C
+              wires its output, Delete removes it, Ctrl+Z undoes an edit.
+            </p>
+          )}
         </>
       )}
     </CircuitEditor>

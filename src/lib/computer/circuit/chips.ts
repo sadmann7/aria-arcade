@@ -11,6 +11,7 @@ import {
   inputsOf,
   parsePort,
   portKey,
+  portsOf,
   type Signals,
   type Wire,
 } from "@/lib/circuit/circuit";
@@ -49,7 +50,19 @@ export function flatten(circuit: Circuit) {
         held[`${id}/${key}`] = value;
       }
     }
+    const gateOf = new Map(inner.gates.map((gate) => [gate.id, gate]));
+    const check = (key: string, side: "inputs" | "outputs") => {
+      const { id, port } = parsePort(key);
+      const gate = gateOf.get(id);
+      if (!gate || !portsOf(gate, chips)[side].includes(port)) {
+        throw new Error(
+          `No ${side === "inputs" ? "input" : "output"} ${prefix}${key}.`,
+        );
+      }
+    };
     for (const wire of inner.wires) {
+      check(wire.from, "outputs");
+      check(wire.to, "inputs");
       driver.set(prefix + wire.to, prefix + wire.from);
     }
   };
@@ -78,7 +91,13 @@ export function flatten(circuit: Circuit) {
         wires.push({ from: portKey(source, "out"), to });
     }
   }
-  return { gates, wires, held, resolve };
+  // The gate that drives an input port, through any pins on the way.
+  const driven = (key: string) => {
+    const from = driver.get(key);
+    return from === undefined ? undefined : resolve(from);
+  };
+
+  return { gates, wires, held, resolve, driven };
 }
 
 type Flat = ReturnType<typeof flatten>;

@@ -35,6 +35,25 @@ or a dead end would save the next person time, and say how it was measured.
   take about 14 seconds. Most of it is allocating a fresh signal object per
   tick.
 
+## Chips
+
+- Pins are aliases, not gates: flattening follows them to the gate that
+  drives each input, so a circuit built from chips has exactly the netlist
+  of the same gates laid out flat. The CPU went from flat to 26 chips with
+  no change to its tests or its timing.
+- A wire that names a missing pin would vanish silently and read as low, so
+  `flat` throws on it. Ids are the other trap: a chip's output pin and a gate
+  inside it, or a lamp and a chip at the same level, can't share a name, and
+  the builder throws when they do. Both happened while building the CPU.
+- Chip blocks are taller than gates, one row per pin. Seven 14-pin ROM chips
+  stacked one per instruction bit made the CPU board 2,300 px tall; turning
+  the program so each row is an instruction, with the ROM chips under their
+  columns, roughly halved it.
+- Part keys are only unique within a level, so the same key can mean a
+  different gate after opening a chip. Everything a part shows comes from
+  records keyed by part key (`shown`, `positions`), which `selects` diffs, so
+  reused parts stay correct.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

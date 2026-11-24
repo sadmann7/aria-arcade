@@ -45,6 +45,52 @@ export interface Layout extends Circuit {
 
 export const gateSize = { width: 72, height: 56 };
 
+const chipWidth = 144;
+
+const pinGap = 18;
+
+export function sizeOf(gate: Gate, chips: Record<string, Chip> = {}) {
+  if (gate.kind !== "chip") return gateSize;
+  const { inputs, outputs } = portsOf(gate, chips);
+  const rows = Math.max(inputs.length, outputs.length, 1);
+  return {
+    width: chipWidth,
+    height: Math.max(gateSize.height, 36 + rows * pinGap),
+  };
+}
+
+const primitivePorts: Record<string, Point> = {
+  a: { x: 0, y: 18 },
+  b: { x: 0, y: 38 },
+  in: { x: 0, y: 28 },
+  out: { x: gateSize.width, y: 28 },
+};
+
+// Where a port sits on its gate, from the gate's top left corner.
+export function portOffset(
+  gate: Gate,
+  port: string,
+  chips: Record<string, Chip> = {},
+): Point {
+  if (gate.kind !== "chip") return primitivePorts[port] ?? { x: 0, y: 0 };
+  const { inputs, outputs } = portsOf(gate, chips);
+  const input = inputs.indexOf(port);
+  if (input !== -1) return { x: 0, y: 36 + input * pinGap };
+  return {
+    x: chipWidth,
+    y: 36 + Math.max(outputs.indexOf(port), 0) * pinGap,
+  };
+}
+
+export function pinLabel(
+  gate: Gate,
+  port: string,
+  chips: Record<string, Chip> = {},
+) {
+  if (gate.kind !== "chip") return undefined;
+  return chips[gate.chip ?? ""]?.gates.find((pin) => pin.id === port)?.label;
+}
+
 const inputPorts: Record<GateKind, string[]> = {
   switch: [],
   nand: ["a", "b"],
@@ -82,6 +128,10 @@ export function parsePort(key: string) {
   return { id: key.slice(0, index), port: key.slice(index + 1) };
 }
 
-export function isOutput(key: string) {
-  return parsePort(key).port === "out";
+export function isOutputPort(
+  gate: Gate | undefined,
+  port: string,
+  chips: Record<string, Chip> = {},
+) {
+  return gate ? portsOf(gate, chips).outputs.includes(port) : false;
 }

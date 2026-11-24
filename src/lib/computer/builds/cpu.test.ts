@@ -6,6 +6,7 @@ import { readNumber } from "@/lib/builds/adder";
 import {
   accumulatorLamp,
   clockIsHigh,
+  clockLamp,
   clockOn,
   dataBits,
   execute,
@@ -21,6 +22,7 @@ import {
   simpleCpu,
   sumDown,
 } from "@/lib/builds/cpu";
+import { flat } from "@/lib/circuit/chips";
 import { settle, step } from "@/lib/circuit/simulate";
 
 const circuit = simpleCpu();
@@ -38,7 +40,7 @@ function read(signals: Signals): Machine {
 }
 
 function isClock(id: string) {
-  return id.startsWith("cpu-");
+  return id.startsWith("clock/") || id === clockOn || id === clockLamp;
 }
 
 function fill(program: Instruction[]) {
@@ -84,7 +86,7 @@ function check(program: Instruction[], cycles: number) {
 
 describe("simple cpu", { timeout: 60_000 }, () => {
   test("is built from 477 NAND gates", () => {
-    const nands = circuit.gates.filter((gate) => gate.kind === "nand");
+    const nands = flat(circuit).gates.filter((gate) => gate.kind === "nand");
     const clock = ringLength + 2;
     const rom = 7 * 21;
     const control = 18 + 6 + 9 + 3 * (3 + 9);

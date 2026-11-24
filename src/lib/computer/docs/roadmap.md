@@ -16,12 +16,15 @@ to the gates at any moment.
 - **CPU** (`/cpu`): a 4-bit accumulator CPU with an eight-word switch program,
   four words of RAM and `JNZ`, 477 NANDs.
 - **Rendering**: dragging stays at 60 fps on the CPU board while it runs.
+- **Chips, part one**: chips that flatten into their gates with no change in
+  timing, shown as blocks that open to the gates inside, live. The CPU is
+  rebuilt from 26 of them with the same 477 NANDs and tests.
 
 ## Next
 
-1. **Chips.** Collapse a group of gates into one block with pins, and open it
-   to see the gates inside. Rebuild the CPU from chips with its tests
-   unchanged. Nothing bigger than the CPU can be drawn gate by gate.
+1. **Chips, part two.** Select gates and make them a chip, edit inside a
+   chip, and place chips from a palette. Nothing bigger than the CPU can be
+   drawn gate by gate.
 2. **Fast mode.** Compile a circuit to bitwise code (WASM, then maybe GPU)
    that evaluates each gate once per cycle, tested equal to the tick
    simulator on every circuit, with a switch between the two.

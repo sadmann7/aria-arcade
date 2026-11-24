@@ -1,16 +1,23 @@
 import * as React from "react";
 
-import type { Gate, GateKind } from "@/lib/circuit/circuit";
-
+import {
+  type Chip,
+  type Gate,
+  type GateKind,
+  portOffset,
+  portsOf,
+} from "@/lib/circuit/circuit";
 import { cn } from "@/lib/cn";
 
 const kinds: Record<GateKind, string> = {
   switch: "cursor-pointer data-on:border-signal data-on:text-foreground",
   nand: "rounded-[10px_28px_28px_10px] data-on:border-signal-dim",
   lamp: "rounded-[28px] data-on:border-signal data-on:text-foreground data-on:shadow-[0_0_24px_var(--color-signal-glow)]",
-  input: "rounded-[28px_10px_10px_28px] data-on:border-signal",
-  output: "rounded-[10px_28px_28px_10px] data-on:border-signal",
-  chip: "rounded-[12px] bg-muted",
+  input:
+    "rounded-[28px_10px_10px_28px] border-dashed data-on:border-signal data-on:text-foreground",
+  output:
+    "rounded-[10px_28px_28px_10px] border-dashed data-on:border-signal data-on:text-foreground",
+  chip: "cursor-pointer justify-start rounded-[12px] border-foreground/25 bg-muted pt-2 text-foreground hover:border-foreground/50",
 };
 
 export function gateVariants(kind: GateKind) {
@@ -22,9 +29,43 @@ export function gateVariants(kind: GateKind) {
 
 interface GateFaceProps {
   gate: Gate;
+  chips: Record<string, Chip>;
 }
 
-export function GateFace({ gate }: GateFaceProps) {
+export function GateFace({ gate, chips }: GateFaceProps) {
+  if (gate.kind === "chip") {
+    const chip = chips[gate.chip ?? ""];
+    const { inputs, outputs } = portsOf(gate, chips);
+    const pin = (port: string, side: "left" | "right") => (
+      <span
+        key={port}
+        className="pointer-events-none absolute text-[10px] leading-4 text-muted-foreground data-[side=left]:left-2 data-[side=right]:right-2"
+        data-side={side}
+        style={{ top: portOffset(gate, port, chips).y - 8 }}
+      >
+        {chip?.gates.find((item) => item.id === port)?.label ?? port}
+      </span>
+    );
+    return (
+      <>
+        <span className="pointer-events-none truncate px-2 font-sans text-xs font-medium">
+          {gate.label}
+        </span>
+        {inputs.map((port) => pin(port, "left"))}
+        {outputs.map((port) => pin(port, "right"))}
+      </>
+    );
+  }
+  if (gate.kind === "input" || gate.kind === "output") {
+    return (
+      <>
+        <span className="pointer-events-none text-[10px] text-muted-foreground uppercase">
+          {gate.kind === "input" ? "In" : "Out"}
+        </span>
+        <span className="pointer-events-none">{gate.label}</span>
+      </>
+    );
+  }
   if (gate.kind === "switch") {
     return (
       <>
