@@ -17,7 +17,7 @@ interface SiteHeaderProps {
 export function SiteHeader({ current, description }: SiteHeaderProps) {
   return (
     <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border px-4 py-3">
-      <h1 className="text-base font-semibold">Nandboard</h1>
+      <h1 className="text-base font-semibold">Computer</h1>
       <nav aria-label="Circuits" className="flex gap-1 text-sm">
         {links.map((link) => (
           <Link

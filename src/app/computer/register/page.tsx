@@ -4,7 +4,7 @@ import { EditorScreen } from "@/components/editor/editor-screen";
 import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
-  title: "Clock and register · Nandboard",
+  title: "Clock and register · Computer",
 };
 
 export default function RegisterPage() {

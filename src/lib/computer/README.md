@@ -1,4 +1,4 @@
-# Nandboard
+# Computer
 
 A computer built from NAND gates, wired up in the browser with
 [UI SDK](https://ui-sdk.dev). The first build is a 4-bit ripple-carry adder

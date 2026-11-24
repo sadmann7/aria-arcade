@@ -4,7 +4,7 @@ import { EditorScreen } from "@/components/editor/editor-screen";
 import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
-  title: "CPU · Nandboard",
+  title: "CPU · Computer",
 };
 
 export default function CpuPage() {
