@@ -41,6 +41,7 @@ import { isSame, step } from "@/lib/circuit/simulate";
 interface CircuitEditorOptions {
   layout: Layout;
   tickMs?: number;
+  fitTop?: number;
   summary?: (signals: Signals) => string;
 }
 
@@ -142,7 +143,12 @@ let nextId = 0;
 
 export const circuitEditor = definePrimitive({
   name: "circuit-editor",
-  options: { layout: "value", tickMs: "number", summary: "value" },
+  options: {
+    layout: "value",
+    tickMs: "number",
+    fitTop: "number",
+    summary: "value",
+  },
   state: (options: CircuitEditorOptions) => ({
     gates: options.layout.gates,
     wires: options.layout.wires,
@@ -151,7 +157,7 @@ export const circuitEditor = definePrimitive({
     connecting: null as ConnectDraft | null,
     viewport: { x: 24, y: 24, zoom: 1 },
     focused: null as string | null,
-    switches: {} as Signals,
+    switches: options.layout.switches ?? {},
     signals: options.layout.signals ?? {},
     tick: 0,
     running: true,
@@ -266,7 +272,11 @@ export const circuitEditor = definePrimitive({
 
     const startSignals = () => context.options().layout.signals ?? {};
     const history = createUndoStack<Snapshot>(
-      { signals: startSignals(), switches: {}, tick: 0 },
+      {
+        signals: startSignals(),
+        switches: context.options().layout.switches ?? {},
+        tick: 0,
+      },
       { limit: 2000 },
     );
     const snapshot = (): Snapshot => {
@@ -415,15 +425,19 @@ export const circuitEditor = definePrimitive({
         Math.max(...points.map((point) => point.x)) + gateSize.width - left;
       const height =
         Math.max(...points.map((point) => point.y)) + gateSize.height - top;
+      const inset = {
+        ...fitInset,
+        top: context.options().fitTop ?? fitInset.top,
+      };
       const room = {
-        width: frame.width - fitInset.left - fitInset.right,
-        height: frame.height - fitInset.top - fitInset.bottom,
+        width: frame.width - inset.left - inset.right,
+        height: frame.height - inset.top - inset.bottom,
       };
       const zoom = Math.min(1, room.width / width, room.height / height);
       viewport.setViewport(
         {
-          x: fitInset.left + (room.width - width * zoom) / 2 - left * zoom,
-          y: fitInset.top + (room.height - height * zoom) / 2 - top * zoom,
+          x: inset.left + (room.width - width * zoom) / 2 - left * zoom,
+          y: inset.top + (room.height - height * zoom) / 2 - top * zoom,
           zoom,
         },
         { reason: "imperative" },

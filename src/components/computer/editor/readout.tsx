@@ -11,6 +11,18 @@ import {
   readSum,
 } from "@/lib/builds/adder";
 import {
+  accumulatorLamp,
+  clockLamp as cpuClockLamp,
+  clockOn as cpuClockOn,
+  dataBits,
+  decode,
+  instructionLamp,
+  pcBits,
+  pcLamp,
+  readProgram,
+  wordBits,
+} from "@/lib/builds/cpu";
+import {
   clockLamp,
   clockOn,
   dSwitch,
@@ -91,6 +103,64 @@ export function RegisterReadout({
             ? "settled"
             : "settling"}
       </Status>
+    </div>
+  );
+}
+
+export function CpuReadout({
+  className,
+  switches,
+  signals,
+  stable,
+  tick,
+}: ReadoutProps) {
+  const pc = readNumber(signals, pcLamp, pcBits);
+  const word = readNumber(signals, instructionLamp, wordBits);
+  const fetched = decode(word);
+  const a = readNumber(signals, accumulatorLamp, dataBits);
+  const program = readProgram(switches);
+  const running = Boolean(switches[cpuClockOn]);
+  const status = running ? "running" : stable ? "ok" : "settling";
+  return (
+    <div
+      className={cn(panel, "flex-col items-stretch", className)}
+      aria-live="off"
+    >
+      <div className="flex items-center gap-3">
+        <Value label="PC" value={pc} digits={pcBits} />
+        <span className="grid justify-items-center">
+          <Label>Fetched</Label>
+          <span className="text-xl/normal">
+            {fetched.op} {fetched.operand}
+          </span>
+          <span className="text-[11px] text-muted-foreground">
+            {word.toString(2).padStart(wordBits, "0")}
+          </span>
+        </span>
+        <Value label="A" value={a} />
+        <Flag label="Clock" on={Boolean(signals[cpuClockLamp])}>
+          {signals[cpuClockLamp] ? "high" : "low"}
+        </Flag>
+        <Status state={status} tick={tick}>
+          {status === "running"
+            ? "clock on"
+            : status === "ok"
+              ? "settled"
+              : "settling"}
+        </Status>
+      </div>
+      <ol className="grid grid-cols-4 gap-1 border-t border-border pt-2 text-xs/normal max-[720px]:grid-cols-2">
+        {program.map((instruction, word) => (
+          <li
+            key={word}
+            className="rounded-md px-1.5 py-0.5 text-muted-foreground data-current:bg-muted data-current:text-foreground"
+            data-current={word === pc ? "" : undefined}
+          >
+            <span className="mr-1.5 text-muted-foreground">{word}</span>
+            {instruction.op} {instruction.operand}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

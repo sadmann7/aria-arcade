@@ -1,6 +1,7 @@
 import type { Layout, Signals } from "@/lib/circuit/circuit";
 
 import { column, createBuilder } from "@/lib/builds/builder";
+import { flipFlop } from "@/lib/builds/parts";
 import { powerOn } from "@/lib/circuit/simulate";
 
 export const registerBits = 4;
@@ -31,7 +32,8 @@ const clockTap = ring(ringLength - 1);
 const row = 232;
 
 export function clockAndRegister(): Layout {
-  const { add, wire, layout } = createBuilder();
+  const builder = createBuilder();
+  const { add, wire, layout } = builder;
 
   add(clockOn, "switch", "Clock on", { x: 0, y: 0 });
   for (let index = 1; index <= ringLength; index++) {
@@ -63,48 +65,23 @@ export function clockAndRegister(): Layout {
   const held: Signals = {};
   for (let bit = 0; bit < registerBits; bit++) {
     const top = 288 + bit * row;
-    const n = (name: string) => `r${bit}${name}`;
     const at = (col: number, offset: number) => ({
       x: col * column,
       y: top + offset,
     });
 
     const d = add(dSwitch(bit), "switch", `D${bit}`, at(0, 56));
-    const notD = add(n("nd"), "nand", `NAND ${bit}.not`, at(1, 112));
-    const masterSet = add(n("ms"), "nand", `NAND ${bit}.ms`, at(2, 0));
-    const masterReset = add(n("mr"), "nand", `NAND ${bit}.mr`, at(2, 112));
-    const master = add(n("mq"), "nand", `NAND ${bit}.mq`, at(3, 0));
-    const masterNot = add(n("mn"), "nand", `NAND ${bit}.mn`, at(3, 112));
-    const slaveSet = add(n("ss"), "nand", `NAND ${bit}.ss`, at(4, 0));
-    const slaveReset = add(n("sr"), "nand", `NAND ${bit}.sr`, at(4, 112));
-    const slave = add(n("sq"), "nand", `NAND ${bit}.sq`, at(5, 0));
-    const slaveNot = add(n("sn"), "nand", `NAND ${bit}.sn`, at(5, 112));
-    const q = add(qLamp(bit), "lamp", `Q${bit}`, at(6.25, 56));
-
-    wire(d, notD, "a");
-    wire(d, notD, "b");
-    wire(d, masterSet, "a");
-    wire(hold, masterSet, "b");
-    wire(notD, masterReset, "a");
-    wire(hold, masterReset, "b");
-    wire(masterSet, master, "a");
-    wire(masterNot, master, "b");
-    wire(masterReset, masterNot, "a");
-    wire(master, masterNot, "b");
-    wire(master, slaveSet, "a");
-    wire(copy, slaveSet, "b");
-    wire(masterNot, slaveReset, "a");
-    wire(copy, slaveReset, "b");
-    wire(slaveSet, slave, "a");
-    wire(slaveNot, slave, "b");
-    wire(slaveReset, slaveNot, "a");
-    wire(slave, slaveNot, "b");
-    wire(slave, q, "in");
-
-    held[master] = false;
-    held[masterNot] = true;
-    held[slave] = false;
-    held[slaveNot] = true;
+    const flop = flipFlop(builder, {
+      id: (part) => `r${bit}${part}`,
+      label: (part) => `NAND ${bit}.${part}`,
+      at,
+      d,
+      hold,
+      copy,
+    });
+    add(qLamp(bit), "lamp", `Q${bit}`, at(6.25, 56));
+    wire(flop.q, qLamp(bit), "in");
+    Object.assign(held, flop.held);
   }
 
   const circuit = layout();

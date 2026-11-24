@@ -24,7 +24,11 @@ export function createBuilder() {
       wires.push({ from: portKey(from, "out"), to: portKey(to, port) });
     },
     layout(): Layout {
-      return { gates, wires, positions };
+      return {
+        gates: [...gates],
+        wires: [...wires],
+        positions: { ...positions },
+      };
     },
   };
 }

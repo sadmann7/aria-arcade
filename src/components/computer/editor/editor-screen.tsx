@@ -23,10 +23,12 @@ interface EditorScreenProps {
 }
 
 export function EditorScreen({ build }: EditorScreenProps) {
-  const { label, layout, summary, Readout } = builds[build];
+  const { label, layout, tickMs, fitTop, summary, Readout } = builds[build];
   return (
     <CircuitEditor
       layout={layout}
+      tickMs={tickMs}
+      fitTop={fitTop}
       summary={summary}
       aria-label={label}
       className="relative min-h-0 flex-1 cursor-grab bg-background bg-[radial-gradient(var(--color-grid)_1px,transparent_1px)] bg-size-[16px_16px] outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-ring)]"

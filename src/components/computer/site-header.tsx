@@ -6,6 +6,7 @@ import type { BuildName } from "@/components/editor/builds";
 const links: { build: BuildName; href: string; label: string }[] = [
   { build: "adder", href: "/", label: "Adder" },
   { build: "register", href: "/register", label: "Clock and register" },
+  { build: "cpu", href: "/cpu", label: "CPU" },
 ];
 
 interface SiteHeaderProps {

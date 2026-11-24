@@ -3,7 +3,9 @@
 A computer built from NAND gates, wired up in the browser with
 [UI SDK](https://ui-sdk.dev). The first build is a 4-bit ripple-carry adder
 made of 36 NAND gates. The second build, at `/register`, adds a clock and a
-4-bit register made of 45 NAND gates.
+4-bit register made of 45 NAND gates. The third, at `/cpu`, is a 4-bit CPU
+made of 214 NAND gates: a program counter, a four-word program you set with
+switches, and an accumulator that runs LDA, ADD, SUB and JMP.
 
 ```bash
 pnpm install
@@ -23,4 +25,6 @@ pnpm dev
 
 `src/lib/circuit` holds the simulation and `src/lib/builds/adder.ts` builds the
 adder. The tests check the adder against every pair of 4-bit numbers, with and
-without a carry in, and the register against every value it can load.
+without a carry in, the register against every value it can load, and the CPU
+against a reference interpreter for every instruction, operand and
+accumulator value.

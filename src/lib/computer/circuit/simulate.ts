@@ -7,17 +7,28 @@ import {
   parsePort,
   portKey,
   type Signals,
+  type Wire,
 } from "@/lib/circuit/circuit";
+
+// Edits replace the wire list rather than change it, so it's a safe key.
+const drivers = new WeakMap<Wire[], Map<string, string>>();
+
+function driversOf(wires: Wire[]) {
+  let driver = drivers.get(wires);
+  if (!driver) {
+    driver = new Map();
+    for (const wire of wires) driver.set(wire.to, parsePort(wire.from).id);
+    drivers.set(wires, driver);
+  }
+  return driver;
+}
 
 export function step(
   circuit: Circuit,
   signals: Signals,
   switches: Signals,
 ): Signals {
-  const driver = new Map<string, string>();
-  for (const wire of circuit.wires) {
-    driver.set(wire.to, parsePort(wire.from).id);
-  }
+  const driver = driversOf(circuit.wires);
   const read = (id: string, port: string) => {
     const source = driver.get(portKey(id, port));
     return source === undefined ? false : (signals[source] ?? false);

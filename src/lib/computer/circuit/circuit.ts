@@ -25,6 +25,7 @@ export interface Point {
 
 export interface Layout extends Circuit {
   positions: Record<string, Point>;
+  switches?: Signals;
   signals?: Signals;
 }
 
