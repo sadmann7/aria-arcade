@@ -1,0 +1,13 @@
+fib(12) = 144
+primes below 200: 46
+sorted -416 to 480
+-100 / 7 = -14 rem -2
+-2147483648 / -7 = 306783378 rem -2
+4000000000 / 3 = 1333333333 rem 1
+-12345678899, fffffffd2023e3cd, 4115226299 rem -2
+18364758 rem 2
+snprintf needs 7
+right at (320, 0), back at (5, -9)
+twice, square, twice 3: 72, zero
+[   42|ff  |-007] 17 same
+[ [   42|f -1221

@@ -56,39 +56,40 @@ has the measurements behind them.
   them runs once per clock cycle, equal to the tick simulator at every edge.
   About 12,700 cycles a second on the core, 90 times tick mode.
 
+- **Toolchain and C runtime**: `programs/build.sh` compiles C with clang
+  for rv32i, with startup code, a linker script, a small libc and the
+  multiply and divide helpers, and checks the binaries in. The 40 official
+  rv32ui tests, built with a bare environment, and two C programs pass on
+  the emulator and on the gate core, instruction by instruction, printing
+  what they print natively.
+
 ## Next
 
-1. **Toolchain and C runtime.** A C compiler for the core, startup code, a
-   linker script and a small libc. The official RISC-V tests run on the
-   emulator first, since everything else is checked against it, then on the
-   gate core, and then a C program runs on both. The tests' usual startup
-   code uses CSRs, which the core doesn't have, so they're built with a bare
-   one. The built binaries are checked in, so tests don't need the compiler.
-2. **Screen, keys and timer.** A block of memory drawn to a canvas, keys
+1. **Screen, keys and timer.** A block of memory drawn to a canvas, keys
    written to memory, and a timer that counts instructions, not wall time,
    so the gates and the software CPU always agree. On the emulator first,
    then on the board. A small program, like a bouncing square, runs on both.
-3. **Doom on the emulator.** doomgeneric compiled for the core with multiply
+2. **Doom on the emulator.** doomgeneric compiled for the core with multiply
    and no divide (`rv32i_zmmul`), playing at 35 frames a second. The
-   emulator gains multiply here; the gates gain it in step 4. It runs 25.6
+   emulator gains multiply here; the gates gain it in step 3. It runs 25.6
    million instructions a second and needs three to four times that, so it
    predecodes instructions and runs in a worker. This measures what the
    gates have to meet: instructions per frame and to boot, memory, and which
    instructions Doom uses.
-4. **Multiply in gates.** A multiplier for `mul`, `mulh`, `mulhsu` and
+3. **Multiply in gates.** A multiplier for `mul`, `mulh`, `mulhsu` and
    `mulhu`, checked against the emulator. Its long carry path stretches the
    clock, so it's tested in cycle mode.
-5. **Hand-off.** Copy the software CPU's PC, registers and memory into the
+4. **Hand-off.** Copy the software CPU's PC, registers and memory into the
    gate core's flip-flops and memory, and back, at a fetch, when nothing
    else in the core holds state. Tested by running the same
    stretch of a program on each from the same state. Booting Doom takes too
    long on the gates, so this is how they reach a frame.
-6. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
+5. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
    their wires as one wire with its value as a number. Only the drawing
    changes: the circuit and how it flattens stay the same. The register file
    chip alone has 113 pins. Nothing before this depends on it, so it can
    land any time after the core.
-7. **Doom on the gates.** The software CPU boots Doom and hands over, and
+6. **Doom on the gates.** The software CPU boots Doom and hands over, and
    the gate core draws a frame, pixel for pixel what the software CPU draws.
    While the software CPU plays, the gates re-run a slice of its
    instructions and are checked against it live. The screen always says

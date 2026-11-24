@@ -1,36 +1,14 @@
 import { describe, expect, test } from "vitest";
 
 import { riscvCore } from "@/lib/builds/riscv/core";
+import { lockstep } from "@/lib/builds/riscv/lockstep";
 import { createGateMachine } from "@/lib/builds/riscv/machine";
 import { flat } from "@/lib/circuit/chips";
 import { assemble } from "@/lib/riscv/assemble";
-import { createMachine, hex, stepMachine } from "@/lib/riscv/emulator";
 import { randomProgram } from "@/lib/riscv/random";
 
-// Runs the gate core and the emulator side by side, comparing PC and every
-// register after each instruction, and memory at the end.
 function compare(source: string, size = 4096) {
-  const { memory } = assemble(source, size);
-  const gate = createGateMachine(memory.slice());
-  const reference = createMachine(memory.slice());
-  let count = 0;
-  for (;;) {
-    const gateRan = gate.stepInstruction();
-    const referenceRan = stepMachine(reference);
-    expect(gateRan, `instruction ${count}`).toBe(referenceRan);
-    if (!referenceRan) break;
-    count++;
-    if (count > 20_000) throw new Error("No ecall after 20,000 instructions.");
-    expect(hex(gate.pc()), `pc after ${count}`).toBe(hex(reference.pc));
-    for (let register = 1; register < 32; register++) {
-      if (gate.register(register) !== reference.registers[register]) {
-        throw new Error(
-          `x${register} after instruction ${count} at ${hex(reference.pc)}: gates ${hex(gate.register(register))}, reference ${hex(reference.registers[register] ?? 0)}.`,
-        );
-      }
-    }
-  }
-  return { count, gate, reference };
+  return lockstep(assemble(source, size).memory);
 }
 
 describe("risc-v core", () => {

@@ -152,6 +152,37 @@ or a dead end would save the next person time, and say how it was measured.
   tick-mode run held it for 32 minutes and kept another agent's install
   waiting. Long runs belong in cycle mode, with a guard on instruction count.
 
+## Toolchain
+
+- clang and lld 21 target rv32i with nothing else installed:
+  `--target=riscv32-unknown-elf -march=rv32i -mabi=ilp32 -nostdlib`. On
+  this box `llvm-objcopy` lives in `/usr/lib/llvm-21/bin`, not on the PATH,
+  so `programs/build.sh` puts that first.
+- With no M extension clang calls `__mulsi3`, `__divsi3` and friends, and
+  `__muldi3` and `__divdi3` for 64-bit math, which nothing supplies without
+  libgcc or compiler-rt. `runtime/arith.c` has them as shift-and-add and
+  shift-and-subtract.
+- printf formatting every number as 64-bit made it call `__udivdi3` twice a
+  digit: 102,000 of the C test's 137,000 instructions. Dividing in 32 bits
+  whenever the value fits and starting at the dividend's top bit took it to
+  60,000. Later, one division a digit and a binary search for the top bit took
+  the larger C test from 95,000 to 79,000. Found by counting instructions per
+  function on the emulator against `llvm-nm` addresses.
+- Constant operands let clang fold a division away, and the host compiler too,
+  so a broken signed or 64-bit helper would have passed every test. The C test
+  reads its operands through `volatile`, so every division helper runs in it.
+- The official rv32ui tests need only a bare `riscv_test.h`: pass and fail
+  become an `ecall` with `gp` at 1, or at `(case << 1) | 1`. `fence_i` needs
+  `fence.i` and self-modifying code, and `ma_data` misaligned access, so
+  those two are left out. The other 40 run 11,748 instructions in all.
+- Each C program also runs natively on the host, and its output is what the
+  tests expect, so the emulator and the gates are checked against glibc
+  rather than a hand-written answer. Programs avoid `long`, pointer sizes and
+  the sign of plain `char`, which differ from the host.
+- In lockstep with the emulator, comparing every register after every
+  instruction, the gate core runs the 40 tests in about 4 seconds and the
+  79,000-instruction C test in 7.1: about 11,000 instructions a second.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.
