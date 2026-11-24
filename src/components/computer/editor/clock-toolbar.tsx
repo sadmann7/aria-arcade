@@ -18,10 +18,23 @@ const edits = [
   { value: "redo", label: "Redo", hint: "Redo the edit" },
 ];
 
-const additions = [
+interface Tool {
+  value: string;
+  label: string;
+  hint?: string;
+}
+
+const outside: Tool[] = [
   { value: "add-switch", label: "Switch" },
   { value: "add-nand", label: "NAND" },
   { value: "add-lamp", label: "Lamp" },
+];
+
+const inside: Tool[] = [
+  { value: "add-input", label: "In pin", hint: "Add an input pin" },
+  { value: "add-nand", label: "NAND" },
+  { value: "add-lamp", label: "Lamp" },
+  { value: "add-output", label: "Out pin", hint: "Add an output pin" },
 ];
 
 const control = buttonVariants({
@@ -36,9 +49,15 @@ const group =
 interface ClockToolbarProps {
   className?: string;
   running: boolean;
+  isInsideChip: boolean;
 }
 
-export function ClockToolbar({ className, running }: ClockToolbarProps) {
+export function ClockToolbar({
+  className,
+  running,
+  isInsideChip,
+}: ClockToolbarProps) {
+  const additions = isInsideChip ? inside : outside;
   return (
     <div className={cn("flex items-center gap-1 p-1.5", className)}>
       <div className={group} role="toolbar" aria-label="Simulation">
@@ -70,11 +89,21 @@ export function ClockToolbar({ className, running }: ClockToolbarProps) {
           <CircuitControl
             key={item.value}
             value={item.value}
+            title={item.hint}
             className={control}
           >
             {item.label}
           </CircuitControl>
         ))}
+        <span className="mx-1 h-5 w-px bg-border max-[720px]:hidden" />
+        <CircuitControl
+          value="make-chip"
+          title="Make a chip of the selected gates (G)"
+          aria-keyshortcuts="G"
+          className={control}
+        >
+          Make chip
+        </CircuitControl>
       </div>
     </div>
   );

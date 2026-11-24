@@ -54,6 +54,18 @@ or a dead end would save the next person time, and say how it was measured.
   records keyed by part key (`shown`, `positions`), which `selects` diffs, so
   reused parts stay correct.
 
+- Making a chip moves gates under a new path, so their signals are renamed
+  to match, in the tick history too. Without that, latches inside the new
+  chip would restart cleared. Undoing the edit renames them back.
+- Editing a chip changes its definition, so every copy changes. A pin
+  removed from a chip takes the wires to it everywhere the chip is used.
+  `pruneWires` runs over the top level and every chip after each edit.
+- The editor keeps the top-level circuit and the chip library as the truth,
+  and the open level is a view of one of them. Each edit writes the view
+  back with `commit`; undo restores both and rebuilds the view.
+- A chip can't be placed inside itself, directly or through another chip.
+  `holds` checks the whole tree.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

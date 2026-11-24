@@ -3,11 +3,13 @@
 import * as React from "react";
 
 import { type BuildName, builds } from "@/components/editor/builds";
+import { ChipPalette } from "@/components/editor/chip-palette";
 import {
   CircuitCrumb,
   CircuitDraft,
   CircuitEditor,
   CircuitGate,
+  CircuitLasso,
   CircuitPort,
   CircuitReadout,
   CircuitWire,
@@ -17,8 +19,10 @@ import { ClockToolbar } from "@/components/editor/clock-toolbar";
 import { GateFace, gateVariants } from "@/components/editor/gate-face";
 import { portKey, portsOf } from "@/lib/circuit/circuit";
 
-const panel =
-  "absolute rounded-xl border border-border bg-popover backdrop-blur-sm";
+const card =
+  "pointer-events-auto rounded-xl border border-border bg-popover backdrop-blur-sm";
+
+const panel = `absolute ${card}`;
 
 interface EditorScreenProps {
   build: BuildName;
@@ -76,6 +80,8 @@ export function EditorScreen({ build }: EditorScreenProps) {
             })}
           </CircuitWorld>
 
+          <CircuitLasso className="pointer-events-none absolute rounded-sm border border-ring bg-ring/10" />
+
           <CircuitReadout className="contents">
             {(readout) => (
               <Readout
@@ -91,41 +97,47 @@ export function EditorScreen({ build }: EditorScreenProps) {
           <ClockToolbar
             className={`${panel} bottom-4 left-1/2 max-w-[calc(100%-32px)] -translate-x-1/2 overflow-x-auto max-[720px]:right-4 max-[720px]:left-4 max-[720px]:max-w-none max-[720px]:translate-x-0 max-[720px]:flex-wrap max-[720px]:justify-center max-[720px]:overflow-visible`}
             running={state.running}
+            isInsideChip={state.path.length > 0}
           />
 
-          {state.path.length > 0 ? (
-            <div
-              className={`${panel} top-4 left-4 grid max-w-[320px] gap-1.5 px-3.5 py-2.5 text-xs/normal max-[720px]:right-4 max-[720px]:max-w-none`}
-            >
-              <nav aria-label="Open chips" className="flex flex-wrap gap-1">
-                {[{ id: "", label: "Board" }, ...state.path].map(
-                  (crumb, depth) => (
-                    <CircuitCrumb
-                      key={`${depth}-${crumb.id}`}
-                      value={`${depth}-${crumb.id}`}
-                      depth={depth}
-                      className="cursor-pointer rounded-md px-1.5 py-0.5 text-muted-foreground after:ml-1.5 after:text-muted-foreground after:content-['›'] last:after:content-none hover:text-foreground aria-[current=page]:text-foreground"
-                    >
-                      {crumb.label}
-                    </CircuitCrumb>
-                  ),
-                )}
-              </nav>
-              <p className="text-muted-foreground">
-                Inside a chip the board is read-only. Press Escape or pick a
-                level above to go back.
+          <div className="pointer-events-none absolute top-4 left-4 flex max-h-[calc(100%-120px)] w-[320px] flex-col gap-2 max-[720px]:right-4 max-[720px]:w-auto">
+            {state.path.length > 0 ? (
+              <div
+                className={`${card} grid gap-1.5 px-3.5 py-2.5 text-xs/normal`}
+              >
+                <nav aria-label="Open chips" className="flex flex-wrap gap-1">
+                  {[{ id: "", label: "Board" }, ...state.path].map(
+                    (crumb, depth) => (
+                      <CircuitCrumb
+                        key={`${depth}-${crumb.id}`}
+                        value={`${depth}-${crumb.id}`}
+                        depth={depth}
+                        className="cursor-pointer rounded-md px-1.5 py-0.5 text-muted-foreground after:ml-1.5 after:text-muted-foreground after:content-['›'] last:after:content-none hover:text-foreground aria-[current=page]:text-foreground"
+                      >
+                        {crumb.label}
+                      </CircuitCrumb>
+                    ),
+                  )}
+                </nav>
+                <p className="text-muted-foreground">
+                  Edits here change every copy of this chip. Press Escape or
+                  pick a level above to go back.
+                </p>
+              </div>
+            ) : (
+              <p
+                className={`${card} px-3.5 py-2.5 text-xs/normal text-muted-foreground max-[720px]:hidden`}
+              >
+                Click a switch to flip it. Drag from an output dot to an input
+                dot to wire it. Shift-click gates, or Shift-drag a box, and
+                press G to make them a chip. Double-click a chip, or press Enter
+                on it, to open it. Keyboard: arrows move between gates,
+                Alt+arrows move a gate, C wires its output, Delete removes it,
+                Ctrl+Z undoes an edit.
               </p>
-            </div>
-          ) : (
-            <p
-              className={`${panel} top-4 left-4 max-w-[300px] px-3.5 py-2.5 text-xs/normal text-muted-foreground max-[720px]:hidden`}
-            >
-              Click a switch to flip it. Drag from an output dot to an input dot
-              to wire it. Double-click a chip, or press Enter on it, to open it.
-              Keyboard: arrows move between gates, Alt+arrows move a gate, C
-              wires its output, Delete removes it, Ctrl+Z undoes an edit.
-            </p>
-          )}
+            )}
+            <ChipPalette chips={state.chips} />
+          </div>
         </>
       )}
     </CircuitEditor>

@@ -22,7 +22,7 @@ const kinds: Record<GateKind, string> = {
 
 export function gateVariants(kind: GateKind) {
   return cn(
-    "group flex cursor-grab flex-col items-center justify-center gap-1 rounded-[10px] border border-border bg-card font-mono text-[11px] text-muted-foreground transition-[border-color,box-shadow] duration-80 ease-linear select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:shadow-[0_8px_24px_var(--color-shadow)]",
+    "group flex cursor-grab flex-col items-center justify-center gap-1 rounded-[10px] border border-border bg-card font-mono text-[11px] text-muted-foreground transition-[border-color,box-shadow] duration-80 ease-linear select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:shadow-[0_8px_24px_var(--color-shadow)] data-lassoed:outline-2 data-lassoed:outline-offset-2 data-lassoed:outline-ring/60 data-selected:outline-2 data-selected:outline-offset-2 data-selected:outline-ring",
     kinds[kind],
   );
 }

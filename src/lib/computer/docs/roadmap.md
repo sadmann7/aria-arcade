@@ -19,12 +19,15 @@ to the gates at any moment.
 - **Chips, part one**: chips that flatten into their gates with no change in
   timing, shown as blocks that open to the gates inside, live. The CPU is
   rebuilt from 26 of them with the same 477 NANDs and tests.
+- **Chips, part two**: select gates with Shift-click or a Shift-drag box and
+  press G to make them a chip, with no change to how the circuit ticks. Edit
+  inside any chip, which changes every copy of it, add pins, and place chips
+  from the palette.
 
 ## Next
 
-1. **Chips, part two.** Select gates and make them a chip, edit inside a
-   chip, and place chips from a palette. Nothing bigger than the CPU can be
-   drawn gate by gate.
+1. **Chip polish.** Names you can edit, and a way to break a chip back into
+   its gates.
 2. **Fast mode.** Compile a circuit to bitwise code (WASM, then maybe GPU)
    that evaluates each gate once per cycle, tested equal to the tick
    simulator on every circuit, with a switch between the two.
