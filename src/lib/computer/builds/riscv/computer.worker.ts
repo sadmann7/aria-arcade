@@ -1,3 +1,6 @@
+import type { CheckStats } from "@/lib/builds/riscv/check";
+import type { SliceJob, SliceResult } from "@/lib/builds/riscv/check.worker";
+
 import { type Cpu, createComputer } from "@/lib/builds/riscv/computer";
 import { doomClock, loadDoom } from "@/lib/riscv/doom";
 
@@ -6,6 +9,7 @@ export type Program = "square" | "doom";
 export type ToWorker =
   | { type: "start"; run: number; program: Program; cpu: Cpu; rate: number }
   | { type: "cpu"; cpu: Cpu }
+  | { type: "check"; port: MessagePort }
   | { type: "key"; key: number; pressed: boolean }
   | { type: "frame" }
   | { type: "rate"; rate: number }
@@ -16,14 +20,17 @@ export type ToWorker =
 export type FromWorker = { run: number } & (
   | { type: "ready" }
   | { type: "failed"; error: string }
-  | { type: "frame"; pixels: Uint8ClampedArray; frame: number }
+  | { type: "frame"; pixels: Uint8ClampedArray; frame: number; cpu: Cpu }
   | {
       type: "stats";
+      cpu: Cpu;
       count: number;
       frames: number;
+      sinceFrame: number;
       perSecond: number;
       halted: boolean;
       error?: string;
+      checks?: CheckStats;
     }
 );
 
@@ -74,6 +81,44 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let sample = { at: 0, count: 0 };
 let perSecond = 0;
 
+// Slices of the emulator's instructions go to the check worker one at a time,
+// a second apart.
+let checkPort: MessagePort | undefined;
+let sliceId = 0;
+let pending: number | undefined;
+let sliceAt = 0;
+let checks: CheckStats = { slices: 0, instructions: 0 };
+
+function sendSlice(now: number) {
+  if (!checkPort || !computer || pending !== undefined || checks.mismatch)
+    return;
+  if (now - sliceAt < 1_000) return;
+  const slice = computer.takeSlice();
+  if (!slice) return;
+  pending = ++sliceId;
+  sliceAt = now;
+  checkPort.postMessage({ id: pending, slice } satisfies SliceJob, [
+    slice.memory.buffer,
+    slice.io.buffer,
+  ]);
+}
+
+function postStats(speed: number) {
+  if (!computer) return;
+  post({
+    run,
+    type: "stats",
+    cpu: computer.cpu(),
+    count: computer.count(),
+    frames: computer.frames(),
+    sinceFrame: computer.sinceFrame(),
+    perSecond: speed,
+    halted: computer.halted() || failure !== undefined,
+    error: failure,
+    checks: checkPort ? checks : undefined,
+  });
+}
+
 function loop() {
   timer = undefined;
   if (!computer) return;
@@ -81,6 +126,7 @@ function loop() {
   if (running && !failure) {
     try {
       computer.run(12, now - last);
+      sendSlice(performance.now());
     } catch (error) {
       failure = error instanceof Error ? error.message : String(error);
     }
@@ -89,15 +135,7 @@ function loop() {
   if (now - sample.at >= 500 || failure) {
     perSecond = ((computer.count() - sample.count) * 1000) / (now - sample.at);
     sample = { at: now, count: computer.count() };
-    post({
-      run,
-      type: "stats",
-      count: computer.count(),
-      frames: computer.frames(),
-      perSecond: running ? perSecond : 0,
-      halted: computer.halted() || failure !== undefined,
-      error: failure,
-    });
+    postStats(running ? perSecond : 0);
   }
   if (failure) return;
   timer = setTimeout(loop, running && !computer.halted() ? 0 : 50);
@@ -108,8 +146,14 @@ type Start = Extract<ToWorker, { type: "start" }>;
 let latest: Start | undefined;
 
 // Loads the program and runs it from the start on the CPU asked for.
-function begin(start: Start) {
+function begin(asked: Start) {
+  // Doom would take the gates hours to boot, so it always starts on the
+  // emulator.
+  const start: Start =
+    asked.program === "doom" ? { ...asked, cpu: "emulator" } : asked;
   latest = start;
+  checks = { slices: 0, instructions: 0 };
+  pending = undefined;
   if (timer) clearTimeout(timer);
   timer = undefined;
   computer = undefined;
@@ -124,19 +168,12 @@ function begin(start: Start) {
         cpu: start.cpu,
         rate:
           start.program === "doom" ? doomClock : (latest?.rate ?? start.rate),
-        onFrame: (pixels, frame) =>
-          post({ run, type: "frame", pixels, frame }, [pixels.buffer]),
+        onFrame: (pixels, frame, cpu) =>
+          post({ run, type: "frame", pixels, frame, cpu }, [pixels.buffer]),
       });
       computer.requestFrame();
       post({ run, type: "ready" });
-      post({
-        run,
-        type: "stats",
-        count: 0,
-        frames: 0,
-        perSecond: 0,
-        halted: false,
-      });
+      postStats(0);
       last = performance.now();
       sample = { at: last, count: 0 };
       loop();
@@ -156,6 +193,22 @@ self.addEventListener("message", (event: MessageEvent<ToWorker>) => {
   const message = event.data;
   if (message.type === "start") {
     begin(message);
+  } else if (message.type === "check") {
+    checkPort = message.port;
+    checkPort.addEventListener(
+      "message",
+      (reply: MessageEvent<SliceResult>) => {
+        if (reply.data.id !== pending) return;
+        pending = undefined;
+        checks = reply.data.mismatch
+          ? { ...checks, mismatch: reply.data.mismatch }
+          : {
+              slices: checks.slices + 1,
+              instructions: checks.instructions + reply.data.instructions,
+            };
+      },
+    );
+    checkPort.start();
   } else if (message.type === "cpu") {
     if (!computer) return;
     try {
@@ -170,15 +223,7 @@ self.addEventListener("message", (event: MessageEvent<ToWorker>) => {
     sample = { at: last, count: computer.count() };
     perSecond = 0;
     post({ run, type: "ready" });
-    post({
-      run,
-      type: "stats",
-      count: computer.count(),
-      frames: computer.frames(),
-      perSecond,
-      halted: computer.halted() || failure !== undefined,
-      error: failure,
-    });
+    postStats(0);
   } else if (message.type === "key") {
     computer?.pressKey(message.key, message.pressed);
   } else if (message.type === "frame") {

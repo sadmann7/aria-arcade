@@ -303,6 +303,38 @@ or a dead end would save the next person time, and say how it was measured.
 - Comparing two 64 MB memories with `toEqual` took about 16 seconds of a
   20-second test; `Buffer.equals` takes milliseconds.
 
+## Doom on the gates
+
+- The gates draw a Doom frame pixel for pixel as the emulator does, at the
+  same instruction count, measured with `GATES_FRAME` in
+  `gates-frame.test.ts`, which hands over after that many frames:
+  - frame 4, the title: 433,492 instructions, 956,678 cycles, 45 seconds;
+  - frame 11 of `-timedemo demo1`, the wipe into the level: 3,557,818
+    instructions, 8,092,652 cycles, 370 seconds;
+  - frame 61, the level: 2,614,094 instructions, 7,541,694 cycles, 343
+    seconds, 2.9 cycles an instruction.
+  All in cycle mode in Node at about 22,000 cycles a second. In Chrome, with
+  that test running on another core, the gates finished a level frame about
+  five minutes after the hand-off.
+- A frame on the gates is the instructions since the last frame, so a
+  hand-off just after a frame is a whole frame's wait. The page counts the
+  instructions into the next frame so the wait shows.
+- The live check first ran in the emulator's worker, and building its gate
+  core there froze play for the couple of seconds it takes. It now runs in
+  a worker of its own, connected to the emulator's by a `MessageChannel`:
+  the emulator's worker copies its 64 MB of memory and the devices, runs the
+  slice, and transfers the copy across. With Doom at its full clock that's
+  a slice of 5,000 instructions about every 1.5 seconds, so it checks a
+  sample, not the game. Measured on `/riscv` in Chrome: 10 slices in 15
+  seconds, and the status kept updating every half second, so nothing
+  froze.
+- A slice runs the emulator ahead all at once, so it's capped at 5,000
+  instructions and at a fiftieth of a second of the emulator's time, which
+  matters for the square at 10,000 instructions a second, where 5,000 would
+  be a visible jump.
+- The check compares the PC, the registers and the count at the end of each
+  slice. Stores that went wrong show up there once something loads them.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

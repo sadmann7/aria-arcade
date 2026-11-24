@@ -10,11 +10,12 @@ a tic at the median and 3.2 million at the most, so 35 tics a second is about
 the simulator evaluates about a billion gates a second. So the goal has two
 halves:
 
-- The gate core draws single frames of Doom, minutes each.
+- The gate core draws single frames of Doom, about six minutes each.
 - The software CPU, tested equal to the gates, plays at 35 frames a second
   and hands over to the gates at any moment.
 
-`findings.md` has the measurements behind these numbers.
+Both halves are done. `findings.md` has the measurements behind these
+numbers.
 
 ## Done
 
@@ -93,6 +94,13 @@ halves:
   square over mid-run. The tests run the rest of a program on the other CPU
   in lockstep with the one that kept going, and hand a booted Doom to the
   gates and back with the same frames after.
+- **Doom on the gates** (`/riscv`): the emulator boots Doom and hands over,
+  and the gate core draws the next frame pixel for pixel as the emulator
+  does, at the same instruction count: a title frame of 433,492
+  instructions in 45 seconds and a level frame of 2,614,094 in 343, in
+  cycle mode in Node. While the emulator plays, a second gate core in its
+  own worker re-runs slices of its instructions and the page says whether
+  they match, and the screen says which CPU drew the frame it shows.
 
 ## Next
 
@@ -101,8 +109,3 @@ halves:
    changes: the circuit and how it flattens stay the same. The register file
    chip alone has 113 pins. Nothing before this depends on it, so it can
    land any time after the core.
-2. **Doom on the gates.** The software CPU boots Doom and hands over, and
-   the gate core draws a frame, pixel for pixel what the software CPU draws.
-   While the software CPU plays, the gates re-run a slice of its
-   instructions and are checked against it live. The screen always says
-   which CPU is drawing.

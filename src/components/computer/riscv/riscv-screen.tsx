@@ -8,6 +8,7 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import * as React from "react";
 
+import type { ToChecker } from "@/lib/builds/riscv/check.worker";
 import type { Cpu } from "@/lib/builds/riscv/computer";
 import type {
   FromWorker,
@@ -46,19 +47,18 @@ const help: Record<Program, { screen: string; text: string }> = {
   doom: {
     screen:
       "Screen. Arrow keys move and turn, Control fires, space opens doors and Escape opens the menu.",
-    text: "Click the screen to play. Arrow keys move and turn, Control fires, space opens doors, Alt strafes and Shift runs. Escape opens the menu and Enter picks. Doom's clock is 122.5 million instructions a second, 3.5 million a tic. The gates can multiply too, but booting Doom would take them hours, so they wait for a hand-off from the emulator.",
+    text: "Click the screen to play. Arrow keys move and turn, Control fires, space opens doors, Alt strafes and Shift runs. Escape opens the menu and Enter picks. Doom's clock is 122.5 million instructions a second, 3.5 million a tic. Booting would take the gates hours, so Doom always starts on the emulator; switch CPU to hand the game to the NAND gates, which draw the next frame in a few minutes, pixel for pixel what the emulator would.",
   },
 };
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
-interface Stats {
-  count: number;
-  frames: number;
-  perSecond: number;
-  halted: boolean;
-  error?: string;
-}
+type Stats = Extract<FromWorker, { type: "stats" }>;
+
+const names: Record<Cpu, string> = {
+  emulator: "the emulator",
+  gates: "the NAND gates",
+};
 
 interface RiscvScreenProps {
   initialProgram: Program;
@@ -72,6 +72,8 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
   const [cpu, setCpu] = React.useState<Cpu>("emulator");
   const [failure, setFailure] = React.useState<string | null>(null);
   const [handing, setHanding] = React.useState(false);
+  const [drawnBy, setDrawnBy] = React.useState<Cpu | null>(null);
+  const [checkFailure, setCheckFailure] = React.useState<string | null>(null);
   const [rate, setRate] = React.useState(rates[0] ?? 10_000);
   const [running, setRunning] = React.useState(true);
   const [ready, setReady] = React.useState(false);
@@ -79,7 +81,10 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
 
   const send = (message: ToWorker) => workerRef.current?.postMessage(message);
 
-  const start = (nextProgram: Program, nextCpu: Cpu) => {
+  const start = (nextProgram: Program, chosen: Cpu) => {
+    const nextCpu = nextProgram === "doom" ? "emulator" : chosen;
+    setCpu(nextCpu);
+    setDrawnBy(null);
     setReady(false);
     setHanding(false);
     setStats(null);
@@ -113,6 +118,7 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
           0,
           0,
         );
+        setDrawnBy(message.cpu);
         requestAnimationFrame(() => worker.postMessage({ type: "frame" }));
       } else if (message.type === "ready") {
         setReady(true);
@@ -130,7 +136,30 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
       cpu: "emulator",
       rate: rates[0] ?? 10_000,
     } satisfies ToWorker);
-    return () => worker.terminate();
+    // A second gate core re-runs slices of the emulator in its own worker,
+    // which slices reach straight from the emulator's.
+    const checker = new Worker(
+      new URL("../../lib/builds/riscv/check.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    checker.addEventListener("error", () =>
+      setCheckFailure(
+        "The worker that checks the emulator on the gates failed.",
+      ),
+    );
+    const channel = new MessageChannel();
+    checker.postMessage(
+      { type: "port", port: channel.port1 } satisfies ToChecker,
+      [channel.port1],
+    );
+    worker.postMessage(
+      { type: "check", port: channel.port2 } satisfies ToWorker,
+      [channel.port2],
+    );
+    return () => {
+      worker.terminate();
+      checker.terminate();
+    };
   }, [initialProgram]);
 
   const onKey = (event: React.KeyboardEvent, pressed: boolean) => {
@@ -163,7 +192,20 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
         ? `${label} stopped after ${number.format(stats.count)} instructions: ${stats.error}`
         : stats?.halted
           ? `${label} stopped after ${number.format(stats.count)} instructions.`
-          : `${label} ${verb} ${running ? "drawing" : "paused"}: frame ${number.format(stats?.frames ?? 0)}, ${number.format(stats?.count ?? 0)} instructions, ${number.format(stats?.perSecond ?? 0)} a second.`;
+          : cpu === "gates" && program === "doom"
+            ? `${label} ${verb} ${running ? "drawing" : "paused on"} frame ${number.format((stats?.frames ?? 0) + 1)}: ${number.format(stats?.sinceFrame ?? 0)} instructions into it, ${number.format(stats?.perSecond ?? 0)} a second.`
+            : `${label} ${verb} ${running ? "drawing" : "paused"}: frame ${number.format(stats?.frames ?? 0)}, ${number.format(stats?.count ?? 0)} instructions, ${number.format(stats?.perSecond ?? 0)} a second.`;
+  const checks = stats?.cpu === "emulator" ? stats.checks : undefined;
+  const checked =
+    !ready || !checks
+      ? null
+      : checkFailure
+        ? checkFailure
+        : checks.mismatch
+          ? `The NAND gates disagreed with the emulator: ${checks.mismatch}.`
+          : checks.slices === 0
+            ? "The NAND gates are re-running a slice of the emulator's instructions to check it."
+            : `The NAND gates have re-run ${number.format(checks.slices)} ${checks.slices === 1 ? "slice" : "slices"} of the emulator's instructions, ${number.format(checks.instructions)} in all, and ${checks.slices === 1 ? "it matched" : "matched every one"}.`;
 
   return (
     <div className="flex flex-1 flex-col items-center gap-4 p-4">
@@ -217,7 +259,6 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
               <SegmentedControlItem
                 key={option.value}
                 value={option.value}
-                disabled={program === "doom" && option.value === "gates"}
                 className={item}
               >
                 {option.label}
@@ -266,19 +307,32 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
           <Button onClick={() => start(program, cpu)}>Restart</Button>
         </div>
       </div>
-      <canvas
-        ref={canvasRef}
-        width={screenWidth}
-        height={screenHeight}
-        tabIndex={0}
-        aria-label={help[program].screen}
-        onKeyDown={(event) => onKey(event, true)}
-        onKeyUp={(event) => onKey(event, false)}
-        className="aspect-[8/5] w-full max-w-[960px] rounded-md border border-border bg-black [image-rendering:pixelated] focus-visible:outline-2 focus-visible:outline-ring"
-      />
-      <p className="text-sm text-muted-foreground" aria-live="polite">
+      <div className="relative w-full max-w-[960px]">
+        <canvas
+          ref={canvasRef}
+          width={screenWidth}
+          height={screenHeight}
+          tabIndex={0}
+          aria-label={help[program].screen}
+          onKeyDown={(event) => onKey(event, true)}
+          onKeyUp={(event) => onKey(event, false)}
+          className="aspect-[8/5] w-full rounded-md border border-border bg-black [image-rendering:pixelated] focus-visible:outline-2 focus-visible:outline-ring"
+        />
+        {drawnBy && (
+          <span className="pointer-events-none absolute top-2 right-2 rounded bg-black/70 px-2 py-0.5 text-xs text-white">
+            Drawn by {names[drawnBy]}
+          </span>
+        )}
+      </div>
+      <p
+        className="text-center text-sm text-muted-foreground"
+        aria-live="polite"
+      >
         {status}
       </p>
+      {checked && (
+        <p className="text-center text-sm text-muted-foreground">{checked}</p>
+      )}
       <p className="max-w-[640px] text-center text-sm text-muted-foreground">
         {help[program].text}
       </p>
