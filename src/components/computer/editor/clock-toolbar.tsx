@@ -104,6 +104,13 @@ export function ClockToolbar({
         >
           Make chip
         </CircuitControl>
+        <CircuitControl
+          value="break-chip"
+          title="Break the selected chips back into their gates"
+          className={control}
+        >
+          Break apart
+        </CircuitControl>
       </div>
     </div>
   );

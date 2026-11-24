@@ -9,14 +9,17 @@ import {
   CircuitDraft,
   CircuitEditor,
   CircuitGate,
+  CircuitInspector,
   CircuitLasso,
   CircuitPort,
   CircuitReadout,
   CircuitWire,
   CircuitWorld,
+  createCircuitController,
 } from "@/components/editor/circuit-editor";
 import { ClockToolbar } from "@/components/editor/clock-toolbar";
 import { GateFace, gateVariants } from "@/components/editor/gate-face";
+import { Inspector } from "@/components/editor/inspector";
 import { portKey, portsOf } from "@/lib/circuit/circuit";
 
 const card =
@@ -30,9 +33,11 @@ interface EditorScreenProps {
 
 export function EditorScreen({ build }: EditorScreenProps) {
   const { label, layout, tickMs, fitTop, summary, Readout } = builds[build];
+  const [controller] = React.useState(createCircuitController);
   return (
     <CircuitEditor
       layout={layout}
+      controller={controller}
       tickMs={tickMs}
       fitTop={fitTop}
       summary={summary}
@@ -136,6 +141,17 @@ export function EditorScreen({ build }: EditorScreenProps) {
                 Ctrl+Z undoes an edit.
               </p>
             )}
+            <CircuitInspector className="contents">
+              {(inspected) => (
+                <Inspector
+                  selected={inspected.selected}
+                  gates={inspected.gates}
+                  chips={inspected.chips}
+                  onRename={controller.rename}
+                  onRenameChip={controller.renameChip}
+                />
+              )}
+            </CircuitInspector>
             <ChipPalette chips={state.chips} />
           </div>
         </>

@@ -3,11 +3,17 @@ import { describe, expect, test } from "vitest";
 import type { Chip, Circuit, Layout, Signals } from "@/lib/circuit/circuit";
 
 import { fourBitAdder } from "@/lib/builds/adder";
-import { createBuilder } from "@/lib/builds/builder";
+import { createBuilder, defineChip } from "@/lib/builds/builder";
 import { fullAdderChip } from "@/lib/builds/chips";
 import { simpleCpu } from "@/lib/builds/cpu";
 import { flat } from "@/lib/circuit/chips";
-import { holds, makeChip, pruneWires, renameSignals } from "@/lib/circuit/edit";
+import {
+  breakChip,
+  holds,
+  makeChip,
+  pruneWires,
+  renameSignals,
+} from "@/lib/circuit/edit";
 import { step } from "@/lib/circuit/simulate";
 
 const made = { id: "made", name: "made-chip", label: "Made" };
@@ -122,5 +128,75 @@ describe("making a chip", () => {
     expect(holds(chips, "alu-slice", "full-adder")).toBe(true);
     expect(holds(chips, "ram", "pick")).toBe(true);
     expect(holds(chips, "full-adder", "alu-slice")).toBe(false);
+  });
+
+  test("names pins after the switches and lamps they reach", () => {
+    const adder = fourBitAdder();
+    const ids = adder.gates
+      .filter((gate) => gate.id.startsWith("fa1n"))
+      .map((gate) => gate.id);
+    const { circuit } = make(adder, ids);
+    const labels = (kind: string) =>
+      circuit.chips["made-chip"]?.gates
+        .filter((gate) => gate.kind === kind)
+        .map((gate) => gate.label)
+        .sort();
+    expect(labels("input")).toEqual(["A1", "B1", "In 3"]);
+    expect(labels("output")).toEqual(["Out 2", "S1"]);
+  });
+});
+
+describe("breaking a chip apart", () => {
+  test("undoes making it, down to the gate ids", () => {
+    const adder = fourBitAdder();
+    const ids = adder.gates
+      .filter((gate) => gate.id.startsWith("fa2n"))
+      .map((gate) => gate.id);
+    const { circuit } = make(adder, ids);
+    const broken = breakChip(circuit, circuit.chips, made.id);
+    expect(broken?.moved.map((rename) => rename.to).sort()).toEqual(
+      [...ids].sort(),
+    );
+    expect(
+      netlist({ ...broken?.scope, chips: circuit.chips } as Circuit),
+    ).toEqual(netlist(adder));
+  });
+
+  test("keeps the CPU's netlist when an ALU slice comes apart", () => {
+    const cpu = simpleCpu();
+    const broken = breakChip(cpu, cpu.chips ?? {}, "alu0");
+    if (!broken) throw new Error("Not broken.");
+    const after: Circuit = { ...broken.scope, chips: cpu.chips };
+    expect(netlist(after)).toEqual(netlist(cpu, renamer(broken.moved)));
+    expect(after.gates.some((gate) => gate.id === "alu0")).toBe(false);
+    expect(after.gates.filter((gate) => gate.id === "adder")).toHaveLength(1);
+  });
+
+  test("wires a pin that passes straight through, and skips an unwired one", () => {
+    const relay = defineChip("relay", "Relay", (chip) => {
+      chip.add("x", "input", "X", { x: 0, y: 0 });
+      chip.add("idle", "input", "Idle", { x: 0, y: 72 });
+      chip.add("n", "nand", "NAND", { x: 160, y: 72 });
+      chip.wire("idle", "n", "a");
+      chip.add("y", "output", "Y", { x: 320, y: 0 });
+      chip.add("z", "output", "Z", { x: 320, y: 72 });
+      chip.wire("x", "y", "in");
+      chip.wire("n", "z", "in");
+    });
+    const builder = createBuilder();
+    builder.add("s", "switch", "S", { x: 0, y: 0 });
+    builder.chip("r", relay, "Relay", { x: 100, y: 0 });
+    builder.wire("s", "r", "x");
+    builder.add("ly", "lamp", "Y", { x: 300, y: 0 });
+    builder.add("lz", "lamp", "Z", { x: 300, y: 100 });
+    builder.wire("r:y", "ly", "in");
+    builder.wire("r:z", "lz", "in");
+    const layout = builder.layout();
+    const broken = breakChip(layout, layout.chips ?? {}, "r");
+    expect(broken?.scope.wires).toEqual([
+      { from: "s:out", to: "ly:in" },
+      { from: "n:out", to: "lz:in" },
+    ]);
+    expect(broken?.moved).toEqual([{ from: "r/n", to: "n" }]);
   });
 });

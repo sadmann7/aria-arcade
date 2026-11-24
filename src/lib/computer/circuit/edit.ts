@@ -143,12 +143,18 @@ export function makeChip(
     return undefined;
   }
   const inside = (key: string) => chosen.has(parsePort(key).id);
-  const labelOf = (key: string) => {
+  // A pin takes the name of a switch, lamp, pin or chip it's wired to, since
+  // those carry names people gave them; a bare NAND only gets a number.
+  const named = (key: string) => {
     const { id: gateId, port } = parsePort(key);
     const gate = scope.gates.find((item) => item.id === gateId);
-    const pin = gate && pinLabel(gate, port, chips);
-    return [gate?.label ?? gateId, pin].filter(Boolean).join(" ");
+    if (!gate || gate.kind === "nand") return undefined;
+    return [gate.label, pinLabel(gate, port, chips)].filter(Boolean).join(" ");
   };
+  const outsideTargets = (from: string) =>
+    scope.wires
+      .filter((wire) => wire.from === from && !inside(wire.to))
+      .map((wire) => wire.to);
 
   const boxes = inner.map((gate) => {
     const at = scope.positions[gate.id] ?? { x: 0, y: 0 };
@@ -181,7 +187,11 @@ export function makeChip(
     if (!pin) {
       pin = freeId(taken, "in");
       incoming.set(wire.from, pin);
-      gates.push({ id: pin, kind: "input", label: labelOf(wire.from) });
+      gates.push({
+        id: pin,
+        kind: "input",
+        label: named(wire.from) ?? `In ${incoming.size}`,
+      });
       positions[pin] = { x: 0, y: (incoming.size - 1) * 72 };
       outerWires.push({ from: wire.from, to: portKey(id, pin) });
     }
@@ -196,7 +206,12 @@ export function makeChip(
     if (!pin) {
       pin = freeId(taken, "out");
       outgoing.set(wire.from, pin);
-      gates.push({ id: pin, kind: "output", label: labelOf(wire.from) });
+      const target = outsideTargets(wire.from).map(named).find(Boolean);
+      gates.push({
+        id: pin,
+        kind: "output",
+        label: target ?? named(wire.from) ?? `Out ${outgoing.size}`,
+      });
       positions[pin] = {
         x: right - left + 2 * gap,
         y: (outgoing.size - 1) * 72,
@@ -246,4 +261,94 @@ export function renameSignals(
     renamed[rename ? rename.to + key.slice(rename.from.length) : key] = value;
   }
   return renamed;
+}
+
+// Puts a chip's gates back where it was, wired through its pins, so the
+// circuit ticks exactly as before. Each moved gate keeps its id unless the
+// level already has one, and `moved` says how they were renamed.
+export function breakChip(
+  scope: Scope,
+  chips: Record<string, Chip>,
+  id: string,
+) {
+  const instance = scope.gates.find((gate) => gate.id === id);
+  const chip = chips[instance?.chip ?? ""];
+  if (!instance || instance.kind !== "chip" || !chip) return undefined;
+  const isPin = (gateId: string) => {
+    const kind = chip.gates.find((gate) => gate.id === gateId)?.kind;
+    return kind === "input" || kind === "output";
+  };
+  const inner = chip.gates.filter((gate) => !isPin(gate.id));
+
+  const taken = new Set(
+    scope.gates.map((gate) => gate.id).filter((key) => key !== id),
+  );
+  const names = new Map<string, string>();
+  for (const gate of inner) {
+    let name = gate.id;
+    for (let number = 2; taken.has(name); number++)
+      name = `${id}-${gate.id}-${number}`;
+    taken.add(name);
+    names.set(gate.id, name);
+  }
+  const renamed = (key: string) => {
+    const { id: gateId, port } = parsePort(key);
+    return portKey(names.get(gateId) ?? gateId, port);
+  };
+
+  const base = scope.positions[id] ?? { x: 0, y: 0 };
+  const left = Math.min(
+    ...inner.map((gate) => chip.positions[gate.id]?.x ?? 0),
+  );
+  const positions = Object.fromEntries(
+    Object.entries(scope.positions).filter(([key]) => key !== id),
+  );
+  for (const gate of inner) {
+    const at = chip.positions[gate.id] ?? { x: 0, y: 0 };
+    positions[names.get(gate.id) ?? gate.id] = {
+      x: base.x + at.x - left,
+      y: base.y + at.y,
+    };
+  }
+
+  const touches = (key: string) => parsePort(key).id === id;
+  const into = new Map(
+    scope.wires
+      .filter((wire) => touches(wire.to))
+      .map((wire) => [parsePort(wire.to).port, wire.from]),
+  );
+  const outOf = new Map<string, string>();
+  const wires: Wire[] = scope.wires.filter(
+    (wire) => !touches(wire.from) && !touches(wire.to),
+  );
+  for (const wire of chip.wires) {
+    const from = parsePort(wire.from);
+    const source = isPin(from.id) ? into.get(from.id) : renamed(wire.from);
+    if (source === undefined) continue;
+    const to = parsePort(wire.to);
+    if (isPin(to.id)) outOf.set(to.id, source);
+    else wires.push({ from: source, to: renamed(wire.to) });
+  }
+  for (const wire of scope.wires.filter((item) => touches(item.from))) {
+    const source = outOf.get(parsePort(wire.from).port);
+    if (source !== undefined) wires.push({ from: source, to: wire.to });
+  }
+
+  return {
+    scope: {
+      gates: [
+        ...scope.gates.filter((gate) => gate.id !== id),
+        ...inner.map((gate) => ({
+          ...gate,
+          id: names.get(gate.id) ?? gate.id,
+        })),
+      ],
+      wires,
+      positions,
+    },
+    moved: inner.map((gate) => ({
+      from: `${id}/${gate.id}`,
+      to: names.get(gate.id) ?? gate.id,
+    })),
+  };
 }

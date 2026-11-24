@@ -66,6 +66,20 @@ or a dead end would save the next person time, and say how it was measured.
 - A chip can't be placed inside itself, directly or through another chip.
   `holds` checks the whole tree.
 
+- Breaking a chip apart is making one in reverse: wires through its pins
+  become direct wires, and its gates keep their ids where the level has
+  room, so making and then breaking a chip gives back the same netlist.
+- Gates a chip held keep the chip's layout when it breaks apart, which can
+  land them on top of other blocks. They come out selected so they can be
+  dragged away together; laying them out automatically is still open.
+- Text fields on the board need the board's own keys turned off while they
+  have focus, or typing G makes a chip. The root's keydown skips inputs.
+- The inspector lives outside the primitive's parts, so it renames through a
+  controller (`createCircuitController`), UI SDK's way to call a primitive's
+  api from outside.
+- Fit leaves 352 px on the left for the help, inspector and chip panels on
+  screens wider than 720 px, where they show.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

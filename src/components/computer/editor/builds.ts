@@ -39,6 +39,7 @@ export const builds: Record<BuildName, Build> = {
   register: {
     label: "Clock and four-bit register built from NAND gates",
     layout: clockAndRegister(),
+    fitTop: 150,
     summary: (signals) => `Q ${readNumber(signals, qLamp, registerBits)}`,
     Readout: RegisterReadout,
   },

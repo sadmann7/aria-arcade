@@ -193,6 +193,48 @@ describe("circuit editor parts", () => {
     expect(view.state.signals["fa0/1"]).toBe(before["fa0/1"]);
     expect(view.state.gates.map((gate) => gate.id)).toContain("fa0");
   });
+
+  test("rename a gate, and a chip on every copy", () => {
+    const view = open(twoAdders());
+    view.api.rename("fa0", "Low adder");
+    view.api.renameChip("full-adder", "Adder");
+    expect(view.state.gates.find((gate) => gate.id === "fa0")?.label).toBe(
+      "Low adder",
+    );
+    expect(view.state.chips["full-adder"]?.label).toBe("Adder");
+    view.api.open("fa1");
+    view.api.rename("cout", "Carry");
+    expect(
+      view.state.chips["full-adder"]?.gates.find((gate) => gate.id === "cout")
+        ?.label,
+    ).toBe("Carry");
+    view.api.undoEdit();
+    view.api.undoEdit();
+    expect(view.state.chips["full-adder"]?.label).toBe("Full adder");
+  });
+
+  test("break a chip apart, keeping every signal, and undo it", () => {
+    const view = open(twoAdders());
+    view.api.toggle("a");
+    view.api.settle();
+    const before = view.state.signals;
+    view.api.select(["fa0"]);
+    view.api.breakSelected();
+    const ids = view.state.gates.map((gate) => gate.id);
+    expect(ids).not.toContain("fa0");
+    expect(ids).toContain("fa1");
+    expect(
+      view.state.gates.filter((gate) => gate.kind === "nand"),
+    ).toHaveLength(9);
+    expect(view.state.selected).toHaveLength(9);
+    expect(view.state.signals["1"]).toBe(before["fa0/1"]);
+    view.api.settle();
+    expect(view.state.shown.sum).toBe(true);
+
+    view.api.undoEdit();
+    expect(view.state.gates.map((gate) => gate.id)).toContain("fa0");
+    expect(view.state.signals["fa0/1"]).toBe(before["fa0/1"]);
+  });
 });
 
 function twoAdders() {

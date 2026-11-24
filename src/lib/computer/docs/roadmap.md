@@ -23,18 +23,20 @@ to the gates at any moment.
   press G to make them a chip, with no change to how the circuit ticks. Edit
   inside any chip, which changes every copy of it, add pins, and place chips
   from the palette.
+- **Chip polish**: an inspector renames the selected gate, pin or chip,
+  with F2 from the keyboard; renaming a chip renames every copy. Break apart
+  turns a chip back into its gates with no change to how it ticks, and new
+  pins take the names of the switches and lamps they reach.
 
 ## Next
 
-1. **Chip polish.** Names you can edit, and a way to break a chip back into
-   its gates.
-2. **Fast mode.** Compile a circuit to bitwise code (WASM, then maybe GPU)
+1. **Fast mode.** Compile a circuit to bitwise code (WASM, then maybe GPU)
    that evaluates each gate once per cycle, tested equal to the tick
    simulator on every circuit, with a switch between the two.
-3. **RISC-V core.** A 32-bit RISC-V core built from chips, multiply after,
+2. **RISC-V core.** A 32-bit RISC-V core built from chips, multiply after,
    tested against a reference and the standard RISC-V test programs. RAM is
    plain memory, not gates.
-4. **Screen and input.** A block of memory drawn to a canvas, and keys
+3. **Screen and input.** A block of memory drawn to a canvas, and keys
    written to memory. A small program, like a bouncing square, first.
-5. **Doom.** doomgeneric compiled for the core, drawing its first frame on
+4. **Doom.** doomgeneric compiled for the core, drawing its first frame on
    the gates, with a switch to the software CPU to play.
