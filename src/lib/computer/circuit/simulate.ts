@@ -2,9 +2,9 @@
  * Every NAND reads its inputs from the previous tick, so each tick moves a
  * signal through one gate.
  */
+import { flat } from "@/lib/circuit/chips";
 import {
   type Circuit,
-  type Gate,
   type GateKind,
   inputsOf,
   parsePort,
@@ -20,31 +20,24 @@ interface Compiled {
   b?: string;
 }
 
-// Edits replace the gate and wire lists rather than change them, so they're
-// safe keys.
-const compiled = new WeakMap<Gate[], WeakMap<Wire[], Compiled[]>>();
+const compiled = new WeakMap<Wire[], Compiled[]>();
 
+// Keyed on the flat wire list, which `flat` makes once per circuit.
 function compile(circuit: Circuit) {
-  let byWires = compiled.get(circuit.gates);
-  if (!byWires) {
-    byWires = new WeakMap();
-    compiled.set(circuit.gates, byWires);
-  }
-  let gates = byWires.get(circuit.wires);
-  if (!gates) {
+  const { gates, wires } = flat(circuit);
+  let result = compiled.get(wires);
+  if (!result) {
     const driver = new Map<string, string>();
-    for (const wire of circuit.wires) {
-      driver.set(wire.to, parsePort(wire.from).id);
-    }
-    gates = circuit.gates.map(({ id, kind }) => {
+    for (const wire of wires) driver.set(wire.to, parsePort(wire.from).id);
+    result = gates.map(({ id, kind }) => {
       const [a, b] = inputsOf(kind).map((port) =>
         driver.get(portKey(id, port)),
       );
       return { id, kind, a, b };
     });
-    byWires.set(circuit.wires, gates);
+    compiled.set(wires, result);
   }
-  return gates;
+  return result;
 }
 
 export function step(
@@ -89,7 +82,12 @@ export function settle(
 
 // A cross-coupled pair that starts with both outputs low flips together
 // forever, so latches are held cleared until the rest settles.
-export function powerOn(circuit: Circuit, switches: Signals, held: Signals) {
+export function powerOn(
+  circuit: Circuit,
+  switches: Signals,
+  extra: Signals = {},
+) {
+  const held = { ...flat(circuit).held, ...extra };
   let current: Signals = { ...held };
   for (let ticks = 0; ticks < 1000; ticks++) {
     const next = { ...step(circuit, current, switches), ...held };

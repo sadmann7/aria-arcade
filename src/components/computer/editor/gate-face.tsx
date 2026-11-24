@@ -8,6 +8,9 @@ const kinds: Record<GateKind, string> = {
   switch: "cursor-pointer data-on:border-signal data-on:text-foreground",
   nand: "rounded-[10px_28px_28px_10px] data-on:border-signal-dim",
   lamp: "rounded-[28px] data-on:border-signal data-on:text-foreground data-on:shadow-[0_0_24px_var(--color-signal-glow)]",
+  input: "rounded-[28px_10px_10px_28px] data-on:border-signal",
+  output: "rounded-[10px_28px_28px_10px] data-on:border-signal",
+  chip: "rounded-[12px] bg-muted",
 };
 
 export function gateVariants(kind: GateKind) {

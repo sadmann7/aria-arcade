@@ -24,6 +24,9 @@ const kindNames: Record<GateKind, string> = {
   switch: "Switch",
   nand: "NAND",
   lamp: "Lamp",
+  input: "Input",
+  output: "Output",
+  chip: "Chip",
 };
 
 export function nextLabel(gates: Gate[], kind: GateKind) {
