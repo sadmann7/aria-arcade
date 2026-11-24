@@ -34,7 +34,7 @@ describe("risc-v core", () => {
     const nands = flat(riscvCore()).gates.filter(
       (gate) => gate.kind === "nand",
     );
-    expect(nands.length).toMatchInlineSnapshot(`23672`);
+    expect(nands.length).toMatchInlineSnapshot(`25500`);
   });
 
   test("runs Fibonacci like the reference", () => {
@@ -114,6 +114,51 @@ describe("risc-v core", () => {
     `);
     expect(gate.register(14)).toBe(reference.registers[14]);
   }, 60_000);
+
+  test("multiplies every way zmmul does like the reference", () => {
+    const values = [0, 1, -1, 7, 0x7fffffff, -0x80000000, -0x7fffffff];
+    const lines = values.flatMap((a, index) => {
+      const b = values[(index * 3 + 2) % values.length] ?? 0;
+      return [
+        `li t0, ${a}`,
+        `li t1, ${b}`,
+        "mul a0, t0, t1",
+        "mulh a1, t0, t1",
+        "mulhsu a2, t0, t1",
+        "mulhu a3, t0, t1",
+        "mulh t0, t0, t0",
+        "mul t1, t1, t0",
+      ];
+    });
+    const { count, gate } = compare(`${lines.join("\n")}\n ecall`);
+    expect(count).toBeGreaterThan(values.length * 8);
+    expect(gate.stats().cycles).toBeGreaterThan(values.length * 6 * 34);
+  }, 120_000);
+
+  test("ticks and cycles agree through a multiply", () => {
+    const { memory } = assemble(
+      `
+      li t0, -12345
+      li t1, 0x7654321
+      mulh a0, t0, t1
+      mulhsu a1, t1, t0
+      add a2, a0, a1
+      ecall
+    `,
+      4096,
+    );
+    const ticks = createGateMachine(memory.slice(), "ticks");
+    const cycles = createGateMachine(memory.slice(), "cycles");
+    while (ticks.stepInstruction()) {
+      cycles.stepInstruction();
+      expect(cycles.pc()).toBe(ticks.pc());
+      for (let register = 1; register < 32; register++)
+        expect(cycles.register(register)).toBe(ticks.register(register));
+    }
+    expect(ticks.register(12)).toBe(
+      (ticks.register(10) + ticks.register(11)) | 0,
+    );
+  }, 120_000);
 
   test.each(Array.from({ length: 30 }, (_, index) => index + 1))(
     "runs random program %i like the reference",

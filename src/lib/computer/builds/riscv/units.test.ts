@@ -115,6 +115,7 @@ describe("risc-v units", () => {
       "branch",
       "jal",
       "jalr",
+      "mul",
     ];
     const expected: Record<string, string[]> = {
       lui: ["fU", "a-zero", "b-imm", "writes"],
@@ -134,6 +135,10 @@ describe("risc-v units", () => {
       slt: ["writes", "sub"],
       sra: ["writes", "arith"],
       xor: ["writes"],
+      mul: ["mul"],
+      mulh: ["mul"],
+      mulhsu: ["mul", "sub"],
+      mulhu: ["mul", "sub"],
     };
     for (const [name, on] of Object.entries(expected)) {
       const op = opcodes.find((item) => item.name === name);
@@ -148,6 +153,7 @@ describe("risc-v units", () => {
         ...word("o", instruction >>> 2, 5),
         ...word("f", instruction >>> 12, 3),
         alt: ((instruction >>> 30) & 1) === 1,
+        m: ((instruction >>> 25) & 1) === 1,
       });
       const lit = lines.filter((line) => bench.get(`${line}-out`));
       expect(lit.sort(), name).toEqual([...on].sort());
@@ -158,6 +164,16 @@ describe("risc-v units", () => {
       const arithmetic = op.opcode === 0b0010011 || op.opcode === 0b0110011;
       expect(funct3, name).toBe(arithmetic ? (op.funct3 ?? 0) : 0);
     }
+    bench.set({
+      ...word("o", 0b0110011 >>> 2, 5),
+      ...word("f", 4, 3),
+      alt: false,
+      m: true,
+    });
+    expect(
+      lines.filter((line) => bench.get(`${line}-out`)),
+      "div, which Zmmul leaves out",
+    ).toEqual([]);
   });
 
   test("the load unit picks bytes and halves and extends their sign", () => {

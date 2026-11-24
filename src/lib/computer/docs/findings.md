@@ -253,6 +253,35 @@ or a dead end would save the next person time, and say how it was measured.
   second or two of starting, and the page shows about 72 frames a second
   while playing.
 
+## Multiply in gates
+
+- Cycle mode evaluates every gate every cycle, so a multiplier's size costs
+  every instruction, not just multiplies. An array multiplier of about
+  11,000 NANDs would have made each cycle about 46% slower. Shift and add
+  over 32 cycles costs only the multiplies, which are 1.8% of Doom's
+  instructions: about 2.8 cycles an instruction on Doom instead of 2.25.
+- The shift-and-add multiplier came to 1,687 NANDs, not the few hundred
+  guessed: the 64-bit product needs 64 flip-flops, about 780 NANDs. The rest
+  is the adder (288), the addend's gates, the shift and result picks, and a
+  6-bit step counter. The core went from 23,672 to 25,500.
+- `rs1` needs no register of its own. The multiply state reads the
+  instruction from the instruction register, as the memory state does, so
+  the register file keeps showing `rs1`, and `rd` isn't written until the
+  product is ready.
+- Signed multiplies need no correction pass. For `mulh` and `mulhsu` the high
+  half and A are sign-extended into a 33-bit add, and for `mulh` the last
+  step subtracts A, since B's top bit weighs -2^31.
+- The core runs about 21,000 cycles a second in cycle mode in Node, about 5%
+  slower per cycle than without the multiplier (22,000 to 23,000), measured
+  on the C runtime test after 3,000 instructions of warm-up. Built with
+  multiply, that test runs 40,419 instructions at 2.85 cycles each instead
+  of 68,349 at 2.06, and finishes sooner on the gates. At 2.8 cycles an
+  instruction, a Doom tic of 2.4 million instructions takes the gates about
+  5 minutes.
+- The Doom build wasn't reproducible: `assert` and `z_zone.h` put `__FILE__`
+  into the binary, and the build compiles in a fresh `mktemp` directory.
+  `-ffile-prefix-map` maps it to a fixed name.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

@@ -1,8 +1,8 @@
 /**
- * Random RV32I programs for checking the gate core against the emulator.
- * Every instruction kind shows up; loads and stores stay aligned inside a data
- * area that x31 points at, and branches and jumps only go forward, so every
- * program ends at its `ecall`.
+ * Random RV32I programs with Zmmul's multiplies, for checking the gate core
+ * against the emulator. Every instruction kind shows up; loads and stores
+ * stay aligned inside a data area that x31 points at, and branches and jumps
+ * only go forward, so every program ends at its `ecall`.
  */
 
 export const dataBase = 0xc00;
@@ -45,6 +45,10 @@ export function randomProgram(seed: number, count: number) {
         "sra",
         "or",
         "and",
+        "mul",
+        "mulh",
+        "mulhsu",
+        "mulhu",
       ]);
       lines.push(`${op} ${reg()}, ${reg()}, ${reg()}`);
     } else if (kind < 5) {

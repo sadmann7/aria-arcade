@@ -17,7 +17,7 @@ cc -O2 -Wall -Werror check/arith.c -o "$tmp/arith"
 timeout 120 "$tmp/arith"
 
 rm -rf bin
-mkdir -p bin/rv32ui bin/c bin/screen bin/doom
+mkdir -p bin/rv32ui bin/c bin/zmmul bin/screen bin/doom
 
 for source in riscv-tests/rv32ui/*.S; do
   name=$(basename "$source" .S)
@@ -28,23 +28,28 @@ done
 
 runtime="runtime/start.S runtime/ctype.c runtime/string.c runtime/stdio.c runtime/stdlib.c runtime/arith.c runtime/devices.c"
 
+# Compiles a program with the runtime for an -march, failing if it uses an
+# instruction outside it.
 compile() {
   source=$1
   folder=$2
+  march=${3:-rv32i}
+  outside=${4:-mul|div|rem|csr}
   name=$(basename "$source" .c)
-  clang $flags -O2 -Wall -Wextra -Werror -fno-builtin -ffunction-sections \
-    -fdata-sections -I runtime/include $link $runtime "$source" \
-    -o "$tmp/$name.elf"
+  clang $flags -march=$march -O2 -Wall -Wextra -Werror -fno-builtin \
+    -ffunction-sections -fdata-sections -I runtime/include $link $runtime \
+    "$source" -o "$tmp/$name.elf"
   llvm-objcopy -O binary "$tmp/$name.elf" "bin/$folder/$name.bin"
   llvm-objdump -d --no-show-raw-insn "$tmp/$name.elf" > "$tmp/$name.s"
-  if grep -qE '^ +[0-9a-f]+:[[:space:]]+(mul|div|rem|csr)' "$tmp/$name.s"; then
-    echo "$name uses instructions outside rv32i" >&2
+  if grep -qE "^ +[0-9a-f]+:[[:space:]]+($outside)" "$tmp/$name.s"; then
+    echo "$name uses instructions outside $march" >&2
     exit 1
   fi
 }
 
 for source in c/*.c; do
   compile "$source" c
+  compile "$source" zmmul rv32i_zmmul "div|rem|csr"
   cc -O2 -Wall -Werror "$source" -o "$tmp/$name"
   "$tmp/$name" > "bin/c/$name.txt"
 done
@@ -62,7 +67,7 @@ cp doom/doomgeneric/*.c doom/doomgeneric/*.h "$tmp/doom"
 patch -s -d "$tmp/doom" -p1 < doom/doomgeneric.patch
 doom="--target=riscv32-unknown-elf -march=rv32i_zmmul -mabi=ilp32 -mno-relax
   -nostdlib -nostdlibinc -ffreestanding -fno-pic -O2 -ffunction-sections
-  -fdata-sections -I runtime/include"
+  -fdata-sections -I runtime/include -ffile-prefix-map=$tmp/doom=doom"
 for source in $runtime; do
   clang $doom -fno-builtin -Wall -Wextra -Werror -c "$source" \
     -o "$tmp/doom/runtime-$(basename "$source").o"

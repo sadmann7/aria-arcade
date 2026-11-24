@@ -13,6 +13,7 @@ import {
   executeState,
   maskLamp,
   memoryState,
+  multiplyState,
   pcBit,
   readDataSwitch,
   registerBit,
@@ -74,6 +75,7 @@ export function createGateMachine(
     ),
     execute: slot(executeState),
     memory: slot(memoryState),
+    multiply: slot(multiplyState),
   };
   let state = engine.load(signals);
   const switches = new Uint8Array(engine.ids.length);
@@ -113,7 +115,9 @@ export function createGateMachine(
       ? "execute"
       : state[slots.memory] === 1
         ? "memory"
-        : "fetch";
+        : state[slots.multiply] === 1
+          ? "multiply"
+          : "fetch";
 
   const cycle = () => {
     const before = phase();
@@ -146,7 +150,7 @@ export function createGateMachine(
   // Runs cycles until the next instruction has finished, or returns false at
   // an `ecall`.
   const stepInstruction = () => {
-    for (let guard = 0; guard < 8; guard++) {
+    for (let guard = 0; guard < 40; guard++) {
       const before = phase();
       if (before === "execute" && readWord(slots.read) === 0x73) return false;
       cycle();

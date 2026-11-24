@@ -26,8 +26,11 @@ describe("official rv32ui tests on the emulator", () => {
 });
 
 describe("c programs on the emulator", () => {
-  test.each(programNames("c"))("%s prints what it prints natively", (name) => {
-    const machine = createMachine(loadProgram("c", name));
+  test.each([
+    ...programNames("c").map((name) => ["c", name] as const),
+    ...programNames("zmmul").map((name) => ["zmmul", name] as const),
+  ])("%s/%s prints what it prints natively", (folder, name) => {
+    const machine = createMachine(loadProgram(folder, name));
     const count = run(machine, 2_000_000);
     expect(machine.halted, `halted after ${count}`).toBe(true);
     expect(machine.registers[a0]).toBe(0);

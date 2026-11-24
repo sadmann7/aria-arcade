@@ -10,7 +10,7 @@ a tic at the median and 3.2 million at the most, so 35 tics a second is about
 the simulator evaluates about a billion gates a second. So the goal has two
 halves:
 
-- The gate core draws single frames of Doom, 30 seconds or more each.
+- The gate core draws single frames of Doom, minutes each.
 - The software CPU, tested equal to the gates, plays at 35 frames a second
   and hands over to the gates at any moment.
 
@@ -78,23 +78,27 @@ halves:
   runs about 200 million a second. Division is done by multiplying by a
   reciprocal. Booting takes 52 million instructions, and Doom uses 7.3 MB of
   memory besides the WAD and 40 of the 43 instructions.
+- **Multiply in gates**: `mul`, `mulh`, `mulhsu` and `mulhu` by shift and
+  add, one bit a cycle, in a multiplier of 1,687 NANDs: a 64-bit product
+  register, an adder and a step counter. A multiply takes 35 cycles, and the
+  core is now 25,500 NANDs. It matches the emulator on every kind of
+  multiply, on random programs that mix them with every other instruction,
+  and on the C programs built with multiply, whose division runs through
+  the reciprocal.
 
 ## Next
 
-1. **Multiply in gates.** A multiplier for `mul`, `mulh`, `mulhsu` and
-   `mulhu`, checked against the emulator. Its long carry path stretches the
-   clock, so it's tested in cycle mode.
-2. **Hand-off.** Copy the software CPU's PC, registers and memory into the
+1. **Hand-off.** Copy the software CPU's PC, registers and memory into the
    gate core's flip-flops and memory, and back, at a fetch, when nothing
    else in the core holds state. Tested by running the same
    stretch of a program on each from the same state. Booting Doom takes too
    long on the gates, so this is how they reach a frame.
-3. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
+2. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
    their wires as one wire with its value as a number. Only the drawing
    changes: the circuit and how it flattens stay the same. The register file
    chip alone has 113 pins. Nothing before this depends on it, so it can
    land any time after the core.
-4. **Doom on the gates.** The software CPU boots Doom and hands over, and
+3. **Doom on the gates.** The software CPU boots Doom and hands over, and
    the gate core draws a frame, pixel for pixel what the software CPU draws.
    While the software CPU plays, the gates re-run a slice of its
    instructions and are checked against it live. The screen always says

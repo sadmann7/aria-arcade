@@ -46,7 +46,7 @@ const help: Record<Program, { screen: string; text: string }> = {
   doom: {
     screen:
       "Screen. Arrow keys move and turn, Control fires, space opens doors and Escape opens the menu.",
-    text: "Click the screen to play. Arrow keys move and turn, Control fires, space opens doors, Alt strafes and Shift runs. Escape opens the menu and Enter picks. Doom's clock is 122.5 million instructions a second, 3.5 million a tic. The gates can't run it until they can multiply.",
+    text: "Click the screen to play. Arrow keys move and turn, Control fires, space opens doors, Alt strafes and Shift runs. Escape opens the menu and Enter picks. Doom's clock is 122.5 million instructions a second, 3.5 million a tic. The gates can multiply too, but booting Doom would take them hours, so they wait for a hand-off from the emulator.",
   },
 };
 

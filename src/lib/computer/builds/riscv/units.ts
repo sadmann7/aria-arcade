@@ -201,6 +201,7 @@ export const decoderChip = defineChip("decoder", "Decoder", (chip) => {
   const opcode = bus(chip, "o", "opcode.", 5, "input", { x: 0, y: 0 });
   const f = bus(chip, "f", "funct3.", 3, "input", { x: 0, y: 240 });
   const alt = chip.add("alt", "input", "funct7.5", { x: 0, y: 400 });
+  const product = chip.add("m", "input", "funct7.0", { x: 0, y: 440 });
   const opcodeNot = opcode.map((bit, index) =>
     not(bit, { x: column, y: index * 40 }),
   );
@@ -262,7 +263,14 @@ export const decoderChip = defineChip("decoder", "Decoder", (chip) => {
       "writes",
       "Writes rd",
       orAll(
-        [kinds.lui, kinds.auipc, kinds.jal, kinds.jalr, kinds.opImm, kinds.op],
+        [
+          kinds.lui,
+          kinds.auipc,
+          kinds.jal,
+          kinds.jalr,
+          kinds.opImm,
+          and(kinds.op, not(product, at(23)), at(24)),
+        ],
         at(20),
         "writes",
       ) ?? "",
@@ -273,6 +281,11 @@ export const decoderChip = defineChip("decoder", "Decoder", (chip) => {
     ["branch", "Branch", kinds.branch],
     ["jal", "JAL", kinds.jal],
     ["jalr", "JALR", kinds.jalr],
+    [
+      "mul",
+      "Multiply",
+      andAll([kinds.op, product, fNot[2] ?? ""], at(25), "mul"),
+    ],
   ];
   outputs.forEach(([id, label, source], index) =>
     connectOut(chip, `${id}-out`, label, source, {

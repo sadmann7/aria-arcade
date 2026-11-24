@@ -23,12 +23,16 @@ describe("official rv32ui tests on the gate core", () => {
 });
 
 describe("c programs on the gate core", () => {
-  test.each(programNames("c"))(
-    "%s prints what the reference prints",
-    (name) => {
-      const { gate, gateMemory, reference } = lockstep(loadProgram("c", name), {
-        limit: 150_000,
-      });
+  test.each([
+    ...programNames("c").map((name) => ["c", name] as const),
+    ...programNames("zmmul").map((name) => ["zmmul", name] as const),
+  ])(
+    "%s/%s prints what the reference prints",
+    (folder, name) => {
+      const { gate, gateMemory, reference } = lockstep(
+        loadProgram(folder, name),
+        { limit: 150_000 },
+      );
       expect(gate.register(10)).toBe(0);
       expect(consoleText(gateMemory)).toBe(expectedText(name));
       expect(gateMemory.subarray(0, consoleStart)).toEqual(

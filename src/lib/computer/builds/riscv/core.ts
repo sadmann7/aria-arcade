@@ -1,8 +1,9 @@
 /**
- * An RV32I core built from NAND gates. It takes three states: fetch puts PC
- * on the memory address, execute decodes the word that comes back and runs
- * it, and memory finishes a load. Memory sits outside the gates and answers
- * on clock edges, like synchronous RAM: see `machine.ts`.
+ * An RV32I core with Zmmul's multiplies, built from NAND gates. It takes four
+ * states: fetch puts PC on the memory address, execute decodes the word that
+ * comes back and runs it, memory finishes a load, and multiply runs the
+ * multiplier's 32 steps and writes the product. Memory sits outside the
+ * gates and answers on clock edges, like synchronous RAM: see `machine.ts`.
  */
 import type { Layout } from "@/lib/circuit/circuit";
 
@@ -10,6 +11,7 @@ import { column, createBuilder, defineChip } from "@/lib/builds/builder";
 import { flipFlopChip } from "@/lib/builds/chips";
 import { adder32Chip, aluChip } from "@/lib/builds/riscv/arith";
 import { bus, connectOut, gates } from "@/lib/builds/riscv/gates";
+import { multiplierChip } from "@/lib/builds/riscv/multiply";
 import {
   decoderChip,
   immediateChip,
@@ -113,6 +115,8 @@ export const executeState = "state-e/sq";
 
 export const memoryState = "state-m/sq";
 
+export const multiplyState = "state-x/sq";
+
 function wireWord(
   chip: ReturnType<typeof createBuilder>,
   from: (bit: number) => string,
@@ -151,7 +155,7 @@ function result(bit: number) {
 export function riscvCore(): Layout {
   const builder = createBuilder();
   const { add, wire } = builder;
-  const { not, and, or, xor, pick } = gates(builder);
+  const { not, and, or, xor, pick, andAll, orAll } = gates(builder);
 
   add(clockPin, "switch", "Clock", { x: 0, y: -400 });
   for (let bit = 0; bit < width; bit++) {
@@ -160,24 +164,24 @@ export function riscvCore(): Layout {
   const hold = not(clockPin, { x: column, y: -400 }, "clk-hold");
   const copy = not(hold, { x: 2 * column, y: -400 }, "clk-copy");
 
-  for (const state of ["state-e", "state-m"]) {
-    builder.chip(
-      state,
-      flipFlopChip,
-      state === "state-e" ? "Execute" : "Memory",
-      {
-        x: 3 * column,
-        y: state === "state-e" ? -600 : -400,
-      },
-    );
+  const states = [
+    ["state-e", "Execute"],
+    ["state-m", "Memory"],
+    ["state-x", "Multiply"],
+  ];
+  states.forEach(([state = "", label = ""], index) => {
+    builder.chip(state, flipFlopChip, label, {
+      x: 3 * column,
+      y: -600 + index * 200,
+    });
     wire(hold, state, "hold");
     wire(copy, state, "copy");
-  }
+  });
   const execute = "state-e:q";
   const memory = "state-m:q";
-  const fetch = and(
-    "state-e:qn",
-    "state-m:qn",
+  const multiplying = "state-x:q";
+  const fetch = andAll(
+    ["state-e:qn", "state-m:qn", "state-x:qn"],
     { x: 5 * column, y: -500 },
     "fetch",
   );
@@ -197,14 +201,45 @@ export function riscvCore(): Layout {
   });
   wireWord(builder, readDataSwitch, "instruction", "l");
   wireWord(builder, (bit) => `ir:q${bit}`, "instruction", "h");
-  wire(memory, "instruction", "sel");
+  wire(
+    or(memory, multiplying, { x: 3 * column, y: row(0) - 200 }, "held"),
+    "instruction",
+    "sel",
+  );
 
   builder.chip("decoder", decoderChip, "Decoder", { x: 6 * column, y: row(0) });
   for (let bit = 0; bit < 5; bit++) wire(ins(bit + 2), "decoder", `o${bit}`);
   for (let bit = 0; bit < 3; bit++) wire(ins(bit + 12), "decoder", `f${bit}`);
   wire(ins(30), "decoder", "alt");
+  wire(ins(25), "decoder", "m");
 
   const isLoad = control("load");
+  const isMultiply = control("mul");
+  const done = "multiplier:done";
+  const finishing = and(
+    multiplying,
+    done,
+    { x: 7 * column, y: -200 },
+    "finish",
+  );
+  const toMultiply = and(
+    execute,
+    isMultiply,
+    { x: 5 * column, y: -200 },
+    "to-multiply",
+  );
+  wire(
+    or(
+      toMultiply,
+      and(multiplying, not(done, { x: 5 * column, y: -100 }), {
+        x: 5.5 * column,
+        y: -100,
+      }),
+      { x: 6 * column, y: -200 },
+    ),
+    "state-x",
+    "d",
+  );
   wire(
     and(execute, isLoad, { x: 5 * column, y: -400 }, "to-memory"),
     "state-m",
@@ -226,25 +261,37 @@ export function riscvCore(): Layout {
     wire(ins(20 + bit), "regs", `rb${bit}`);
   }
   wire(clockPin, "regs", "clk");
-  const writes = or(
-    and(execute, control("writes"), { x: 8 * column, y: -600 }),
-    memory,
-    { x: 9 * column, y: -600 },
-    "reg-write",
-  );
+  const writes =
+    orAll(
+      [
+        and(execute, control("writes"), { x: 8 * column, y: -600 }),
+        memory,
+        finishing,
+      ],
+      { x: 9 * column, y: -600 },
+      "reg-write",
+    ) ?? "";
   wire(writes, "regs", "we");
 
   builder.chip("pc", register32Chip, "PC", { x: 2 * column, y: row(2) });
   wire(clockPin, "pc", "clk");
-  const pcWrite = or(
-    and(execute, not(isLoad, { x: 8 * column, y: -500 }), {
-      x: 8.5 * column,
-      y: -500,
-    }),
-    memory,
-    { x: 9 * column, y: -500 },
-    "pc-write",
-  );
+  const pcWrite =
+    orAll(
+      [
+        and(
+          execute,
+          not(or(isLoad, isMultiply, { x: 7.5 * column, y: -500 }), {
+            x: 8 * column,
+            y: -500,
+          }),
+          { x: 8.5 * column, y: -500 },
+        ),
+        memory,
+        finishing,
+      ],
+      { x: 9 * column, y: -500 },
+      "pc-write",
+    ) ?? "";
   wire(pcWrite, "pc", "en");
 
   builder.chip("a-pick", pick32Chip, "A source", { x: 14 * column, y: row(0) });
@@ -344,7 +391,26 @@ export function riscvCore(): Layout {
   wireWord(builder, (bit) => `link-pick:y${bit}`, "writeback", "l");
   wireWord(builder, (bit) => `load:r${bit}`, "writeback", "h");
   wire(memory, "writeback", "sel");
-  wireWord(builder, (bit) => `writeback:y${bit}`, "regs", "wd");
+
+  builder.chip("multiplier", multiplierChip, "Multiplier", {
+    x: 18 * column,
+    y: row(3),
+  });
+  wireWord(builder, (bit) => `regs:a${bit}`, "multiplier", "a");
+  wireWord(builder, (bit) => `regs:b${bit}`, "multiplier", "b");
+  wire(toMultiply, "multiplier", "start");
+  wire(multiplying, "multiplier", "run");
+  wire(f0, "multiplier", "f0");
+  wire(f1, "multiplier", "f1");
+  wire(clockPin, "multiplier", "clk");
+  builder.chip("product", pick32Chip, "Result or product", {
+    x: 26 * column,
+    y: row(0),
+  });
+  wireWord(builder, (bit) => `writeback:y${bit}`, "product", "l");
+  wireWord(builder, (bit) => `multiplier:y${bit}`, "product", "h");
+  wire(multiplying, "product", "sel");
+  wireWord(builder, (bit) => `product:y${bit}`, "regs", "wd");
 
   builder.chip("store", storeUnitChip, "Store unit", {
     x: 20 * column,

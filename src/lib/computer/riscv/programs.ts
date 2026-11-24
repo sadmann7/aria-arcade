@@ -11,7 +11,7 @@ export const consoleStart = 0xf000;
 
 const root = join(process.cwd(), "programs", "bin");
 
-type Folder = "rv32ui" | "c" | "screen";
+type Folder = "rv32ui" | "c" | "zmmul" | "screen";
 
 export function programNames(folder: Folder) {
   return readdirSync(join(root, folder))
