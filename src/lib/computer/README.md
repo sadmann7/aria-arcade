@@ -24,12 +24,25 @@ pnpm dev
 - **Undo** and **Redo** step through edits, separately from Back and Step,
   which only move the signals. The shortcuts are Ctrl+Z (⌘Z) and
   Ctrl+Shift+Z (⌘⇧Z) or Ctrl+Y.
+- Click a gate to select it, Shift-click to add to the selection, or
+  Shift-drag a box. A selection moves and deletes together; Escape clears it.
+- **Make chip**, or G, turns the selection into a chip, with a pin for every
+  wire that crosses its edge. Double-click a chip, or press Enter on it, to
+  open it; Escape or the breadcrumb goes back. Editing inside a chip changes
+  every copy of it, and **In pin** and **Out pin** add pins there.
+- **Break apart** turns the selected chips back into their gates. The
+  **Chips** panel places a copy of any chip.
+- With one gate selected, the inspector renames it. For a chip, it also
+  renames the chip, on every copy.
 - Keyboard: arrows move between gates by where they sit, Alt with an arrow
   moves a gate, C starts a wire from the focused gate's output (arrows pick
-  an input, Enter connects), Delete removes a gate.
+  an input, Enter connects), F2 renames a gate, Delete removes it.
 
-`src/lib/circuit` holds the simulation, and `src/lib/builds` builds the adder,
-the register and the CPU from NAND gates. The tests check the adder against
+`src/lib/circuit` holds the simulation and chips, and `src/lib/builds` builds
+the adder, the register and the CPU from NAND gates, the CPU from chips. The tests check the adder against
 every pair of 4-bit numbers, with and without a carry in, the register against
 every value it can load, and the CPU against a reference interpreter for every
 instruction, operand and accumulator value.
+
+`docs/roadmap.md` has where this is going, Doom on a CPU built from NAND
+gates, and `docs/findings.md` what building it has taught.
