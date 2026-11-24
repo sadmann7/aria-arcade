@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { type BuildName, builds } from "@/components/editor/builds";
 import {
   CircuitDraft,
   CircuitEditor,
@@ -12,20 +13,22 @@ import {
 } from "@/components/editor/circuit-editor";
 import { ClockToolbar } from "@/components/editor/clock-toolbar";
 import { GateFace, gateVariants } from "@/components/editor/gate-face";
-import { AdderReadout } from "@/components/editor/readout";
-import { fourBitAdder } from "@/lib/builds/adder";
 import { hasOutput, inputsOf, portKey } from "@/lib/circuit/circuit";
-
-const layout = fourBitAdder();
 
 const panel =
   "absolute rounded-xl border border-border bg-popover backdrop-blur-sm";
 
-export function EditorScreen() {
+interface EditorScreenProps {
+  build: BuildName;
+}
+
+export function EditorScreen({ build }: EditorScreenProps) {
+  const { label, layout, summary, Readout } = builds[build];
   return (
     <CircuitEditor
       layout={layout}
-      aria-label="Four-bit adder built from NAND gates"
+      summary={summary}
+      aria-label={label}
       className="relative min-h-0 flex-1 cursor-grab bg-background bg-[radial-gradient(var(--color-grid)_1px,transparent_1px)] bg-size-[16px_16px] outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-ring)]"
     >
       {(state) => (
@@ -71,7 +74,7 @@ export function EditorScreen() {
             )}
           </CircuitWorld>
 
-          <AdderReadout
+          <Readout
             className={`${panel} top-4 right-4 max-[720px]:left-4 max-[720px]:justify-between max-[720px]:gap-2`}
             switches={state.switches}
             signals={state.signals}

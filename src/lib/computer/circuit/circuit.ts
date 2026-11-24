@@ -25,6 +25,7 @@ export interface Point {
 
 export interface Layout extends Circuit {
   positions: Record<string, Point>;
+  signals?: Signals;
 }
 
 export const gateSize = { width: 72, height: 56 };

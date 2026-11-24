@@ -19,7 +19,6 @@ import {
 } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/react/primitive";
 
-import { readSum } from "@/lib/builds/adder";
 import {
   type Gate,
   type GateKind,
@@ -42,6 +41,7 @@ import { isSame, step } from "@/lib/circuit/simulate";
 interface CircuitEditorOptions {
   layout: Layout;
   tickMs?: number;
+  summary?: (signals: Signals) => string;
 }
 
 interface Viewport {
@@ -135,11 +135,14 @@ function sourceOf(key: string) {
   return parsePort(key).id;
 }
 
+// The toolbar floats over the bottom of the board, so fitting leaves room for it.
+const fitInset = { top: 24, right: 32, bottom: 88, left: 32 };
+
 let nextId = 0;
 
 export const circuitEditor = definePrimitive({
   name: "circuit-editor",
-  options: { layout: "value", tickMs: "number" },
+  options: { layout: "value", tickMs: "number", summary: "value" },
   state: (options: CircuitEditorOptions) => ({
     gates: options.layout.gates,
     wires: options.layout.wires,
@@ -149,7 +152,7 @@ export const circuitEditor = definePrimitive({
     viewport: { x: 24, y: 24, zoom: 1 },
     focused: null as string | null,
     switches: {} as Signals,
-    signals: {} as Signals,
+    signals: options.layout.signals ?? {},
     tick: 0,
     running: true,
     stable: false,
@@ -261,8 +264,9 @@ export const circuitEditor = definePrimitive({
       move: spatialMove(),
     });
 
+    const startSignals = () => context.options().layout.signals ?? {};
     const history = createUndoStack<Snapshot>(
-      { signals: {}, switches: {}, tick: 0 },
+      { signals: startSignals(), switches: {}, tick: 0 },
       { limit: 2000 },
     );
     const snapshot = (): Snapshot => {
@@ -270,15 +274,16 @@ export const circuitEditor = definePrimitive({
       return { signals, switches, tick };
     };
 
-    const sum = () => readSum(store.get().signals);
-
     const tick = () => {
       const state = store.get();
       const signals = step(state, state.signals, state.switches);
       if (isSame(signals, state.signals)) {
         if (!state.stable) {
           store.set({ stable: true });
-          announce(`Settled after ${state.tick} ticks. Sum ${sum()}.`);
+          const summary = context.options().summary?.(state.signals);
+          announce(
+            `Settled after ${state.tick} ticks.${summary ? ` ${summary}.` : ""}`,
+          );
         }
         return false;
       }
@@ -305,8 +310,12 @@ export const circuitEditor = definePrimitive({
     };
 
     const settle = () => {
-      for (let count = 0; count < 1000 && tick(); count++);
-      tick();
+      const limit = 500;
+      let count = 0;
+      while (count < limit && tick()) count++;
+      if (count === limit) {
+        announce(`Still changing after ${limit} ticks. Something oscillates.`);
+      }
     };
 
     const toggle = (id: string) => {
@@ -331,7 +340,7 @@ export const circuitEditor = definePrimitive({
     };
 
     const reset = () => {
-      store.set({ signals: {}, tick: 0, stable: false });
+      store.set({ signals: startSignals(), tick: 0, stable: false });
       history.reset(snapshot());
     };
 
@@ -398,15 +407,26 @@ export const circuitEditor = definePrimitive({
     const fit = () => {
       const { positions } = store.get();
       const points = Object.values(positions);
-      if (points.length === 0) return;
-      viewport.fit(
+      const frame = root()?.getBoundingClientRect();
+      if (points.length === 0 || !frame) return;
+      const left = Math.min(...points.map((point) => point.x));
+      const top = Math.min(...points.map((point) => point.y));
+      const width =
+        Math.max(...points.map((point) => point.x)) + gateSize.width - left;
+      const height =
+        Math.max(...points.map((point) => point.y)) + gateSize.height - top;
+      const room = {
+        width: frame.width - fitInset.left - fitInset.right,
+        height: frame.height - fitInset.top - fitInset.bottom,
+      };
+      const zoom = Math.min(1, room.width / width, room.height / height);
+      viewport.setViewport(
         {
-          left: Math.min(...points.map((point) => point.x)),
-          top: Math.min(...points.map((point) => point.y)),
-          right: Math.max(...points.map((point) => point.x)) + gateSize.width,
-          bottom: Math.max(...points.map((point) => point.y)) + gateSize.height,
+          x: fitInset.left + (room.width - width * zoom) / 2 - left * zoom,
+          y: fitInset.top + (room.height - height * zoom) / 2 - top * zoom,
+          zoom,
         },
-        { padding: 32, maxZoom: 1 },
+        { reason: "imperative" },
       );
     };
 

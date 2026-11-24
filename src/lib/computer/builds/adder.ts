@@ -1,15 +1,9 @@
-import {
-  type Gate,
-  type GateKind,
-  type Layout,
-  type Point,
-  portKey,
-  type Wire,
-} from "@/lib/circuit/circuit";
+import type { Layout } from "@/lib/circuit/circuit";
+
+import { column, createBuilder } from "@/lib/builds/builder";
 
 export const bits = 4;
 
-const column = 128;
 const row = 232;
 
 export function aSwitch(bit: number) {
@@ -29,17 +23,7 @@ export const carryIn = "cin";
 export const carryOut = "cout";
 
 export function fourBitAdder(): Layout {
-  const gates: Gate[] = [];
-  const wires: Wire[] = [];
-  const positions: Record<string, Point> = {};
-
-  const add = (id: string, kind: GateKind, label: string, at: Point) => {
-    gates.push({ id, kind, label });
-    positions[id] = at;
-  };
-  const wire = (from: string, to: string, port: string) => {
-    wires.push({ from: portKey(from, "out"), to: portKey(to, port) });
-  };
+  const { add, wire, layout } = createBuilder();
 
   add(carryIn, "switch", "Carry in", { x: 0, y: 0 });
 
@@ -97,7 +81,7 @@ export function fourBitAdder(): Layout {
   });
   wire(carry, carryOut, "in");
 
-  return { gates, wires, positions };
+  return layout();
 }
 
 export function switchesFor(a: number, b: number, cin = false) {

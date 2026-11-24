@@ -56,3 +56,15 @@ export function settle(
   }
   return { signals: current, ticks: limit, stable: false };
 }
+
+// A cross-coupled pair that starts with both outputs low flips together
+// forever, so latches are held cleared until the rest settles.
+export function powerOn(circuit: Circuit, switches: Signals, held: Signals) {
+  let current: Signals = { ...held };
+  for (let ticks = 0; ticks < 1000; ticks++) {
+    const next = { ...step(circuit, current, switches), ...held };
+    if (isSame(next, current)) break;
+    current = next;
+  }
+  return current;
+}

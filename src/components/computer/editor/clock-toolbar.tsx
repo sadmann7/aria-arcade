@@ -41,7 +41,7 @@ interface ClockToolbarProps {
 export function ClockToolbar({ className, running }: ClockToolbarProps) {
   return (
     <div className={cn("flex items-center gap-1 p-1.5", className)}>
-      <div className={group} role="toolbar" aria-label="Clock">
+      <div className={group} role="toolbar" aria-label="Simulation">
         {clock.map((item) => (
           <CircuitControl
             key={item.value}
