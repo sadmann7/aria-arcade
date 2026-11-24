@@ -12,8 +12,12 @@ link="-fuse-ld=lld -Wl,-T,runtime/link.ld -Wl,--gc-sections -Wl,--build-id=none"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+# An estimate that's too big would hang a division, so the check has a limit.
+cc -O2 -Wall -Werror check/arith.c -o "$tmp/arith"
+timeout 120 "$tmp/arith"
+
 rm -rf bin
-mkdir -p bin/rv32ui bin/c bin/screen
+mkdir -p bin/rv32ui bin/c bin/screen bin/doom
 
 for source in riscv-tests/rv32ui/*.S; do
   name=$(basename "$source" .S)
@@ -22,7 +26,7 @@ for source in riscv-tests/rv32ui/*.S; do
   llvm-objcopy -O binary "$tmp/$name.elf" "bin/rv32ui/$name.bin"
 done
 
-runtime="runtime/start.S runtime/string.c runtime/stdio.c runtime/stdlib.c runtime/arith.c runtime/devices.c"
+runtime="runtime/start.S runtime/ctype.c runtime/string.c runtime/stdio.c runtime/stdlib.c runtime/arith.c runtime/devices.c"
 
 compile() {
   source=$1
@@ -49,3 +53,30 @@ done
 for source in screen/*.c; do
   compile "$source" screen
 done
+
+# Doom is doomgeneric with doomgeneric.patch, built with multiply but no
+# divide. The runtime keeps -fno-builtin so memcpy can't become a call to
+# itself.
+mkdir -p "$tmp/doom"
+cp doom/doomgeneric/*.c doom/doomgeneric/*.h "$tmp/doom"
+patch -s -d "$tmp/doom" -p1 < doom/doomgeneric.patch
+doom="--target=riscv32-unknown-elf -march=rv32i_zmmul -mabi=ilp32 -mno-relax
+  -nostdlib -nostdlibinc -ffreestanding -fno-pic -O2 -ffunction-sections
+  -fdata-sections -I runtime/include"
+for source in $runtime; do
+  clang $doom -fno-builtin -Wall -Wextra -Werror -c "$source" \
+    -o "$tmp/doom/runtime-$(basename "$source").o"
+done
+for source in "$tmp"/doom/*.c doom/doom.c; do
+  clang $doom -w -DCMAP256 -DDOOMGENERIC_RESX=320 -DDOOMGENERIC_RESY=200 \
+    -I "$tmp/doom" -c "$source" -o "$tmp/doom/$(basename "$source").o"
+done
+clang $doom -fuse-ld=lld -Wl,-T,doom/link.ld -Wl,--gc-sections \
+  -Wl,--build-id=none "$tmp"/doom/*.o -o "$tmp/doom.elf"
+llvm-objcopy -O binary "$tmp/doom.elf" bin/doom/doom.bin
+llvm-objdump -d --no-show-raw-insn "$tmp/doom.elf" > "$tmp/doom.s"
+if grep -qE '^ +[0-9a-f]+:[[:space:]]+(div|rem|csr)' "$tmp/doom.s"; then
+  echo "doom uses instructions outside rv32i_zmmul" >&2
+  exit 1
+fi
+llvm-nm -n "$tmp/doom.elf" > bin/doom/doom.sym

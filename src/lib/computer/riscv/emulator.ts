@@ -1,8 +1,9 @@
 /**
- * A reference RV32I machine in plain TypeScript, the one the gate core is
- * checked against instruction by instruction. Memory is little-endian bytes;
- * accesses must be aligned, and `ecall` halts. With devices, addresses from
- * `ioBase` reach the screen, keys and timer instead of memory.
+ * A reference RV32I machine with Zmmul's multiplies in plain TypeScript, the
+ * one the gate core is checked against instruction by instruction. Memory
+ * is little-endian bytes; accesses must be aligned, and `ecall` halts. With
+ * devices, addresses from `ioBase` reach the screen, keys and timer instead
+ * of memory.
  */
 import {
   type Devices,
@@ -91,6 +92,20 @@ export function store(
   for (let byte = 0; byte < size; byte++) {
     machine.memory[at + byte] = (value >>> (8 * byte)) & 0xff;
   }
+}
+
+// The high word of the 64-bit product of two unsigned words, from 16-bit
+// halves so every partial product stays exact in a double.
+export function mulhu(a: number, b: number) {
+  const al = a & 0xffff;
+  const ah = a >>> 16;
+  const bl = b & 0xffff;
+  const bh = b >>> 16;
+  const low = al * bl;
+  const across = ah * bl;
+  const down = al * bh;
+  const middle = (low >>> 16) + (across & 0xffff) + (down & 0xffff);
+  return (ah * bh + (across >>> 16) + (down >>> 16) + (middle >>> 16)) >>> 0;
 }
 
 export function hex(value: number) {
@@ -226,6 +241,18 @@ export function stepMachine(machine: Machine) {
       break;
     case "and":
       result = a & b;
+      break;
+    case "mul":
+      result = Math.imul(a, b);
+      break;
+    case "mulh":
+      result = (mulhu(ua, ub) - (a < 0 ? b : 0) - (b < 0 ? a : 0)) | 0;
+      break;
+    case "mulhsu":
+      result = (mulhu(ua, ub) - (a < 0 ? b : 0)) | 0;
+      break;
+    case "mulhu":
+      result = mulhu(ua, ub) | 0;
       break;
     case "fence":
       break;

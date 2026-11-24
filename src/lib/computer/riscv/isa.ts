@@ -1,7 +1,7 @@
 /**
- * The RV32I base instruction set: how each instruction is laid out in a
- * 32-bit word, shared by the assembler, the emulator and the gate core's
- * tests.
+ * The RV32I base instruction set and Zmmul's multiplies: how each
+ * instruction is laid out in a 32-bit word, shared by the assembler, the
+ * emulator and the gate core's tests.
  */
 
 export type Format = "R" | "I" | "S" | "B" | "U" | "J";
@@ -58,6 +58,10 @@ export const opcodes: Opcode[] = [
   { name: "sra", format: "R", opcode: 0b0110011, funct3: 5, funct7: 0b0100000 },
   { name: "or", format: "R", opcode: 0b0110011, funct3: 6, funct7: 0 },
   { name: "and", format: "R", opcode: 0b0110011, funct3: 7, funct7: 0 },
+  { name: "mul", format: "R", opcode: 0b0110011, funct3: 0, funct7: 1 },
+  { name: "mulh", format: "R", opcode: 0b0110011, funct3: 1, funct7: 1 },
+  { name: "mulhsu", format: "R", opcode: 0b0110011, funct3: 2, funct7: 1 },
+  { name: "mulhu", format: "R", opcode: 0b0110011, funct3: 3, funct7: 1 },
   { name: "fence", format: "I", opcode: 0b0001111, funct3: 0 },
   { name: "ecall", format: "I", opcode: 0b1110011, funct3: 0 },
 ];

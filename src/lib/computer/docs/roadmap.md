@@ -4,16 +4,17 @@ The end goal is Doom running on a CPU built from NAND gates on the board. Each
 milestone leaves something to open and try, and every circuit is tested
 against a software version of itself before the next one builds on it.
 
-The gates can't play it. 35 frames a second takes roughly 70 to 100 million
-instructions a second, each through about 10,000 NANDs, and the simulator
-evaluates about a billion gates a second. So the goal has two halves:
+The gates can't play it. Doom on the emulator takes 2.4 million instructions
+a tic at the median and 3.2 million at the most, so 35 tics a second is about
+85 to 110 million instructions a second, each through about 10,000 NANDs, and
+the simulator evaluates about a billion gates a second. So the goal has two
+halves:
 
 - The gate core draws single frames of Doom, 30 seconds or more each.
 - The software CPU, tested equal to the gates, plays at 35 frames a second
   and hands over to the gates at any moment.
 
-These numbers are estimates until Doom runs on the emulator. `findings.md`
-has the measurements behind them.
+`findings.md` has the measurements behind these numbers.
 
 ## Done
 
@@ -69,29 +70,31 @@ has the measurements behind them.
   in the browser, in a worker, and the gates draw the same frames as the
   emulator at the same instruction counts, keys included.
 
+- **Doom on the emulator** (`/riscv`): doomgeneric with Freedoom, compiled
+  for the core with multiply and no divide (`rv32i_zmmul`), playing at 35
+  tics a second on a clock of 122.5 million instructions a second. The
+  emulator gains the four multiplies, and a runner that compiles basic
+  blocks to JavaScript, equal to the reference instruction by instruction,
+  runs about 200 million a second. Division is done by multiplying by a
+  reciprocal. Booting takes 52 million instructions, and Doom uses 7.3 MB of
+  memory besides the WAD and 40 of the 43 instructions.
+
 ## Next
 
-1. **Doom on the emulator.** doomgeneric compiled for the core with multiply
-   and no divide (`rv32i_zmmul`), playing at 35 frames a second. The
-   emulator gains multiply here; the gates gain it in step 2. It runs 25.6
-   million instructions a second and needs three to four times that, so it
-   predecodes instructions and runs in a worker. This measures what the
-   gates have to meet: instructions per frame and to boot, memory, and which
-   instructions Doom uses.
-2. **Multiply in gates.** A multiplier for `mul`, `mulh`, `mulhsu` and
+1. **Multiply in gates.** A multiplier for `mul`, `mulh`, `mulhsu` and
    `mulhu`, checked against the emulator. Its long carry path stretches the
    clock, so it's tested in cycle mode.
-3. **Hand-off.** Copy the software CPU's PC, registers and memory into the
+2. **Hand-off.** Copy the software CPU's PC, registers and memory into the
    gate core's flip-flops and memory, and back, at a fetch, when nothing
    else in the core holds state. Tested by running the same
    stretch of a program on each from the same state. Booting Doom takes too
    long on the gates, so this is how they reach a frame.
-4. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
+3. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
    their wires as one wire with its value as a number. Only the drawing
    changes: the circuit and how it flattens stay the same. The register file
    chip alone has 113 pins. Nothing before this depends on it, so it can
    land any time after the core.
-5. **Doom on the gates.** The software CPU boots Doom and hands over, and
+4. **Doom on the gates.** The software CPU boots Doom and hands over, and
    the gate core draws a frame, pixel for pixel what the software CPU draws.
    While the software CPU plays, the gates re-run a slice of its
    instructions and are checked against it live. The screen always says

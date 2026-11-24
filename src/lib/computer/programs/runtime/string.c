@@ -1,5 +1,8 @@
+#include <ctype.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 void *memcpy(void *to, const void *from, size_t size) {
   unsigned char *d = to;
@@ -79,4 +82,52 @@ char *strchr(const char *text, int c) {
     if (*text == (char)c) return (char *)text;
     if (!*text) return 0;
   }
+}
+
+char *strrchr(const char *text, int c) {
+  const char *found = 0;
+  for (;; text++) {
+    if (*text == (char)c) found = text;
+    if (!*text) return (char *)found;
+  }
+}
+
+char *strstr(const char *text, const char *part) {
+  size_t length = strlen(part);
+  for (; *text; text++)
+    if (!strncmp(text, part, length)) return (char *)text;
+  return length ? 0 : (char *)text;
+}
+
+char *strcat(char *to, const char *from) {
+  strcpy(to + strlen(to), from);
+  return to;
+}
+
+char *strncat(char *to, const char *from, size_t size) {
+  char *d = to + strlen(to);
+  for (; size && *from; size--) *d++ = *from++;
+  *d = 0;
+  return to;
+}
+
+char *strdup(const char *text) {
+  size_t size = strlen(text) + 1;
+  char *copy = malloc(size);
+  if (copy) memcpy(copy, text, size);
+  return copy;
+}
+
+int strcasecmp(const char *a, const char *b) {
+  while (*a && tolower(*a) == tolower(*b)) a++, b++;
+  return tolower((unsigned char)*a) - tolower((unsigned char)*b);
+}
+
+int strncasecmp(const char *a, const char *b, size_t size) {
+  for (; size; size--, a++, b++) {
+    int x = tolower((unsigned char)*a), y = tolower((unsigned char)*b);
+    if (x != y) return x - y;
+    if (!x) return 0;
+  }
+  return 0;
 }

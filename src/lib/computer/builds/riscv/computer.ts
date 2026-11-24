@@ -13,27 +13,24 @@ import {
   screenHeight,
   screenWidth,
 } from "@/lib/riscv/devices";
-import { createMachine, stepMachine } from "@/lib/riscv/emulator";
+import { createMachine } from "@/lib/riscv/emulator";
+import { createFastRunner } from "@/lib/riscv/fast";
 
 export type Cpu = "emulator" | "gates";
 
-export const memorySize = 0x1_0000;
-
 interface ComputerOptions {
-  program: Uint8Array;
+  memory: Uint8Array;
   cpu: Cpu;
   rate: number;
   onFrame: (pixels: Uint8ClampedArray, frame: number) => void;
 }
 
 export function createComputer({
-  program,
+  memory,
   cpu,
   rate,
   onFrame,
 }: ComputerOptions) {
-  const memory = new Uint8Array(memorySize);
-  memory.set(program);
   let frames = 0;
   let wanted = false;
   const devices: Devices = createDevices(() => {
@@ -46,6 +43,7 @@ export function createComputer({
   });
   const emulator =
     cpu === "emulator" ? createMachine(memory, 0, devices) : undefined;
+  const runner = emulator && createFastRunner(emulator);
   const gates =
     cpu === "gates" ? createGateMachine(memory, "cycles", devices) : undefined;
   let halted = false;
@@ -59,14 +57,14 @@ export function createComputer({
   const run = (milliseconds: number, elapsed: number) => {
     if (halted) return;
     const end = performance.now() + milliseconds;
-    if (emulator) {
+    if (emulator && runner) {
       budget = Math.min(budget + (speed * elapsed) / 1000, speed / 10);
       while (budget >= 1 && performance.now() < end) {
-        for (let step = 0; step < 1000 && budget >= 1; step++, budget--) {
-          if (!stepMachine(emulator)) {
-            halted = true;
-            return;
-          }
+        const ran = runner(Math.min(Math.floor(budget), 100_000));
+        budget -= ran;
+        if (emulator.halted) {
+          halted = true;
+          return;
         }
       }
       return;

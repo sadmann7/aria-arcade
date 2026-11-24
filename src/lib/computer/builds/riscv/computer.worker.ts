@@ -1,7 +1,10 @@
 import { type Cpu, createComputer } from "@/lib/builds/riscv/computer";
+import { doomClock, loadDoom } from "@/lib/riscv/doom";
+
+export type Program = "square" | "doom";
 
 export type ToWorker =
-  | { type: "start"; run: number; program: Uint8Array; cpu: Cpu; rate: number }
+  | { type: "start"; run: number; program: Program; cpu: Cpu; rate: number }
   | { type: "key"; key: number; pressed: boolean }
   | { type: "frame" }
   | { type: "rate"; rate: number }
@@ -11,6 +14,7 @@ export type ToWorker =
 // restart has overtaken.
 export type FromWorker = { run: number } & (
   | { type: "ready" }
+  | { type: "failed"; error: string }
   | { type: "frame"; pixels: Uint8ClampedArray; frame: number }
   | {
       type: "stats";
@@ -24,6 +28,40 @@ export type FromWorker = { run: number } & (
 
 const post = (message: FromWorker, transfer: Transferable[] = []) =>
   self.postMessage(message, { transfer });
+
+const wadName = "freedoom1.wad";
+const files = new Map<string, Promise<Uint8Array>>();
+
+// Fetches a file once, so a restart doesn't download the WAD again.
+function fetchOnce(url: string, missing: string) {
+  let file = files.get(url);
+  if (!file) {
+    file = fetch(url).then(async (response) => {
+      if (!response.ok || !response.body) throw new Error(missing);
+      const body = url.endsWith(".gz")
+        ? response.body.pipeThrough(new DecompressionStream("gzip"))
+        : response.body;
+      return new Uint8Array(await new Response(body).arrayBuffer());
+    });
+    file.catch(() => files.delete(url));
+    files.set(url, file);
+  }
+  return file;
+}
+
+async function memoryFor(program: Program) {
+  const binary = await fetchOnce(
+    `/riscv/programs/${program}.bin`,
+    `The ${program} program didn't load.`,
+  );
+  if (program === "square") {
+    const memory = new Uint8Array(0x1_0000);
+    memory.set(binary);
+    return memory;
+  }
+  const wad = await fetchOnce(`/doom/${wadName}.gz`, "Freedoom didn't load.");
+  return loadDoom(binary, wad, wadName);
+}
 
 let run = 0;
 let failure: string | undefined;
@@ -68,18 +106,36 @@ self.addEventListener("message", (event: MessageEvent<ToWorker>) => {
   const message = event.data;
   if (message.type === "start") {
     if (timer) clearTimeout(timer);
+    timer = undefined;
+    computer = undefined;
     run = message.run;
     failure = undefined;
-    computer = createComputer({
-      ...message,
-      onFrame: (pixels, frame) =>
-        post({ run, type: "frame", pixels, frame }, [pixels.buffer]),
-    });
-    computer.requestFrame();
-    post({ run, type: "ready" });
-    last = performance.now();
-    sample = { at: last, count: 0 };
-    loop();
+    const started = message.run;
+    memoryFor(message.program).then(
+      (memory) => {
+        if (started !== run) return;
+        computer = createComputer({
+          memory,
+          cpu: message.cpu,
+          rate: message.program === "doom" ? doomClock : message.rate,
+          onFrame: (pixels, frame) =>
+            post({ run, type: "frame", pixels, frame }, [pixels.buffer]),
+        });
+        computer.requestFrame();
+        post({ run, type: "ready" });
+        last = performance.now();
+        sample = { at: last, count: 0 };
+        loop();
+      },
+      (error: unknown) => {
+        if (started !== run) return;
+        post({
+          run,
+          type: "failed",
+          error: error instanceof Error ? error.message : String(error),
+        });
+      },
+    );
   } else if (message.type === "key") {
     computer?.pressKey(message.key, message.pressed);
   } else if (message.type === "frame") {

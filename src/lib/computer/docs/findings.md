@@ -205,6 +205,54 @@ or a dead end would save the next person time, and say how it was measured.
 - The square draws a frame in about 600 instructions, which with a pixel
   every 400 instructions keeps it busy, so it never idles between frames.
 
+## Doom on the emulator
+
+- The canonical doomgeneric repository moved from `ozkriff` to
+  `ozkl/doomgeneric`; the old URL is gone. It needs only a small libc, and
+  three spots of float math: `mouse_acceleration`, a timedemo's fps and
+  reading floats from the config. `doom/doomgeneric.patch` makes them ints,
+  so no soft-float helpers are needed. With `CMAP256` at 320 by 200,
+  `DG_ScreenBuffer` can point straight at the screen device.
+- Freedoom: Phase 1 boots in about 52 million instructions to its first
+  frame. Memory tops out at 7.3 MB below the stack, 6 MB of it Doom's zone
+  and 645 KB the program, plus the 28.8 MB WAD on the disk. The deepest stack
+  write found was 1.7 KB down, by scanning for the lowest non-zero byte.
+- `-timedemo demo1` costs 2.4 million instructions a tic at the median, 2.9
+  million at the 90th percentile and 3.2 million at the most, measured from
+  the instruction counts of successive frames. Doom's clock is 3.5 million
+  instructions a tic, 122.5 million a second, so the costliest tics fit.
+- Over 20 million instructions of the timedemo: `lw` 17%, `addi` 16%, `add`
+  15%, `lbu` 7%, `sw` 6%, `slli` 6%, `srli` 4%, `bne` 4%, `sb` 3%; `mul` 1%,
+  `mulhu` 0.6% and `mulh` 0.2%. 40 of the 43 instructions ran; `mulhsu`,
+  `fence` and `ecall` never did.
+- With shift-and-subtract division, 46% of the timedemo's instructions were
+  in `__udivsi3` and `__divdi3`: `R_RenderSegLoop` divides once per wall
+  column. Stepping only through the quotient's bits took it to 29%. A
+  reciprocal from a 256-entry table and two Newton steps, then a short
+  correction, took it to about 9%. The estimate must never be too big, or
+  the remainder wraps and the correction loop never ends, which is why
+  `build.sh` runs `check/arith.c` under a timeout. That check compares the
+  helpers with the host's division on 80 million operands.
+- Even at the right speed, Doom draws more frames than tics: about 60 to 70
+  a second against 35. `TryRunTics` returns to redraw when a tic boundary
+  passes with no new tic, so the extra frames fill time the CPU would
+  otherwise spend in `I_Sleep`.
+- An interpreter over predecoded instructions, a switch on small integers,
+  ran Doom at 52 to 100 million instructions a second in Node: barely the
+  clock. Compiling each basic block into a JavaScript function with
+  `new Function` runs 200 to 300 million. Faults, `ecall` and the last few
+  instructions before a limit go to the reference's `stepMachine`, so the
+  two stay equal; the tests run them side by side on the official tests,
+  random programs, the square, and stretches of Doom.
+- Two things kept the block runner slow while Doom idled, at 42 million a
+  second: the timer loop's loads went through the reference's `load`, and
+  the block table was a sparse array indexed by word, which V8 keeps as a
+  dictionary. Reading the timer inside the compiled code, and filling the
+  table densely, brought idling to about 190 million.
+- In Chrome on this box the worker holds the 122.5 million clock within a
+  second or two of starting, and the page shows about 72 frames a second
+  while playing.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

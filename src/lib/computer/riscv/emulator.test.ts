@@ -106,6 +106,40 @@ describe("instructions", () => {
     ]);
   });
 
+  test("multiplies to the low and each kind of high word", () => {
+    const values = [0, 1, -1, 2, 7, -7, 0x7fffffff, -0x80000000, 0x12345678];
+    let next = 9;
+    for (let round = 0; round < 40; round++) {
+      next = (Math.imul(next, 1103515245) + 12345) | 0;
+      values.push(next);
+    }
+    const high = (a: bigint, b: bigint) =>
+      Number(BigInt.asIntN(32, (a * b) >> 32n));
+    for (const a of values) {
+      for (const b of values.slice(0, 12)) {
+        const { reg } = exec(`
+          li t0, ${a}
+          li t1, ${b}
+          mul a0, t0, t1
+          mulh a1, t0, t1
+          mulhsu a2, t0, t1
+          mulhu a3, t0, t1
+        `);
+        const ua = BigInt(a >>> 0);
+        const ub = BigInt(b >>> 0);
+        expect(
+          [reg("a0"), reg("a1"), reg("a2"), reg("a3")],
+          `${a} * ${b}`,
+        ).toEqual([
+          Math.imul(a, b),
+          high(BigInt(a), BigInt(b)),
+          high(BigInt(a), ub),
+          high(ua, ub),
+        ]);
+      }
+    }
+  });
+
   test("compares signed and unsigned", () => {
     const { reg } = exec(`
       li t0, -1
