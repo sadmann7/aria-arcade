@@ -1,0 +1,680 @@
+"use client";
+
+import {
+  announce,
+  type ConnectDraft,
+  createChange,
+  createConnect,
+  createMove,
+  createRovingFocus,
+  createUndoStack,
+  createViewport,
+  css,
+  definePrimitive,
+  live,
+  matchesShortcut,
+  type MoveDraft,
+  type MovePoint,
+  spatialMove,
+} from "@ui-sdk/core";
+import { createParts } from "@ui-sdk/react/primitive";
+
+import { gateSize, type Layout, readSum } from "@/lib/adder";
+import {
+  canConnect,
+  connect as connectWire,
+  type Gate,
+  type GateKind,
+  hasOutput,
+  isSame,
+  nextLabel,
+  parsePort,
+  portKey,
+  removeGate,
+  type Signals,
+  step,
+  type Wire,
+} from "@/lib/circuit";
+
+interface BoardOptions {
+  layout: Layout;
+  tickMs?: number;
+}
+
+interface Viewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+interface BoardState {
+  gates: Gate[];
+  wires: Wire[];
+  positions: Record<string, MovePoint>;
+  moving: MoveDraft | null;
+  connecting: ConnectDraft | null;
+  viewport: Viewport;
+  focused: string | null;
+  switches: Signals;
+  signals: Signals;
+  tick: number;
+  running: boolean;
+  stable: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+interface Edit {
+  gates: Gate[];
+  wires: Wire[];
+  positions: Record<string, MovePoint>;
+  action: string;
+}
+
+interface Snapshot {
+  signals: Signals;
+  switches: Signals;
+  tick: number;
+}
+
+interface KeyedProps {
+  value: string;
+}
+
+interface WireProps {
+  value: string;
+  from: string;
+  to: string;
+}
+
+const portOffsets: Record<string, MovePoint> = {
+  a: { x: 0, y: 18 },
+  b: { x: 0, y: 38 },
+  in: { x: 0, y: 28 },
+  out: { x: gateSize.width, y: 28 },
+};
+
+const portNames: Record<string, string> = {
+  a: "input A",
+  b: "input B",
+  in: "input",
+  out: "output",
+};
+
+function gateAt(state: BoardState, id: string): MovePoint {
+  const at = state.positions[id] ?? { x: 0, y: 0 };
+  const draft = state.moving;
+  if (!draft?.keys.includes(id)) return at;
+  return { x: at.x + draft.dx, y: at.y + draft.dy };
+}
+
+function portPoint(state: BoardState, key: string): MovePoint {
+  const { id, port } = parsePort(key);
+  const at = gateAt(state, id);
+  const offset = portOffsets[port] ?? { x: 0, y: 0 };
+  return { x: at.x + offset.x, y: at.y + offset.y };
+}
+
+function curve(from: MovePoint, to: MovePoint) {
+  const bend = Math.max(32, Math.abs(to.x - from.x) / 2);
+  return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
+}
+
+function draftPath(state: BoardState) {
+  const draft = state.connecting;
+  if (!draft) return "";
+  const from = portPoint(state, draft.from);
+  const to = draft.to ? portPoint(state, draft.to) : { x: draft.x, y: draft.y };
+  return curve(from, to);
+}
+
+function sourceOf(key: string) {
+  return parsePort(key).id;
+}
+
+let nextId = 0;
+
+export const board = definePrimitive({
+  name: "board",
+  options: { layout: "value", tickMs: "number" },
+  state: (options: BoardOptions) => ({
+    gates: options.layout.gates,
+    wires: options.layout.wires,
+    positions: options.layout.positions,
+    moving: null as MoveDraft | null,
+    connecting: null as ConnectDraft | null,
+    viewport: { x: 24, y: 24, zoom: 1 },
+    focused: null as string | null,
+    switches: {} as Signals,
+    signals: {} as Signals,
+    tick: 0,
+    running: true,
+    stable: false,
+    canUndo: false,
+    canRedo: false,
+  }),
+  live: ["viewport", "moving", "connecting"],
+  api: (context) => {
+    const { store } = context;
+    const change = createChange(context);
+    const root = () => context.element("root");
+    const gateLabel = (id: string) =>
+      store.get().gates.find((gate) => gate.id === id)?.label ?? id;
+
+    const editOf = (action: string): Edit => {
+      const { gates, wires, positions } = store.get();
+      return { gates, wires, positions, action };
+    };
+    let current = editOf("");
+    const edits = createUndoStack<Edit>(current, {
+      limit: 200,
+      groupDelay: 800,
+    });
+    const syncEdits = () =>
+      store.set({ canUndo: edits.canUndo(), canRedo: edits.canRedo() });
+    const recordEdit = (action: string, group?: string) => {
+      current = editOf(action);
+      edits.record(current, group ? { group } : undefined);
+      syncEdits();
+    };
+    const restoreEdit = (edit: Edit, message: string) => {
+      const { focused } = store.get();
+      const { gates, wires, positions } = edit;
+      store.set({
+        gates,
+        wires,
+        positions,
+        moving: null,
+        connecting: null,
+        focused: gates.some((gate) => gate.id === focused) ? focused : null,
+        stable: false,
+      });
+      current = edit;
+      syncEdits();
+      announce(message);
+    };
+    const undoEdit = () => {
+      const undone = current.action;
+      const previous = edits.undo();
+      if (previous) restoreEdit(previous, `Undid ${undone}.`);
+    };
+    const redoEdit = () => {
+      const next = edits.redo();
+      if (next) restoreEdit(next, `Redid ${next.action}.`);
+    };
+
+    const viewport = createViewport<BoardState>(context, {
+      key: "viewport",
+      surface: root,
+      minZoom: () => 0.2,
+      maxZoom: () => 3,
+      message: (zoom) => `Board at ${Math.round(zoom * 100)} percent`,
+    });
+
+    const move = createMove<BoardState>(context, {
+      key: "positions",
+      draft: "moving",
+      step: () => 8,
+      scale: () => store.get().viewport.zoom,
+      label: gateLabel,
+      set: (positions, details) => {
+        const moved = Object.keys(positions).filter(
+          (id) => positions[id] !== store.get().positions[id],
+        );
+        if (!change("positions", positions, details)) return false;
+        const label = moved.length === 1 ? gateLabel(moved[0] ?? "") : "gates";
+        recordEdit(
+          `moving ${label}`,
+          details.reason === "move-key" ? `move:${moved.join(",")}` : undefined,
+        );
+        return true;
+      },
+    });
+
+    const connect = createConnect<BoardState>(context, {
+      slot: "port",
+      draft: "connecting",
+      canConnect,
+      point: (x, y) => viewport.toCanvas(x, y),
+      label: (key) => {
+        const { id, port } = parsePort(key);
+        return `${gateLabel(id)} ${portNames[port] ?? port}`;
+      },
+      connect: (from, to, details) => {
+        const state = store.get();
+        const wires = connectWire(state, from, to);
+        if (!change("wires", wires, details)) return false;
+        const added = wires.length >= state.wires.length;
+        recordEdit(
+          `${added ? "wiring" : "unwiring"} ${gateLabel(sourceOf(from))} to ${gateLabel(sourceOf(to))}`,
+        );
+        return true;
+      },
+    });
+
+    const roving = createRovingFocus<BoardState, KeyedProps>(context, {
+      slot: "gate",
+      key: "focused",
+      move: spatialMove(),
+    });
+
+    const history = createUndoStack<Snapshot>(
+      { signals: {}, switches: {}, tick: 0 },
+      { limit: 2000 },
+    );
+    const snapshot = (): Snapshot => {
+      const { signals, switches, tick } = store.get();
+      return { signals, switches, tick };
+    };
+
+    const sum = () => readSum(store.get().signals);
+
+    const tick = () => {
+      const state = store.get();
+      const signals = step(state, state.signals, state.switches);
+      if (isSame(signals, state.signals)) {
+        if (!state.stable) {
+          store.set({ stable: true });
+          announce(`Settled after ${state.tick} ticks. Sum ${sum()}.`);
+        }
+        return false;
+      }
+      store.set({ signals, tick: state.tick + 1, stable: false });
+      history.record(snapshot());
+      return true;
+    };
+
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const stopTimer = () => {
+      clearInterval(timer);
+      timer = undefined;
+    };
+    const startTimer = () => {
+      stopTimer();
+      timer = setInterval(tick, context.options().tickMs ?? 90);
+    };
+    context.onDestroy(stopTimer);
+
+    const setRunning = (running: boolean) => {
+      store.set({ running });
+      if (running) startTimer();
+      else stopTimer();
+    };
+
+    const settle = () => {
+      for (let count = 0; count < 1000 && tick(); count++);
+      tick();
+    };
+
+    const toggle = (id: string) => {
+      const { switches } = store.get();
+      store.set({
+        switches: { ...switches, [id]: !switches[id] },
+        stable: false,
+      });
+      history.record(snapshot());
+    };
+
+    const back = () => {
+      setRunning(false);
+      const previous = history.undo();
+      if (previous) store.set({ ...previous, stable: false });
+    };
+
+    const forward = () => {
+      const next = history.redo();
+      if (next) store.set({ ...next, stable: false });
+      else tick();
+    };
+
+    const reset = () => {
+      store.set({ signals: {}, tick: 0, stable: false });
+      history.reset(snapshot());
+    };
+
+    const addGate = (kind: GateKind) => {
+      const state = store.get();
+      const frame = root()?.getBoundingClientRect();
+      const center = frame
+        ? viewport.toCanvas(
+            frame.left + frame.width / 2,
+            frame.top + frame.height / 2,
+          )
+        : { x: 0, y: 0 };
+      const id = `${kind}-${Date.now().toString(36)}-${nextId++}`;
+      const label = nextLabel(state.gates, kind);
+      store.set({
+        gates: [...state.gates, { id, kind, label }],
+        positions: {
+          ...state.positions,
+          [id]: {
+            x: Math.round(center.x - gateSize.width / 2),
+            y: Math.round(center.y - gateSize.height / 2),
+          },
+        },
+        stable: false,
+      });
+      recordEdit(`adding ${label}`);
+      announce(`Added ${label}.`);
+      queueMicrotask(() => roving.focus(id));
+    };
+
+    const remove = (id: string) => {
+      const state = store.get();
+      const label = gateLabel(id);
+      store.set({ ...removeGate(state, id), stable: false });
+      recordEdit(`removing ${label}`);
+      announce(`Removed ${label}.`);
+    };
+
+    const gateKeydown = (
+      event: KeyboardEvent,
+      key: string,
+      el: HTMLElement,
+    ) => {
+      if (connect.active()) {
+        connect.keydown(event);
+        return;
+      }
+      const gate = store.get().gates.find((item) => item.id === key);
+      if (!gate) return;
+      if (event.key === "c" && hasOutput(gate.kind)) {
+        event.preventDefault();
+        connect.start(portKey(key, "out"));
+        return;
+      }
+      if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        remove(key);
+        return;
+      }
+      if (move.keydown(event, key)) return;
+      roving.keydown(event, el);
+    };
+
+    const fit = () => {
+      const { positions } = store.get();
+      const points = Object.values(positions);
+      if (points.length === 0) return;
+      viewport.fit(
+        {
+          left: Math.min(...points.map((point) => point.x)),
+          top: Math.min(...points.map((point) => point.y)),
+          right: Math.max(...points.map((point) => point.x)) + gateSize.width,
+          bottom: Math.max(...points.map((point) => point.y)) + gateSize.height,
+        },
+        { padding: 32, maxZoom: 1 },
+      );
+    };
+
+    const command = (name: string) => {
+      if (name === "run") setRunning(!store.get().running);
+      if (name === "step") {
+        setRunning(false);
+        forward();
+      }
+      if (name === "back") back();
+      if (name === "settle") settle();
+      if (name === "reset") reset();
+      if (name === "fit") fit();
+      if (name === "undo") undoEdit();
+      if (name === "redo") redoEdit();
+      if (name === "add-nand") addGate("nand");
+      if (name === "add-switch") addGate("switch");
+      if (name === "add-lamp") addGate("lamp");
+    };
+
+    return {
+      viewport,
+      move,
+      connect,
+      roving,
+      tick,
+      toggle,
+      back,
+      forward,
+      reset,
+      settle,
+      setRunning,
+      addGate,
+      remove,
+      gateKeydown,
+      undoEdit,
+      redoEdit,
+      editKeydown: (event: KeyboardEvent) => {
+        if (connect.active()) return false;
+        if (
+          matchesShortcut(event, "mod+shift+z") ||
+          matchesShortcut(event, "mod+y")
+        ) {
+          event.preventDefault();
+          redoEdit();
+          return true;
+        }
+        if (matchesShortcut(event, "mod+z")) {
+          event.preventDefault();
+          undoEdit();
+          return true;
+        }
+        return false;
+      },
+      fit,
+      command,
+      canBack: () => history.canUndo(),
+      start: () => {
+        history.reset(snapshot());
+        if (store.get().running) startTimer();
+      },
+    };
+  },
+  slots: (slot) => ({
+    root: slot<
+      {},
+      Pick<
+        BoardState,
+        | "gates"
+        | "wires"
+        | "signals"
+        | "switches"
+        | "tick"
+        | "running"
+        | "stable"
+        | "canUndo"
+        | "canRedo"
+      >
+    >({
+      state: (state) => ({
+        gates: state.gates,
+        wires: state.wires,
+        signals: state.signals,
+        switches: state.switches,
+        tick: state.tick,
+        running: state.running,
+        stable: state.stable,
+        canUndo: state.canUndo,
+        canRedo: state.canRedo,
+      }),
+      attrs: () => ({
+        tabindex: "0",
+        "aria-roledescription": "circuit board",
+        style: css({
+          position: "relative",
+          overflow: "clip",
+          "touch-action": "none",
+        }),
+      }),
+      bind: (_el, { api }) => {
+        api.start();
+        requestAnimationFrame(() => api.fit());
+      },
+      on: {
+        wheel: (event, { api }) => api.viewport.wheel(event),
+        pointerdown: (event, { el, api }) => {
+          if (event.target === el) api.viewport.pointerdown(event);
+        },
+        keydown: (event, { el, api }) => {
+          if (api.editKeydown(event)) return;
+          if (event.target === el) api.viewport.keydown(event);
+        },
+      },
+    }),
+    world: slot({
+      attrs: () => ({
+        style: css({ position: "absolute", left: "0", top: "0" }),
+      }),
+      live: live<
+        BoardState,
+        { viewport: ReturnType<typeof createViewport<BoardState>> },
+        {}
+      >((state, { api }) => ({ style: api.viewport.style(state) })),
+    }),
+    gate: slot<KeyedProps>({
+      props: { value: "string" },
+      role: (state, { key }) =>
+        state.gates.find((gate) => gate.id === key)?.kind === "switch"
+          ? "switch"
+          : undefined,
+      roles: ["switch"],
+      focus: "roving",
+      press: ({ api, key, store }) => {
+        const gate = store.get().gates.find((item) => item.id === key);
+        if (gate?.kind === "switch") api.toggle(key);
+      },
+      attrs: (state, part) => {
+        const gate = state.gates.find((item) => item.id === part.key);
+        const at = state.positions[part.key] ?? { x: 0, y: 0 };
+        const on =
+          gate?.kind === "switch"
+            ? Boolean(state.switches[part.key])
+            : Boolean(state.signals[part.key]);
+        return {
+          type: "button",
+          tabindex: part.api.roving.tabIndex(state, part),
+          "aria-checked": gate?.kind === "switch" ? String(on) : undefined,
+          "aria-label":
+            gate?.kind === "lamp"
+              ? `${gate.label}, ${on ? "lit" : "dark"}`
+              : gate?.kind === "nand"
+                ? `${gate.label}, output ${on ? "high" : "low"}`
+                : gate?.label,
+          "aria-keyshortcuts":
+            gate && hasOutput(gate.kind) ? "C Delete" : "Delete",
+          "data-kind": gate?.kind,
+          "data-on": on ? "" : undefined,
+          style: css({
+            position: "absolute",
+            left: `${at.x}px`,
+            top: `${at.y}px`,
+            width: `${gateSize.width}px`,
+            height: `${gateSize.height}px`,
+            "touch-action": "none",
+          }),
+        };
+      },
+      live: live<
+        BoardState,
+        { move: ReturnType<typeof createMove<BoardState>> },
+        KeyedProps
+      >((state, { api, key }) => ({
+        style: api.move.style(state, key),
+        "data-dragging": api.move.dragging(state, key) ? "" : undefined,
+      })),
+      bind: (el, part) => part.api.roving.bind(el, part),
+      on: {
+        keydown: (event, { api, el, key }) => {
+          if (el) api.gateKeydown(event, key, el);
+        },
+        pointerdown: (event, { api, el, key }) => {
+          if (el) api.move.pointerdown(event, key, el);
+        },
+      },
+    }),
+    port: slot<KeyedProps>({
+      props: { value: "string" },
+      attrs: (state, { key }) => {
+        const at = portPoint(state, key);
+        return {
+          type: "button",
+          tabindex: "-1",
+          "aria-hidden": "true",
+          "data-direction": parsePort(key).port === "out" ? "out" : "in",
+          "data-on": state.signals[sourceOf(key)] ? "" : undefined,
+          style: css({
+            position: "absolute",
+            left: `${at.x}px`,
+            top: `${at.y}px`,
+            "touch-action": "none",
+          }),
+        };
+      },
+      live: live<
+        BoardState,
+        { connect: ReturnType<typeof createConnect<BoardState>> },
+        KeyedProps
+      >((state, { api, key }) => {
+        const at = portPoint(state, key);
+        return {
+          style: `left:${at.x}px;top:${at.y}px`,
+          "data-connect": api.connect.role(state, key),
+        };
+      }),
+      on: {
+        pointerdown: (event, { api, el, key }) => {
+          event.stopPropagation();
+          if (el) api.connect.pointerdown(event, key, el);
+        },
+      },
+    }),
+    wire: slot<WireProps>({
+      props: { value: "string", from: "string", to: "string" },
+      attrs: (state, { props }) => ({
+        d: curve(portPoint(state, props.from), portPoint(state, props.to)),
+        "data-on": state.signals[sourceOf(props.from)] ? "" : undefined,
+      }),
+      live: live<BoardState, unknown, WireProps>((state, { props }) => ({
+        d: curve(portPoint(state, props.from), portPoint(state, props.to)),
+      })),
+    }),
+    control: slot<KeyedProps>({
+      props: { value: "string" },
+      attrs: (state, { key }) => ({
+        type: "button",
+        "aria-pressed": key === "run" ? String(state.running) : undefined,
+        "aria-disabled":
+          (key === "undo" && !state.canUndo) ||
+          (key === "redo" && !state.canRedo)
+            ? "true"
+            : undefined,
+        "aria-keyshortcuts":
+          key === "undo"
+            ? "Control+Z Meta+Z"
+            : key === "redo"
+              ? "Control+Shift+Z Meta+Shift+Z"
+              : undefined,
+      }),
+      press: ({ api, key }) => api.command(key),
+    }),
+    draft: slot({
+      attrs: (state) => ({ d: draftPath(state) }),
+      live: live<BoardState, unknown, {}>((state) => ({ d: draftPath(state) })),
+    }),
+  }),
+});
+
+const parts = createParts(board, {
+  root: "div",
+  world: "div",
+  gate: "button",
+  port: "button",
+  wire: "path",
+  draft: "path",
+  control: "button",
+});
+
+export const Board = parts.Root;
+export const BoardWorld = parts.World;
+export const BoardGate = parts.Gate;
+export const BoardPort = parts.Port;
+export const BoardWire = parts.Wire;
+export const BoardDraft = parts.Draft;
+export const BoardControl = parts.Control;
