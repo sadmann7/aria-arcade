@@ -101,7 +101,7 @@ function pickTree(
   return level[0] ?? "";
 }
 
-function muxChip(name: string, label: string, levels: number) {
+export function muxChip(name: string, label: string, levels: number) {
   return defineChip(name, label, (chip) => {
     const count = 2 ** levels;
     const inputs = Array.from({ length: count }, (_, index) =>
