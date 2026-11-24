@@ -1,0 +1,51 @@
+# Findings
+
+What building this has taught, grouped by topic. Add to it when a measurement
+or a dead end would save the next person time, and say how it was measured.
+
+## Timing
+
+- Every NAND reads the previous tick, so a path's delay is its gate count.
+  Ripple carry costs 2 ticks per bit.
+- A ring of `n` NANDs ticks with a period of `2n`. Tap an even stage, so the
+  clock rests low when it's off.
+- The master-slave flip-flop in `parts.ts` changes Q 4 ticks after a rising
+  edge for a bit that sets and 5 for one that clears, so Q glitches briefly
+  when bits move both ways. Logic reading Q has settled by the next edge, so
+  it never matters.
+- A clock's period has to cover the slowest path from a rising edge back into
+  a flip-flop. The tests measure it: the 4-word CPU's was 31 ticks on a 38-tick
+  clock, and the CPU with RAM's is 35 ticks on a 42-tick clock, 7 to spare.
+- RAM is level-triggered latches written while the clock is low. The write
+  enable ANDs the clock in last, so it closes 3 ticks after a rising edge,
+  one tick before A can change. Moving the clock earlier in that chain
+  corrupts writes.
+- `STA` writes during the second half of its own cycle, so a test that reads
+  RAM just before the next rising edge sees the write one instruction early.
+  The CPU tests read on falling edges instead.
+- A cross-coupled pair that starts with both outputs low oscillates forever.
+  `powerOn` holds latches cleared while the rest settles.
+
+## Simulation
+
+- `step` compiles a circuit's gates and wires once and reuses it every tick,
+  keyed on the lists. Edits replace the lists rather than change them, which
+  keeps that safe. It halved the test suite's time.
+- The CPU tests run every instruction against the reference interpreter and
+  take about 14 seconds. Most of it is allocating a fresh signal object per
+  tick.
+
+## Rendering
+
+- Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.
+  Measured with Playwright on a production build, dragging a gate while the
+  CPU ran took 216 ms per pointer move.
+- The root's render function must not read state that changes every tick, or
+  every tick runs the whole board's JSX. The readout has a part of its own
+  for that.
+- `selects` on the gate, port and wire slots lets a tick reach only the parts
+  whose signal changed. That halved the drag cost.
+- A `drop-shadow` filter on lit wires cost about 80 ms of paint per frame on
+  the CPU board. Without it, dragging takes 19 ms per move at 60 fps.
+- UI SDK caches parsed style strings, 500 at a time. A board with thousands of
+  unique positions churns through it. It showed in profiles but cost little.

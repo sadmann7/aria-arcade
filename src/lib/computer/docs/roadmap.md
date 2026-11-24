@@ -1,0 +1,34 @@
+# Roadmap
+
+The end goal is Doom running on a CPU built from NAND gates on the board. Each
+milestone leaves something to open and try, and every circuit is tested
+against a software version of itself before the next one builds on it.
+
+Expect frames to take minutes on the gates. The software version of a CPU,
+once tested equal to its gates, can run Doom at playable speed and hand back
+to the gates at any moment.
+
+## Done
+
+- **Adder** (`/`): a 4-bit ripple-carry adder, 36 NANDs.
+- **Clock and register** (`/register`): a ring-oscillator clock and a 4-bit
+  master-slave register, 45 NANDs.
+- **CPU** (`/cpu`): a 4-bit accumulator CPU with an eight-word switch program,
+  four words of RAM and `JNZ`, 477 NANDs.
+- **Rendering**: dragging stays at 60 fps on the CPU board while it runs.
+
+## Next
+
+1. **Chips.** Collapse a group of gates into one block with pins, and open it
+   to see the gates inside. Rebuild the CPU from chips with its tests
+   unchanged. Nothing bigger than the CPU can be drawn gate by gate.
+2. **Fast mode.** Compile a circuit to bitwise code (WASM, then maybe GPU)
+   that evaluates each gate once per cycle, tested equal to the tick
+   simulator on every circuit, with a switch between the two.
+3. **RISC-V core.** A 32-bit RISC-V core built from chips, multiply after,
+   tested against a reference and the standard RISC-V test programs. RAM is
+   plain memory, not gates.
+4. **Screen and input.** A block of memory drawn to a canvas, and keys
+   written to memory. A small program, like a bouncing square, first.
+5. **Doom.** doomgeneric compiled for the core, drawing its first frame on
+   the gates, with a switch to the software CPU to play.
