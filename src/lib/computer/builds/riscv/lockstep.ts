@@ -1,14 +1,50 @@
 import { createGateMachine } from "@/lib/builds/riscv/machine";
+import { createDevices, type Devices, pushKey } from "@/lib/riscv/devices";
 import { createMachine, hex, stepMachine } from "@/lib/riscv/emulator";
+
+export interface KeyEvent {
+  at: number;
+  key: number;
+  pressed: boolean;
+}
+
+interface LockstepOptions {
+  limit?: number;
+  devices?: boolean;
+  keys?: KeyEvent[];
+  onFrame?: (
+    cpu: "gates" | "reference",
+    count: number,
+    devices: Devices,
+  ) => void;
+}
 
 // Runs the gate core and the emulator side by side from the same memory,
 // throwing at the first instruction after which the PC or a register differs.
-export function lockstep(memory: Uint8Array, limit = 20_000) {
-  const gateMemory = memory.slice();
-  const gate = createGateMachine(gateMemory);
-  const reference = createMachine(memory.slice());
+// Keys reach both before the instruction numbered `at`.
+export function lockstep(
+  memory: Uint8Array,
+  { limit = 20_000, devices = false, keys = [], onFrame }: LockstepOptions = {},
+) {
   let count = 0;
+  const withFrames = (cpu: "gates" | "reference") => {
+    const created: Devices = createDevices(() =>
+      onFrame?.(cpu, count, created),
+    );
+    return created;
+  };
+  const gateDevices = devices ? withFrames("gates") : undefined;
+  const referenceDevices = devices ? withFrames("reference") : undefined;
+  const gateMemory = memory.slice();
+  const gate = createGateMachine(gateMemory, "cycles", gateDevices);
+  const reference = createMachine(memory.slice(), 0, referenceDevices);
   for (;;) {
+    for (const event of keys) {
+      if (event.at !== count) continue;
+      for (const target of [gateDevices, referenceDevices]) {
+        if (target) pushKey(target, event.key, event.pressed);
+      }
+    }
     const gateRan = gate.stepInstruction();
     const referenceRan = stepMachine(reference);
     if (gateRan !== referenceRan) {
@@ -34,5 +70,5 @@ export function lockstep(memory: Uint8Array, limit = 20_000) {
       }
     }
   }
-  return { count, gate, gateMemory, reference };
+  return { count, gate, gateMemory, gateDevices, reference, referenceDevices };
 }

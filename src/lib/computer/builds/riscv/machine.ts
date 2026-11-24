@@ -2,7 +2,8 @@
  * Runs the gate core against plain memory, like synchronous RAM: with the
  * clock low the core settles and shows an address, write data and byte
  * mask; on the rising edge memory takes the write and puts the addressed word
- * on the core's read lines while the clock is high.
+ * on the core's read lines while the clock is high. With devices, addresses
+ * from `ioBase` reach the screen, keys and timer, as on the emulator.
  */
 import type { Signals } from "@/lib/circuit/circuit";
 
@@ -21,6 +22,12 @@ import {
 import { compileCycles } from "@/lib/circuit/cycles";
 import { compile } from "@/lib/circuit/engine";
 import { powerOn } from "@/lib/circuit/simulate";
+import {
+  type Devices,
+  ioBase,
+  readIoWord,
+  writeIoWord,
+} from "@/lib/riscv/devices";
 
 let shared: ReturnType<typeof build> | undefined;
 
@@ -39,7 +46,11 @@ function core() {
 // per clock cycle and agrees with ticks at every clock edge.
 export type Mode = "ticks" | "cycles";
 
-export function createGateMachine(memory: Uint8Array, mode: Mode = "cycles") {
+export function createGateMachine(
+  memory: Uint8Array,
+  mode: Mode = "cycles",
+  devices?: Devices,
+) {
   const { circuit, start: signals } = core();
   const engine = mode === "ticks" ? compile(circuit) : compileCycles(circuit);
   const slot = (id: string) => {
@@ -68,6 +79,7 @@ export function createGateMachine(memory: Uint8Array, mode: Mode = "cycles") {
   const switches = new Uint8Array(engine.ids.length);
   let ticks = 0;
   let cycles = 0;
+  let count = 0;
 
   const settle = () => {
     if ("evaluate" in engine) {
@@ -83,6 +95,9 @@ export function createGateMachine(memory: Uint8Array, mode: Mode = "cycles") {
   const readWord = (list: number[]) =>
     list.reduce((value, at, bit) => value | ((state[at] ?? 0) << bit), 0);
   const word = (address: number) => {
+    if (devices && address >>> 0 >= ioBase) {
+      return readIoWord(devices, (address >>> 0) - ioBase, count);
+    }
     const at = address & ~3;
     if (at < 0 || at + 4 > memory.length) return 0;
     return (
@@ -93,7 +108,15 @@ export function createGateMachine(memory: Uint8Array, mode: Mode = "cycles") {
     );
   };
 
+  const phase = () =>
+    state[slots.execute] === 1
+      ? "execute"
+      : state[slots.memory] === 1
+        ? "memory"
+        : "fetch";
+
   const cycle = () => {
+    const before = phase();
     switches[slots.clock] = 0;
     settle();
     const address = readWord(slots.address) >>> 0;
@@ -103,24 +126,22 @@ export function createGateMachine(memory: Uint8Array, mode: Mode = "cycles") {
     if ("edge" in engine) engine.edge(state);
     settle();
     const at = address & ~3;
-    lanes.forEach((on, lane) => {
-      if (on && at + lane < memory.length)
-        memory[at + lane] = (data >>> (lane * 8)) & 0xff;
-    });
+    if (devices && address >= ioBase) {
+      writeIoWord(devices, address - ioBase, data, lanes);
+    } else {
+      lanes.forEach((on, lane) => {
+        if (on && at + lane < memory.length)
+          memory[at + lane] = (data >>> (lane * 8)) & 0xff;
+      });
+    }
     const value = word(address);
     slots.read.forEach((bit, index) => {
       switches[bit] = (value >>> index) & 1;
     });
     settle();
     cycles++;
+    if (before !== "fetch" && phase() === "fetch") count++;
   };
-
-  const phase = () =>
-    state[slots.execute] === 1
-      ? "execute"
-      : state[slots.memory] === 1
-        ? "memory"
-        : "fetch";
 
   // Runs cycles until the next instruction has finished, or returns false at
   // an `ecall`.
@@ -142,6 +163,7 @@ export function createGateMachine(memory: Uint8Array, mode: Mode = "cycles") {
     pc: () => readWord(slots.pc) | 0,
     register: (index: number) =>
       index === 0 ? 0 : readWord(slots.registers[index] ?? []) | 0,
+    count: () => count,
     stats: () => ({ ticks, cycles }),
     signals: (): Signals => engine.read(state),
   };

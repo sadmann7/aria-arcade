@@ -11,14 +11,16 @@ export const consoleStart = 0xf000;
 
 const root = join(process.cwd(), "programs", "bin");
 
-export function programNames(folder: "rv32ui" | "c") {
+type Folder = "rv32ui" | "c" | "screen";
+
+export function programNames(folder: Folder) {
   return readdirSync(join(root, folder))
     .filter((file) => file.endsWith(".bin"))
     .map((file) => file.slice(0, -".bin".length))
     .sort();
 }
 
-export function loadProgram(folder: "rv32ui" | "c", name: string) {
+export function loadProgram(folder: Folder, name: string) {
   const image = readFileSync(join(root, folder, `${name}.bin`));
   if (image.length > consoleStart) {
     throw new Error(`${name} doesn't fit below the console.`);

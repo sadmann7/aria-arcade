@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { lockstep } from "@/lib/builds/riscv/lockstep";
+import { keys } from "@/lib/riscv/devices";
 import {
   consoleStart,
   consoleText,
@@ -8,12 +9,13 @@ import {
   loadProgram,
   programNames,
 } from "@/lib/riscv/programs";
+import { drawnBox } from "@/lib/riscv/screen";
 
 describe("official rv32ui tests on the gate core", () => {
   test.each(programNames("rv32ui"))(
     "%s passes like the reference",
     (name) => {
-      const { gate } = lockstep(loadProgram("rv32ui", name), 2_000);
+      const { gate } = lockstep(loadProgram("rv32ui", name), { limit: 2_000 });
       expect(gate.register(3), "gp is (case << 1) | 1 on a failure").toBe(1);
     },
     60_000,
@@ -24,10 +26,9 @@ describe("c programs on the gate core", () => {
   test.each(programNames("c"))(
     "%s prints what the reference prints",
     (name) => {
-      const { gate, gateMemory, reference } = lockstep(
-        loadProgram("c", name),
-        100_000,
-      );
+      const { gate, gateMemory, reference } = lockstep(loadProgram("c", name), {
+        limit: 150_000,
+      });
       expect(gate.register(10)).toBe(0);
       expect(consoleText(gateMemory)).toBe(expectedText(name));
       expect(gateMemory.subarray(0, consoleStart)).toEqual(
@@ -36,4 +37,29 @@ describe("c programs on the gate core", () => {
     },
     120_000,
   );
+});
+
+describe("the bouncing square on the gate core", () => {
+  test("draws the frames the reference draws", () => {
+    const frames = { gates: [] as string[], reference: [] as string[] };
+    const { count, gateDevices, referenceDevices } = lockstep(
+      loadProgram("screen", "square"),
+      {
+        limit: 30_000,
+        devices: true,
+        keys: [
+          { at: 9_000, key: keys.ArrowUp, pressed: true },
+          { at: 15_000, key: keys[" "], pressed: true },
+          { at: 22_000, key: keys.Escape, pressed: true },
+        ],
+        onFrame: (cpu, at, devices) => {
+          frames[cpu].push(`${at} ${JSON.stringify(drawnBox(devices))}`);
+        },
+      },
+    );
+    expect(count).toBeGreaterThan(22_000);
+    expect(frames.gates.length).toBeGreaterThan(10);
+    expect(frames.gates).toEqual(frames.reference);
+    expect(gateDevices?.io).toEqual(referenceDevices?.io);
+  }, 120_000);
 });

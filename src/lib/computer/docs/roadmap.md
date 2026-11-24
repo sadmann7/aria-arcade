@@ -62,34 +62,36 @@ has the measurements behind them.
   rv32ui tests, built with a bare environment, and two C programs pass on
   the emulator and on the gate core, instruction by instruction, printing
   what they print natively.
+- **Screen, keys and timer** (`/riscv`): a 320 by 200 screen and palette
+  in memory at `0xf0000000`, a ring of key events, a frame word a program
+  writes when a frame is finished, and a timer that counts instructions
+  retired. A bouncing square in C runs on the emulator and on the gate core
+  in the browser, in a worker, and the gates draw the same frames as the
+  emulator at the same instruction counts, keys included.
 
 ## Next
 
-1. **Screen, keys and timer.** A block of memory drawn to a canvas, keys
-   written to memory, and a timer that counts instructions, not wall time,
-   so the gates and the software CPU always agree. On the emulator first,
-   then on the board. A small program, like a bouncing square, runs on both.
-2. **Doom on the emulator.** doomgeneric compiled for the core with multiply
+1. **Doom on the emulator.** doomgeneric compiled for the core with multiply
    and no divide (`rv32i_zmmul`), playing at 35 frames a second. The
-   emulator gains multiply here; the gates gain it in step 3. It runs 25.6
+   emulator gains multiply here; the gates gain it in step 2. It runs 25.6
    million instructions a second and needs three to four times that, so it
    predecodes instructions and runs in a worker. This measures what the
    gates have to meet: instructions per frame and to boot, memory, and which
    instructions Doom uses.
-3. **Multiply in gates.** A multiplier for `mul`, `mulh`, `mulhsu` and
+2. **Multiply in gates.** A multiplier for `mul`, `mulh`, `mulhsu` and
    `mulhu`, checked against the emulator. Its long carry path stretches the
    clock, so it's tested in cycle mode.
-4. **Hand-off.** Copy the software CPU's PC, registers and memory into the
+3. **Hand-off.** Copy the software CPU's PC, registers and memory into the
    gate core's flip-flops and memory, and back, at a fetch, when nothing
    else in the core holds state. Tested by running the same
    stretch of a program on each from the same state. Booting Doom takes too
    long on the gates, so this is how they reach a frame.
-5. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
+4. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
    their wires as one wire with its value as a number. Only the drawing
    changes: the circuit and how it flattens stay the same. The register file
    chip alone has 113 pins. Nothing before this depends on it, so it can
    land any time after the core.
-6. **Doom on the gates.** The software CPU boots Doom and hands over, and
+5. **Doom on the gates.** The software CPU boots Doom and hands over, and
    the gate core draws a frame, pixel for pixel what the software CPU draws.
    While the software CPU plays, the gates re-run a slice of its
    instructions and are checked against it live. The screen always says

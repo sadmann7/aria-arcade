@@ -183,6 +183,28 @@ or a dead end would save the next person time, and say how it was measured.
   instruction, the gate core runs the 40 tests in about 4 seconds and the
   79,000-instruction C test in 7.1: about 11,000 instructions a second.
 
+## Screen, keys and timer
+
+- The gate harness reads whatever address the core shows at every clock
+  edge, not only on loads, so device reads must have no side effects. Keys
+  sit in a ring whose tail the program writes back, rather than a register
+  that empties when read.
+- A test that stopped the bouncing square at an arbitrary instruction caught
+  it half erased, and so would a canvas sampling the screen. The program
+  stores to a frame word when a frame is finished, and the host copies the
+  screen during that store. A load of the frame word must not count: the
+  harness sees the same address on the read, with every byte lane off.
+- Time is instructions retired, read through the timer's two words. The
+  emulator counts after each instruction and the gates when the core gets
+  back to fetch, so a load of the timer sees the same number on both. The
+  square's frames match between the two at the same instruction counts.
+- In the browser the gate core builds in about 1.8 seconds and runs about
+  7,000 instructions a second in a worker, measured on the `/riscv` page in
+  Chrome on this box. The emulator is held to a set rate, so a program's
+  time keeps pace with the wall clock there and runs slow on the gates.
+- The square draws a frame in about 600 instructions, which with a pixel
+  every 400 instructions keeps it busy, so it never idles between frames.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

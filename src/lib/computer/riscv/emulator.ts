@@ -1,19 +1,48 @@
 /**
  * A reference RV32I machine in plain TypeScript, the one the gate core is
  * checked against instruction by instruction. Memory is little-endian bytes;
- * accesses must be aligned, and `ecall` halts.
+ * accesses must be aligned, and `ecall` halts. With devices, addresses from
+ * `ioBase` reach the screen, keys and timer instead of memory.
  */
+import {
+  type Devices,
+  ioBase,
+  ioSize,
+  readIoWord,
+  writeIoWord,
+} from "@/lib/riscv/devices";
 import { decode } from "@/lib/riscv/isa";
 
 export interface Machine {
   pc: number;
   registers: Int32Array;
   memory: Uint8Array;
+  devices: Devices | undefined;
+  count: number;
   halted: boolean;
 }
 
-export function createMachine(memory: Uint8Array, pc = 0): Machine {
-  return { pc, registers: new Int32Array(32), memory, halted: false };
+export function createMachine(
+  memory: Uint8Array,
+  pc = 0,
+  devices?: Devices,
+): Machine {
+  return {
+    pc,
+    registers: new Int32Array(32),
+    memory,
+    devices,
+    count: 0,
+    halted: false,
+  };
+}
+
+function device(machine: Machine, at: number, size: number) {
+  if (!machine.devices || at < ioBase) return undefined;
+  if (at - ioBase + size > ioSize) {
+    throw new Error(`Access outside the devices at ${hex(at)}.`);
+  }
+  return machine.devices;
 }
 
 function check(machine: Machine, address: number, size: number) {
@@ -27,6 +56,13 @@ function check(machine: Machine, address: number, size: number) {
 
 export function load(machine: Machine, address: number, size: number) {
   const at = address >>> 0;
+  if (at % size !== 0) check(machine, at, size);
+  const devices = device(machine, at, size);
+  if (devices) {
+    const word = readIoWord(devices, at - ioBase, machine.count);
+    const shift = 8 * (at & 3);
+    return size === 4 ? word : (word >>> shift) & (2 ** (8 * size) - 1);
+  }
   check(machine, at, size);
   let value = 0;
   for (let byte = size - 1; byte >= 0; byte--) {
@@ -42,6 +78,15 @@ export function store(
   value: number,
 ) {
   const at = address >>> 0;
+  if (at % size !== 0) check(machine, at, size);
+  const devices = device(machine, at, size);
+  if (devices) {
+    const lanes = [0, 1, 2, 3].map(
+      (lane) => lane >= (at & 3) && lane < (at & 3) + size,
+    );
+    writeIoWord(devices, at - ioBase, value << (8 * (at & 3)), lanes);
+    return;
+  }
   check(machine, at, size);
   for (let byte = 0; byte < size; byte++) {
     machine.memory[at + byte] = (value >>> (8 * byte)) & 0xff;
@@ -194,6 +239,7 @@ export function stepMachine(machine: Machine) {
   }
   if (result !== undefined && rd !== 0) x[rd] = result;
   machine.pc = next;
+  machine.count++;
   return true;
 }
 
