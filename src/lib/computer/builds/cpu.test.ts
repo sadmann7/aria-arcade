@@ -7,27 +7,33 @@ import {
   accumulatorLamp,
   clockIsHigh,
   clockOn,
-  counter,
   dataBits,
   execute,
   type Instruction,
   type Machine,
-  opcodes,
   pcBits,
   pcLamp,
   programSwitches,
+  ramLamp,
+  ramWords,
   readProgram,
   ringLength,
   simpleCpu,
+  sumDown,
 } from "@/lib/builds/cpu";
 import { settle, step } from "@/lib/circuit/simulate";
 
 const circuit = simpleCpu();
 
+const start: Machine = { pc: 0, a: 0, ram: [0, 0, 0, 0] };
+
 function read(signals: Signals): Machine {
   return {
     pc: readNumber(signals, pcLamp, pcBits),
     a: readNumber(signals, accumulatorLamp, dataBits),
+    ram: Array.from({ length: ramWords }, (_, word) =>
+      readNumber(signals, (bit) => ramLamp(word, bit), dataBits),
+    ),
   };
 }
 
@@ -35,8 +41,15 @@ function isClock(id: string) {
   return id.startsWith("cpu-");
 }
 
-// Runs the clock and reads the machine just before each rising edge after the
-// first, so entry n is the state after n instructions.
+function fill(program: Instruction[]) {
+  const words = [...program];
+  while (words.length < 8) words.push({ op: "JMP", operand: words.length });
+  return words;
+}
+
+// Runs the clock and reads the machine on each falling edge, when the
+// registers have settled and RAM isn't being written, so entry n is the state
+// after n instructions.
 function runCycles(program: Instruction[], cycles: number) {
   const switches = { ...programSwitches(program), [clockOn]: true };
   let signals = settle(circuit, circuit.signals ?? {}, {
@@ -45,12 +58,10 @@ function runCycles(program: Instruction[], cycles: number) {
   }).signals;
   const states: Machine[] = [read(signals)];
   let previous = signals;
-  let edges = 0;
-  for (let tick = 0; edges <= cycles; tick++) {
+  for (let tick = 0; states.length <= cycles; tick++) {
     signals = step(circuit, signals, switches);
-    if (clockIsHigh(signals) && !clockIsHigh(previous)) {
-      if (edges > 0) states.push(read(previous));
-      edges++;
+    if (!clockIsHigh(signals) && clockIsHigh(previous)) {
+      states.push(read(signals));
     }
     previous = signals;
     if (tick > 4 * ringLength * (cycles + 2)) throw new Error("No clock.");
@@ -59,83 +70,122 @@ function runCycles(program: Instruction[], cycles: number) {
 }
 
 function expected(program: Instruction[], cycles: number) {
-  const states: Machine[] = [{ pc: 0, a: 0 }];
+  const states: Machine[] = [start];
   for (let cycle = 0; cycle < cycles; cycle++) {
-    states.push(execute(program, states.at(-1) ?? { pc: 0, a: 0 }));
+    states.push(execute(program, states.at(-1) ?? start));
   }
   return states;
 }
 
-describe("simple cpu", () => {
-  test("is built from 214 NAND gates", () => {
+function check(program: Instruction[], cycles: number) {
+  const words = fill(program);
+  expect(runCycles(words, cycles)).toEqual(expected(words, cycles));
+}
+
+describe("simple cpu", { timeout: 60_000 }, () => {
+  test("is built from 477 NAND gates", () => {
     const nands = circuit.gates.filter((gate) => gate.kind === "nand");
-    const rom = 9 * 6;
-    const decode = 7;
-    const slice = 2 + 4 + 2 + 9 + 9;
-    const counterLogic = 4 + 2 * (3 + 9);
-    expect(nands).toHaveLength(
-      ringLength + 2 + rom + decode + 4 * slice + counterLogic,
-    );
-    expect(nands).toHaveLength(214);
+    const clock = ringLength + 2;
+    const rom = 7 * 21;
+    const control = 18 + 6 + 9 + 3 * (3 + 9);
+    const ram = 2 + 4 + 4 * 4 + 16 * 4 + 4 * 9;
+    const slice = 3 + 2 + 4 + 2 + 9 + 9;
+    expect(nands).toHaveLength(clock + rom + control + ram + 4 * slice);
+    expect(nands).toHaveLength(477);
   });
 
   test("powers on settled with the clock off", () => {
     const switches = { ...circuit.switches, [clockOn]: false };
     const result = settle(circuit, circuit.signals ?? {}, switches);
     expect(result.stable).toBe(true);
-    expect(read(result.signals)).toEqual({ pc: 0, a: 0 });
+    expect(read(result.signals)).toEqual(start);
   });
 
-  test("runs the counter", () => {
-    expect(readProgram(programSwitches(counter))).toEqual(counter);
-    expect(runCycles(counter, 12)).toEqual(expected(counter, 12));
+  test("sums 4 + 3 + 2 + 1 into RAM and halts", () => {
+    expect(readProgram(programSwitches(sumDown))).toEqual(sumDown);
+    const states = runCycles(sumDown, 30);
+    expect(states).toEqual(expected(sumDown, 30));
+    expect(states.at(-1)).toEqual({ pc: 7, a: 0, ram: [10, 1, 0, 0] });
   });
 
-  test.each(opcodes.slice(0, 3))(
+  test.each(["ADD", "SUB"] as const)(
     "runs %s on every operand and accumulator",
     (op) => {
       for (let a = 0; a < 16; a++) {
         for (let operand = 0; operand < 16; operand++) {
-          const program: Instruction[] = [
-            { op: "LDA", operand: a },
-            { op, operand },
-            { op: "JMP", operand: 2 },
-            { op: "LDA", operand: 0 },
-          ];
-          expect(runCycles(program, 3)).toEqual(expected(program, 3));
+          check(
+            [
+              { op: "LDA", operand: a },
+              { op, operand },
+            ],
+            2,
+          );
         }
       }
     },
   );
 
-  test("jumps to every word from every word", () => {
-    for (let from = 0; from < 4; from++) {
-      for (let to = 0; to < 4; to++) {
-        const program: Instruction[] = Array.from({ length: 4 }, (_, word) =>
-          word === from
-            ? { op: "JMP", operand: to }
-            : { op: "ADD", operand: word + 1 },
+  test("stores, loads and adds every value at every address", () => {
+    for (let address = 0; address < ramWords; address++) {
+      for (let a = 0; a < 16; a++) {
+        const other = (address + 1) % ramWords;
+        check(
+          [
+            { op: "LDA", operand: a },
+            { op: "STA", operand: address },
+            { op: "LDA", operand: 15 - a },
+            { op: "STA", operand: other },
+            { op: "ADM", operand: address },
+            { op: "LDM", operand: address },
+          ],
+          6,
         );
-        expect(runCycles(program, 8)).toEqual(expected(program, 8));
+      }
+    }
+  });
+
+  test("adds every pair of values from RAM", () => {
+    for (let a = 0; a < 16; a++) {
+      for (let b = 0; b < 16; b++) {
+        check(
+          [
+            { op: "LDA", operand: b },
+            { op: "STA", operand: 2 },
+            { op: "LDA", operand: a },
+            { op: "ADM", operand: 2 },
+          ],
+          4,
+        );
+      }
+    }
+  });
+
+  test("jumps to every word, and on JNZ only while A isn't zero", () => {
+    for (let to = 0; to < 8; to++) {
+      for (const a of [0, 1, 8]) {
+        for (const op of ["JMP", "JNZ"] as const) {
+          check(
+            [
+              { op: "LDA", operand: a },
+              { op, operand: to },
+            ],
+            5,
+          );
+        }
       }
     }
   });
 
   test("settles each instruction well before the next rising edge", () => {
-    const programs: Instruction[][] = [
-      counter,
-      [
+    const programs = [
+      sumDown,
+      fill([
         { op: "LDA", operand: 15 },
+        { op: "STA", operand: 3 },
+        { op: "ADM", operand: 3 },
         { op: "SUB", operand: 1 },
-        { op: "ADD", operand: 9 },
-        { op: "JMP", operand: 1 },
-      ],
-      [
-        { op: "SUB", operand: 15 },
-        { op: "SUB", operand: 1 },
-        { op: "ADD", operand: 15 },
-        { op: "JMP", operand: 3 },
-      ],
+        { op: "JNZ", operand: 2 },
+      ]),
     ];
     for (const program of programs) {
       const switches = { ...programSwitches(program), [clockOn]: true };
@@ -143,7 +193,7 @@ describe("simple cpu", () => {
       let previous = signals;
       let edge = -1;
       let latest = 0;
-      for (let tick = 0; tick < 20 * ringLength; tick++) {
+      for (let tick = 0; tick < 40 * ringLength; tick++) {
         signals = step(circuit, signals, switches);
         if (clockIsHigh(signals) && !clockIsHigh(previous)) edge = tick;
         const changed = Object.keys(signals).some(

@@ -41,6 +41,7 @@ import { isSame, step } from "@/lib/circuit/simulate";
 interface CircuitEditorOptions {
   layout: Layout;
   tickMs?: number;
+  ticksPerFrame?: number;
   fitTop?: number;
   summary?: (signals: Signals) => string;
 }
@@ -120,7 +121,9 @@ function portPoint(state: CircuitEditorState, key: string): MovePoint {
 }
 
 function curve(from: MovePoint, to: MovePoint) {
-  const bend = Math.max(32, Math.abs(to.x - from.x) / 2);
+  const reach = Math.abs(to.x - from.x) / 2;
+  // A wire that runs backwards would loop as far out as it is long.
+  const bend = Math.max(32, to.x < from.x ? Math.min(reach, 96) : reach);
   return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
 }
 
@@ -146,6 +149,7 @@ export const circuitEditor = definePrimitive({
   options: {
     layout: "value",
     tickMs: "number",
+    ticksPerFrame: "number",
     fitTop: "number",
     summary: "value",
   },
@@ -284,22 +288,36 @@ export const circuitEditor = definePrimitive({
       return { signals, switches, tick };
     };
 
-    const tick = () => {
+    const advance = (limit: number) => {
       const state = store.get();
-      const signals = step(state, state.signals, state.switches);
-      if (isSame(signals, state.signals)) {
-        if (!state.stable) {
-          store.set({ stable: true });
-          const summary = context.options().summary?.(state.signals);
-          announce(
-            `Settled after ${state.tick} ticks.${summary ? ` ${summary}.` : ""}`,
-          );
+      let signals = state.signals;
+      let count = 0;
+      let settled = false;
+      while (count < limit) {
+        const next = step(state, signals, state.switches);
+        if (isSame(next, signals)) {
+          settled = true;
+          break;
         }
-        return false;
+        signals = next;
+        count++;
+        history.record({
+          signals,
+          switches: state.switches,
+          tick: state.tick + count,
+        });
       }
-      store.set({ signals, tick: state.tick + 1, stable: false });
-      history.record(snapshot());
-      return true;
+      const announced = settled && !state.stable;
+      if (count > 0 || announced) {
+        store.set({ signals, tick: state.tick + count, stable: settled });
+      }
+      if (announced) {
+        const summary = context.options().summary?.(signals);
+        announce(
+          `Settled after ${state.tick + count} ticks.${summary ? ` ${summary}.` : ""}`,
+        );
+      }
+      return count;
     };
 
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -309,7 +327,10 @@ export const circuitEditor = definePrimitive({
     };
     const startTimer = () => {
       stopTimer();
-      timer = setInterval(tick, context.options().tickMs ?? 90);
+      timer = setInterval(
+        () => advance(context.options().ticksPerFrame ?? 1),
+        context.options().tickMs ?? 90,
+      );
     };
     context.onDestroy(stopTimer);
 
@@ -321,9 +342,7 @@ export const circuitEditor = definePrimitive({
 
     const settle = () => {
       const limit = 500;
-      let count = 0;
-      while (count < limit && tick()) count++;
-      if (count === limit) {
+      if (advance(limit) === limit) {
         announce(`Still changing after ${limit} ticks. Something oscillates.`);
       }
     };
@@ -346,7 +365,7 @@ export const circuitEditor = definePrimitive({
     const forward = () => {
       const next = history.redo();
       if (next) store.set({ ...next, stable: false });
-      else tick();
+      else advance(1);
     };
 
     const reset = () => {
@@ -466,7 +485,7 @@ export const circuitEditor = definePrimitive({
       move,
       connect,
       roving,
-      tick,
+      advance,
       toggle,
       back,
       forward,

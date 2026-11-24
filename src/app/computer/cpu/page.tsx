@@ -12,7 +12,7 @@ export default function CpuPage() {
     <main className="flex h-dvh flex-col">
       <SiteHeader
         current="cpu"
-        description="A 4-bit CPU made of 214 NAND gates. Each column of switches is one instruction: two opcode bits (00 LDA, 01 ADD, 10 SUB, 11 JMP) over a 4-bit operand. It starts out counting."
+        description="A 4-bit CPU with RAM, made of 477 NAND gates. Each column of switches is one instruction: three opcode bits (LDA, ADD, SUB, JMP, then LDM, ADM, STA and JNZ for RAM and the conditional jump) over a 4-bit operand. It starts out adding 4 + 3 + 2 + 1 into M0."
       />
       <EditorScreen build="cpu" />
     </main>

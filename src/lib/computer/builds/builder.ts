@@ -16,6 +16,7 @@ export function createBuilder() {
 
   return {
     add(id: string, kind: GateKind, label: string, at: Point) {
+      if (id in positions) throw new Error(`Gate ${id} already exists.`);
       gates.push({ id, kind, label });
       positions[id] = at;
       return id;

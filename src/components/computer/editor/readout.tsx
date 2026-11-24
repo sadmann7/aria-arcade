@@ -19,8 +19,11 @@ import {
   instructionLamp,
   pcBits,
   pcLamp,
+  ramLamp,
+  ramWords,
   readProgram,
   wordBits,
+  zeroLamp,
 } from "@/lib/builds/cpu";
 import {
   clockLamp,
@@ -119,6 +122,9 @@ export function CpuReadout({
   const fetched = decode(word);
   const a = readNumber(signals, accumulatorLamp, dataBits);
   const program = readProgram(switches);
+  const ram = Array.from({ length: ramWords }, (_, address) =>
+    readNumber(signals, (bit) => ramLamp(address, bit), dataBits),
+  );
   const running = Boolean(switches[cpuClockOn]);
   const status = running ? "running" : stable ? "ok" : "settling";
   return (
@@ -138,6 +144,9 @@ export function CpuReadout({
           </span>
         </span>
         <Value label="A" value={a} />
+        <Flag label="Zero" on={Boolean(signals[zeroLamp])}>
+          {signals[zeroLamp] ? "yes" : "no"}
+        </Flag>
         <Flag label="Clock" on={Boolean(signals[cpuClockLamp])}>
           {signals[cpuClockLamp] ? "high" : "low"}
         </Flag>
@@ -161,6 +170,14 @@ export function CpuReadout({
           </li>
         ))}
       </ol>
+      <dl className="grid grid-cols-4 gap-1 border-t border-border pt-2 text-xs/normal">
+        {ram.map((value, address) => (
+          <div key={address} className="flex gap-1.5 px-1.5">
+            <dt className="text-muted-foreground">M{address}</dt>
+            <dd className="tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

@@ -4,23 +4,47 @@
  */
 import {
   type Circuit,
+  type Gate,
+  type GateKind,
+  inputsOf,
   parsePort,
   portKey,
   type Signals,
   type Wire,
 } from "@/lib/circuit/circuit";
 
-// Edits replace the wire list rather than change it, so it's a safe key.
-const drivers = new WeakMap<Wire[], Map<string, string>>();
+interface Compiled {
+  id: string;
+  kind: GateKind;
+  a?: string;
+  b?: string;
+}
 
-function driversOf(wires: Wire[]) {
-  let driver = drivers.get(wires);
-  if (!driver) {
-    driver = new Map();
-    for (const wire of wires) driver.set(wire.to, parsePort(wire.from).id);
-    drivers.set(wires, driver);
+// Edits replace the gate and wire lists rather than change them, so they're
+// safe keys.
+const compiled = new WeakMap<Gate[], WeakMap<Wire[], Compiled[]>>();
+
+function compile(circuit: Circuit) {
+  let byWires = compiled.get(circuit.gates);
+  if (!byWires) {
+    byWires = new WeakMap();
+    compiled.set(circuit.gates, byWires);
   }
-  return driver;
+  let gates = byWires.get(circuit.wires);
+  if (!gates) {
+    const driver = new Map<string, string>();
+    for (const wire of circuit.wires) {
+      driver.set(wire.to, parsePort(wire.from).id);
+    }
+    gates = circuit.gates.map(({ id, kind }) => {
+      const [a, b] = inputsOf(kind).map((port) =>
+        driver.get(portKey(id, port)),
+      );
+      return { id, kind, a, b };
+    });
+    byWires.set(circuit.wires, gates);
+  }
+  return gates;
 }
 
 export function step(
@@ -28,19 +52,14 @@ export function step(
   signals: Signals,
   switches: Signals,
 ): Signals {
-  const driver = driversOf(circuit.wires);
-  const read = (id: string, port: string) => {
-    const source = driver.get(portKey(id, port));
-    return source === undefined ? false : (signals[source] ?? false);
-  };
+  const read = (source: string | undefined) =>
+    source === undefined ? false : (signals[source] ?? false);
 
   const next: Signals = {};
-  for (const gate of circuit.gates) {
-    if (gate.kind === "switch") next[gate.id] = switches[gate.id] ?? false;
-    if (gate.kind === "nand") {
-      next[gate.id] = !(read(gate.id, "a") && read(gate.id, "b"));
-    }
-    if (gate.kind === "lamp") next[gate.id] = read(gate.id, "in");
+  for (const { id, kind, a, b } of compile(circuit)) {
+    if (kind === "switch") next[id] = switches[id] ?? false;
+    else if (kind === "nand") next[id] = !(read(a) && read(b));
+    else next[id] = read(a);
   }
   return next;
 }

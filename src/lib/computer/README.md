@@ -4,8 +4,9 @@ A computer built from NAND gates, wired up in the browser with
 [UI SDK](https://ui-sdk.dev). The first build is a 4-bit ripple-carry adder
 made of 36 NAND gates. The second build, at `/register`, adds a clock and a
 4-bit register made of 45 NAND gates. The third, at `/cpu`, is a 4-bit CPU
-made of 214 NAND gates: a program counter, a four-word program you set with
-switches, and an accumulator that runs LDA, ADD, SUB and JMP.
+made of 477 NAND gates: a program counter, an eight-word program you set with
+switches, four words of RAM, and an accumulator that runs LDA, ADD, SUB, JMP,
+LDM, ADM, STA and JNZ.
 
 ```bash
 pnpm install
