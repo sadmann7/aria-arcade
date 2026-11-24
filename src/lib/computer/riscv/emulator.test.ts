@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { assemble } from "@/lib/riscv/assemble";
 import { createMachine, load, run } from "@/lib/riscv/emulator";
 import { decode, encode, opcodes } from "@/lib/riscv/isa";
+import { randomProgram } from "@/lib/riscv/random";
 
 function exec(source: string, memorySize = 4096) {
   const { memory, labels } = assemble(`${source}\n ecall`, memorySize);
@@ -327,5 +328,16 @@ describe("programs", () => {
     expect(new TextDecoder().decode(machine.memory.slice(0x800, 0x80b))).toBe(
       "hello world",
     );
+  });
+});
+
+describe("random programs", () => {
+  test("always end at their ecall", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const { memory } = assemble(randomProgram(seed, 400), 4096);
+      const machine = createMachine(memory);
+      expect(run(machine, 50_000), `seed ${seed}`).toBeGreaterThan(300);
+      expect(machine.halted, `seed ${seed}`).toBe(true);
+    }
   });
 });

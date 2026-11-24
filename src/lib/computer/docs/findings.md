@@ -129,6 +129,29 @@ or a dead end would save the next person time, and say how it was measured.
   Evaluating 10,000 gates once per instruction gives under 100,000
   instructions a second: a frame every 30 seconds or more.
 
+## RISC-V core
+
+- V8 won't optimize a function of thousands of lines. The core compiled to
+  one 27,000-line function ran 1,100 ticks a second; split into functions of
+  500 lines it runs 11,000. Chunks of 125 to 1,000 lines all land near that.
+- Tick mode needs about 74 ticks per clock cycle on the core, so it manages
+  about 140 cycles a second. Cycle mode does each gate once per cycle: about
+  12,700 cycles, 6,000 instructions, a second once V8 has warmed up.
+- Memory answers on clock edges like synchronous RAM. The harness samples
+  the core's address and write lines with the clock low, and changes the
+  read lines only after the rising edge, while the flip-flops' masters are
+  closed, so new data can't race the edge.
+- The core is multi-cycle: fetch, execute, and a memory state only for
+  loads, so two cycles an instruction and three for a load. x0 is the read
+  muxes' unwired input 0, which reads low for free.
+- Random programs only branch forward so they end, but a branch that lands
+  between an `auipc` and the `jalr` reading it jumps through a stale base
+  and loops forever. The generator never puts a label there, and its own
+  test checks that every program halts.
+- A test that hangs holds the `heavy` lock for every agent on the box. One
+  tick-mode run held it for 32 minutes and kept another agent's install
+  waiting. Long runs belong in cycle mode, with a guard on instruction count.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

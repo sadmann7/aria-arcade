@@ -30,6 +30,8 @@ export interface Engine {
 
 const engines = new WeakMap<Wire[], Engine>();
 
+const chunkSize = 500;
+
 export function compile(circuit: Circuit): Engine {
   const { gates, wires } = flat(circuit);
   const cached = engines.get(wires);
@@ -55,9 +57,22 @@ export function compile(circuit: Circuit): Engine {
     if (a === undefined || b === undefined) return `n[${slot}] = 1;`;
     return `n[${slot}] = 1 ^ (c[${a}] & c[${b}]);`;
   });
-  // Straight-line code lets the JIT keep every gate in one tight function.
-  // oxlint-disable-next-line typescript/no-implied-eval
-  const tick = new Function("c", "n", "s", lines.join("\n")) as Tick;
+  // Straight-line code keeps each gate to one line, but V8 won't optimize a
+  // function past a few thousand lines, so big circuits tick in chunks.
+  const chunks: Tick[] = [];
+  for (let start = 0; start < lines.length; start += chunkSize) {
+    // oxlint-disable-next-line typescript/no-implied-eval
+    const chunk = new Function(
+      "c",
+      "n",
+      "s",
+      lines.slice(start, start + chunkSize).join("\n"),
+    );
+    chunks.push(chunk as Tick);
+  }
+  const tick: Tick = (current, next, switches) => {
+    for (const chunk of chunks) chunk(current, next, switches);
+  };
 
   const size = ids.length;
   const engine: Engine = {
