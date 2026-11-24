@@ -6,6 +6,11 @@ import { cn } from "@/lib/cn";
 
 const clock = [
   { value: "run", label: "Run" },
+  {
+    value: "fast",
+    label: "Fast",
+    hint: "Run the compiled simulator as fast as it goes",
+  },
   { value: "back", label: "Back", hint: "One tick back" },
   { value: "step", label: "Step", hint: "One tick forward" },
   { value: "settle", label: "Settle" },

@@ -8,6 +8,7 @@ import {
   clockIsHigh,
   clockLamp,
   clockOn,
+  clockTap,
   dataBits,
   execute,
   type Instruction,
@@ -23,6 +24,7 @@ import {
   sumDown,
 } from "@/lib/builds/cpu";
 import { flat } from "@/lib/circuit/chips";
+import { compile } from "@/lib/circuit/engine";
 import { settle, step } from "@/lib/circuit/simulate";
 
 const circuit = simpleCpu();
@@ -52,20 +54,39 @@ function fill(program: Instruction[]) {
 // Runs the clock and reads the machine on each falling edge, when the
 // registers have settled and RAM isn't being written, so entry n is the state
 // after n instructions.
+const engine = compile(circuit);
+
+const watched = [
+  ...Array.from({ length: pcBits }, (_, bit) => pcLamp(bit)),
+  ...Array.from({ length: dataBits }, (_, bit) => accumulatorLamp(bit)),
+  ...Array.from({ length: ramWords * dataBits }, (_, index) =>
+    ramLamp(Math.floor(index / dataBits), index % dataBits),
+  ),
+];
+
+function readState(state: Uint8Array) {
+  const signals: Signals = {};
+  for (const id of watched) signals[id] = state[engine.slotOf(id) ?? -1] === 1;
+  return read(signals);
+}
+
+// The compiled engine ticks exactly like `step` (its own tests prove it), so
+// these long runs use it.
 function runCycles(program: Instruction[], cycles: number) {
   const switches = { ...programSwitches(program), [clockOn]: true };
-  let signals = settle(circuit, circuit.signals ?? {}, {
-    ...switches,
-    [clockOn]: false,
-  }).signals;
-  const states: Machine[] = [read(signals)];
-  let previous = signals;
+  const clock = engine.slotOf(clockTap) ?? -1;
+  let state = engine.run(
+    engine.load(circuit.signals ?? {}),
+    engine.switchesOf({ ...switches, [clockOn]: false }),
+    1000,
+    true,
+  ).state;
+  const states: Machine[] = [readState(state)];
+  const running = engine.switchesOf(switches);
   for (let tick = 0; states.length <= cycles; tick++) {
-    signals = step(circuit, signals, switches);
-    if (!clockIsHigh(signals) && clockIsHigh(previous)) {
-      states.push(read(signals));
-    }
-    previous = signals;
+    const next = engine.run(state, running, 1).state;
+    if (next[clock] === 0 && state[clock] === 1) states.push(readState(next));
+    state = next;
     if (tick > 4 * ringLength * (cycles + 2)) throw new Error("No clock.");
   }
   return states;

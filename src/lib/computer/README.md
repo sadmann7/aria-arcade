@@ -15,7 +15,8 @@ pnpm dev
 
 - Click a switch to flip it. Signals move through one gate per tick, so you
   can watch a carry ripple from bit 0 to the carry out.
-- **Run** starts and stops the clock. **Back** and **Step** move through time
+- **Run** starts and stops the clock, and **Fast** runs the compiled
+  simulator as fast as it goes, about a million ticks a second. **Back** and **Step** move through time
   one tick at a time, **Settle** runs until nothing changes, **Reset** restarts
   the signals from tick 0, and **Fit** fits the board to the screen.
 - **Switch**, **NAND** and **Lamp** add a gate. Drag a gate to move it. Drag

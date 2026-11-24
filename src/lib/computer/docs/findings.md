@@ -80,6 +80,26 @@ or a dead end would save the next person time, and say how it was measured.
 - Fit leaves 352 px on the left for the help, inspector and chip panels on
   screens wider than 720 px, where they show.
 
+## Fast mode
+
+- Compiling the tick simulator to one straight-line function over byte
+  arrays (`engine.ts`), one line per gate, ran the CPU at 2.5 million ticks
+  a second in Node against 16,000 for `step`: 156 times faster. `step`
+  spends its time building an object of signals every tick.
+- The compiled engine ticks bit for bit like `step`, so it inherits the tick
+  model's semantics, loops and oscillators included. That's why it came
+  first: a simulator that evaluates each gate once per cycle has to find the
+  flip-flops and the clock, and can only match `step` at clock edges.
+- In the browser, running the engine for 10 ms of each frame gives about 1.1
+  million ticks a second on the CPU at 60 fps. Reading the result back into
+  signals and rendering takes the rest of the frame.
+- A 10 ms budget made dragging during fast mode take 37 ms a move. Dropping
+  to 3 ms while something is being dragged brought it back to 19 ms.
+- The CPU tests moved to the engine, which its own tests prove equal to
+  `step`: the whole suite went from about 15 seconds to 2.
+- `new Function` builds the engine. A strict Content Security Policy without
+  `unsafe-eval` would block it; WASM would need `wasm-unsafe-eval` instead.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

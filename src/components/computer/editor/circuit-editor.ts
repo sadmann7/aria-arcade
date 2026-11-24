@@ -52,6 +52,7 @@ import {
   type Scope,
   withPins,
 } from "@/lib/circuit/edit";
+import { compile } from "@/lib/circuit/engine";
 import { isSame, step } from "@/lib/circuit/simulate";
 
 // Lets the inspector rename gates and chips from outside the board.
@@ -99,6 +100,8 @@ interface CircuitEditorState {
   signals: Signals;
   tick: number;
   running: boolean;
+  fast: boolean;
+  rate: number;
   stable: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -255,6 +258,8 @@ const ticking = {
   signals: [],
   switches: [],
   tick: [],
+  fast: [],
+  rate: [],
   stable: [],
   running: [],
   canUndo: [],
@@ -323,6 +328,8 @@ export const circuitEditor = definePrimitive({
     signals: options.layout.signals ?? {},
     tick: 0,
     running: true,
+    fast: false,
+    rate: 0,
     stable: false,
     canUndo: false,
     canRedo: false,
@@ -634,16 +641,75 @@ export const circuitEditor = definePrimitive({
       if (left) requestAnimationFrame(() => roving.focus(left.id));
     };
 
+    // Runs the compiled engine for most of a frame, then shows where it got
+    // to. It ticks exactly like `step`, so only the frames in between are
+    // skipped.
+    let measured = { ticks: 0, since: 0 };
+    const fastFrame = (budget: number) => {
+      const state = store.get();
+      const engine = compile(simulated(state));
+      const switches = engine.switchesOf(state.switches);
+      let current = engine.load(state.signals);
+      const start = performance.now();
+      let ticks = 0;
+      let settled = false;
+      while (!settled && performance.now() - start < budget) {
+        const result = engine.run(current, switches, 512, true);
+        current = result.state;
+        ticks += result.ticks;
+        settled = result.stable;
+      }
+      const now = performance.now();
+      measured.ticks += ticks;
+      if (now - measured.since >= 500) {
+        store.set({
+          rate: Math.round((measured.ticks * 1000) / (now - measured.since)),
+        });
+        measured = { ticks: 0, since: now };
+      }
+      if (ticks === 0) {
+        if (settled && !state.stable) store.set({ stable: true });
+        return;
+      }
+      const signals = engine.read(current);
+      store.set({ signals, tick: state.tick + ticks, stable: settled });
+      history.record({
+        signals,
+        switches: state.switches,
+        tick: state.tick + ticks,
+      });
+    };
+
     let timer: ReturnType<typeof setInterval> | undefined;
+    let frame: number | undefined;
     const stopTimer = () => {
       clearInterval(timer);
       timer = undefined;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
     };
     const startTimer = () => {
       stopTimer();
-      timer = setInterval(() => advance(1), context.options().tickMs ?? 90);
+      if (!store.get().fast) {
+        timer = setInterval(() => advance(1), context.options().tickMs ?? 90);
+        return;
+      }
+      measured = { ticks: 0, since: performance.now() };
+      // A drag or a wire being drawn gets most of each frame, so it keeps up.
+      const loop = () => {
+        const { moving, connecting, lasso } = store.get();
+        fastFrame(moving || connecting || lasso ? 3 : 10);
+        frame = requestAnimationFrame(loop);
+      };
+      frame = requestAnimationFrame(loop);
     };
     context.onDestroy(stopTimer);
+
+    const setFast = (fast: boolean) => {
+      store.set({ fast, rate: 0 });
+      if (store.get().running) startTimer();
+      announce(fast ? "Fast mode on." : "Fast mode off. One tick at a time.");
+    };
 
     const setRunning = (running: boolean) => {
       store.set({ running });
@@ -942,6 +1008,7 @@ export const circuitEditor = definePrimitive({
 
     const command = (name: string) => {
       if (name === "run") setRunning(!store.get().running);
+      if (name === "fast") setFast(!store.get().fast);
       if (name === "step") {
         setRunning(false);
         forward();
@@ -974,6 +1041,8 @@ export const circuitEditor = definePrimitive({
       reset,
       settle,
       setRunning,
+      setFast,
+      fastFrame,
       addGate,
       remove,
       gateKeydown,
@@ -1267,13 +1336,18 @@ export const circuitEditor = definePrimitive({
     }),
     readout: slot<
       {},
-      Pick<CircuitEditorState, "signals" | "switches" | "tick" | "stable">
+      Pick<
+        CircuitEditorState,
+        "signals" | "switches" | "tick" | "stable" | "fast" | "rate"
+      >
     >({
       state: (state) => ({
         signals: state.signals,
         switches: state.switches,
         tick: state.tick,
         stable: state.stable,
+        fast: state.fast,
+        rate: state.rate,
       }),
     }),
     inspector: slot<
@@ -1307,7 +1381,12 @@ export const circuitEditor = definePrimitive({
       props: { value: "string" },
       attrs: (state, { key }) => ({
         type: "button",
-        "aria-pressed": key === "run" ? String(state.running) : undefined,
+        "aria-pressed":
+          key === "run"
+            ? String(state.running)
+            : key === "fast"
+              ? String(state.fast)
+              : undefined,
         "aria-disabled":
           (key === "undo" && !state.canUndo) ||
           (key === "redo" && !state.canRedo) ||

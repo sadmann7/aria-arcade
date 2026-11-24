@@ -6,8 +6,10 @@ import { circuitEditor } from "@/components/editor/circuit-editor";
 import { fourBitAdder } from "@/lib/builds/adder";
 import { createBuilder } from "@/lib/builds/builder";
 import { fullAdderChip } from "@/lib/builds/chips";
+import { clockAndRegister } from "@/lib/builds/register";
 import { flat } from "@/lib/circuit/chips";
 import { type Layout, portKey, portsOf } from "@/lib/circuit/circuit";
+import { step } from "@/lib/circuit/simulate";
 
 type View = ReturnType<typeof mount<typeof circuitEditor>>;
 
@@ -234,6 +236,25 @@ describe("circuit editor parts", () => {
     view.api.undoEdit();
     expect(view.state.gates.map((gate) => gate.id)).toContain("fa0");
     expect(view.state.signals["fa0/1"]).toBe(before["fa0/1"]);
+  });
+
+  test("run fast frames that land exactly where step would", () => {
+    const layout = clockAndRegister();
+    const view = open(layout);
+    view.api.toggle("clock-on");
+    view.api.toggle("load");
+    view.api.toggle("d0");
+    view.api.toggle("d2");
+    view.api.fastFrame(5);
+    view.api.fastFrame(5);
+    const { tick, signals, switches } = view.state;
+    expect(tick).toBeGreaterThan(100);
+    let expected = layout.signals ?? {};
+    for (let count = 0; count < tick; count++) {
+      expected = step(layout, expected, switches);
+    }
+    expect(signals).toEqual(expected);
+    expect(view.state.stable).toBe(false);
   });
 });
 

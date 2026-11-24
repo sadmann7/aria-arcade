@@ -71,7 +71,7 @@ function ring(index: number) {
 }
 
 // An even stage of the ring, so the clock rests low while it's off.
-const clockTap = `clock/${ring(ringLength - 1)}`;
+export const clockTap = `clock/${ring(ringLength - 1)}`;
 
 const column = 128;
 

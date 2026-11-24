@@ -95,6 +95,7 @@ export function EditorScreen({ build }: EditorScreenProps) {
                 signals={readout.signals}
                 stable={readout.stable}
                 tick={readout.tick}
+                rate={readout.fast ? readout.rate : undefined}
               />
             )}
           </CircuitReadout>

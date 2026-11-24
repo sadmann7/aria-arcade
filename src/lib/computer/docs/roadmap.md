@@ -27,12 +27,17 @@ to the gates at any moment.
   with F2 from the keyboard; renaming a chip renames every copy. Break apart
   turns a chip back into its gates with no change to how it ticks, and new
   pins take the names of the switches and lamps they reach.
+- **Fast mode, part one**: the tick simulator compiled to straight-line code
+  over byte arrays, bit for bit equal to `step` on every circuit, 156 times
+  faster. **Fast** runs it for most of each frame: 1.1 million ticks a
+  second on the CPU in the browser, about 26,000 instructions a second.
 
 ## Next
 
-1. **Fast mode.** Compile a circuit to bitwise code (WASM, then maybe GPU)
-   that evaluates each gate once per cycle, tested equal to the tick
-   simulator on every circuit, with a switch between the two.
+1. **Cycle mode.** The RISC-V core will be too big to tick through every
+   gate delay. Find its flip-flops and evaluate the logic between them once
+   per clock cycle, tested equal to the tick simulator at every clock edge.
+   Then WASM, and maybe GPU, if profiling says so.
 2. **RISC-V core.** A 32-bit RISC-V core built from chips, multiply after,
    tested against a reference and the standard RISC-V test programs. RAM is
    plain memory, not gates.

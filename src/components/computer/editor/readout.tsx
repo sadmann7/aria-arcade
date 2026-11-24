@@ -41,6 +41,7 @@ export interface ReadoutProps {
   signals: Signals;
   stable: boolean;
   tick: number;
+  rate?: number;
 }
 
 const panel = "flex items-center gap-3 px-3.5 py-2.5 font-mono";
@@ -51,6 +52,7 @@ export function AdderReadout({
   signals,
   stable,
   tick,
+  rate,
 }: ReadoutProps) {
   const a = readNumber(switches, aSwitch);
   const b = readNumber(switches, bSwitch);
@@ -66,7 +68,7 @@ export function AdderReadout({
       <Value label="Carry" value={cin} digits={1} />
       <span className="text-muted-foreground">=</span>
       <Value label="Sum" value={sum} digits={bits + 1} />
-      <Status state={status} tick={tick}>
+      <Status state={status} tick={tick} rate={rate}>
         {status === "settling"
           ? "settling"
           : status === "ok"
@@ -83,6 +85,7 @@ export function RegisterReadout({
   signals,
   stable,
   tick,
+  rate,
 }: ReadoutProps) {
   const d = readNumber(switches, dSwitch, registerBits);
   const q = readNumber(signals, qLamp, registerBits);
@@ -99,7 +102,7 @@ export function RegisterReadout({
       <Flag label="Load" on={Boolean(switches[load])}>
         {switches[load] ? "on" : "off"}
       </Flag>
-      <Status state={status} tick={tick}>
+      <Status state={status} tick={tick} rate={rate}>
         {status === "running"
           ? "clock on"
           : status === "ok"
@@ -116,6 +119,7 @@ export function CpuReadout({
   signals,
   stable,
   tick,
+  rate,
 }: ReadoutProps) {
   const pc = readNumber(signals, pcLamp, pcBits);
   const word = readNumber(signals, instructionLamp, wordBits);
@@ -150,7 +154,7 @@ export function CpuReadout({
         <Flag label="Clock" on={Boolean(signals[cpuClockLamp])}>
           {signals[cpuClockLamp] ? "high" : "low"}
         </Flag>
-        <Status state={status} tick={tick}>
+        <Status state={status} tick={tick} rate={rate}>
           {status === "running"
             ? "clock on"
             : status === "ok"
@@ -235,10 +239,17 @@ function Label({ children }: LabelProps) {
 interface StatusProps {
   state: "ok" | "off" | "settling" | "running";
   tick: number;
+  rate?: number;
   children: React.ReactNode;
 }
 
-function Status({ state, tick, children }: StatusProps) {
+function formatRate(rate: number) {
+  if (rate >= 1_000_000) return `${(rate / 1_000_000).toFixed(1)}M`;
+  if (rate >= 1000) return `${Math.round(rate / 1000)}k`;
+  return `${rate}`;
+}
+
+function Status({ state, tick, rate, children }: StatusProps) {
   return (
     <span
       className="grid min-w-[72px] justify-items-start text-xs/normal data-[state=ok]:text-success data-[state=running]:text-signal data-[state=settling]:text-warning"
@@ -246,6 +257,11 @@ function Status({ state, tick, children }: StatusProps) {
     >
       {children}
       <span className="text-muted-foreground">tick {tick}</span>
+      {rate === undefined ? null : (
+        <span className="text-muted-foreground">
+          fast, {formatRate(rate)}/s
+        </span>
+      )}
     </span>
   );
 }
