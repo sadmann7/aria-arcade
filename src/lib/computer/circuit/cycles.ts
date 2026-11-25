@@ -4,7 +4,8 @@
  * clock's rising edge, and the logic between them has to be free of loops, so
  * it can run in order, each gate once. It agrees with the tick simulator at
  * every clock edge for circuits built that way, like the RISC-V core; latches
- * and ring oscillators can't run in it.
+ * and ring oscillators can't run in it. The gates run in blocks, and a block
+ * runs only when one of the gates it reads from outside has changed.
  */
 import type { Circuit, Signals } from "@/lib/circuit/circuit";
 
@@ -17,6 +18,11 @@ const flipFlop = "flip-flop";
 const flipFlopParts = ["not", "ms", "mr", "mq", "mn", "ss", "sr", "sq", "sn"];
 
 type Evaluate = (values: Uint8Array, switches: Uint8Array) => void;
+type Run = (
+  values: Uint8Array,
+  switches: Uint8Array,
+  dirty: Uint8Array,
+) => void;
 
 export interface Cycles {
   ids: string[];
@@ -28,6 +34,9 @@ export interface Cycles {
   evaluate: Evaluate;
   // The rising edge: every flip-flop takes its D. Call `evaluate` after.
   edge: (values: Uint8Array) => void;
+  // Runs every gate on the next `evaluate`, for values changed outside it
+  // and `edge`.
+  invalidate: (values: Uint8Array) => void;
 }
 
 const compiled = new WeakMap<object, Cycles>();
@@ -48,6 +57,7 @@ function flipFlopPaths(circuit: Circuit) {
 }
 
 const chunkSize = 500;
+const blockSize = 32;
 
 export function compileCycles(circuit: Circuit): Cycles {
   const { gates, wires } = flat(circuit);
@@ -126,29 +136,80 @@ export function compileCycles(circuit: Circuit): Cycles {
       visit(slot);
   });
 
-  const lines = [
-    ...gates.flatMap((gate, slot) =>
-      gate.kind === "switch" ? [`v[${slot}] = s[${slot}];`] : [],
-    ),
-    ...order.map((slot) => {
-      const gate = gates[slot];
-      const [a, b] = inputsOf(slot);
-      if (gate?.kind === "lamp")
-        return `v[${slot}] = ${a === undefined ? 0 : `v[${a}]`};`;
-      if (a === undefined || b === undefined) return `v[${slot}] = 1;`;
-      return `v[${slot}] = 1 ^ (v[${a}] & v[${b}]);`;
-    }),
-  ];
-  const chunks: Evaluate[] = [];
-  for (let start = 0; start < lines.length; start += chunkSize) {
+  const blockOf = new Int32Array(ids.length).fill(-1);
+  order.forEach((slot, at) => {
+    blockOf[slot] = Math.floor(at / blockSize);
+  });
+  const blocks = Math.ceil(order.length / blockSize);
+  const readers: number[][] = ids.map(() => []);
+  for (const slot of order) {
+    for (const input of inputsOf(slot)) {
+      const block = blockOf[slot] ?? -1;
+      if (input === undefined || blockOf[input] === block) continue;
+      const list = readers[input];
+      if (list && !list.includes(block)) list.push(block);
+    }
+  }
+  const marks = (slot: number) =>
+    (readers[slot] ?? []).map((block) => `d[${block}] = 1;`).join(" ");
+
+  const lines = order.flatMap((slot, at) => {
+    const gate = gates[slot];
+    const [a, b] = inputsOf(slot);
+    const value =
+      gate?.kind === "lamp"
+        ? a === undefined
+          ? "0"
+          : `v[${a}]`
+        : a === undefined || b === undefined
+          ? "1"
+          : `1 ^ (v[${a}] & v[${b}])`;
+    const mark = marks(slot);
+    const line = mark
+      ? `t = ${value}; if (t !== v[${slot}]) { v[${slot}] = t; ${mark} }`
+      : `v[${slot}] = ${value};`;
+    const block = Math.floor(at / blockSize);
+    const first = at % blockSize === 0;
+    const last = at % blockSize === blockSize - 1 || at === order.length - 1;
+    return [
+      ...(first ? [`if (d[${block}] === 1) {`, `d[${block}] = 0;`] : []),
+      line,
+      ...(last ? ["}"] : []),
+    ];
+  });
+  const runs: Run[] = [];
+  let start = 0;
+  while (start < lines.length) {
+    let end = Math.min(start + chunkSize, lines.length);
+    while (end < lines.length && lines[end - 1] !== "}") end++;
     // oxlint-disable-next-line typescript/no-implied-eval
-    const chunk = new Function(
+    const run = new Function(
       "v",
       "s",
-      lines.slice(start, start + chunkSize).join("\n"),
+      "d",
+      ["let t;", ...lines.slice(start, end)].join("\n"),
     );
-    chunks.push(chunk as Evaluate);
+    runs.push(run as Run);
+    start = end;
   }
+
+  const switchSlots = gates.flatMap((gate, slot) =>
+    gate.kind === "switch" ? [slot] : [],
+  );
+  const switchReaders = switchSlots.map((slot) => readers[slot] ?? []);
+  const registerReaders = registers.map(({ q, qn }) => [
+    ...(readers[q] ?? []),
+    ...(readers[qn] ?? []),
+  ]);
+  const dirtyOf = new WeakMap<Uint8Array, Uint8Array>();
+  const dirty = (values: Uint8Array) => {
+    let found = dirtyOf.get(values);
+    if (!found) {
+      found = new Uint8Array(blocks).fill(1);
+      dirtyOf.set(values, found);
+    }
+    return found;
+  };
   const taken = new Uint8Array(registers.length);
 
   const cycles: Cycles = {
@@ -160,16 +221,29 @@ export function compileCycles(circuit: Circuit): Cycles {
     switchesOf: (switches) =>
       Uint8Array.from(ids, (id) => (switches[id] ? 1 : 0)),
     evaluate: (values, switches) => {
-      for (const chunk of chunks) chunk(values, switches);
+      const d = dirty(values);
+      switchSlots.forEach((slot, at) => {
+        if (values[slot] === switches[slot]) return;
+        values[slot] = switches[slot] ?? 0;
+        for (const block of switchReaders[at] ?? []) d[block] = 1;
+      });
+      for (const run of runs) run(values, switches, d);
     },
     edge: (values) => {
-      registers.forEach(({ d }, at) => {
-        taken[at] = d === undefined ? 0 : (values[d] ?? 0);
+      const d = dirty(values);
+      registers.forEach(({ d: input }, at) => {
+        taken[at] = input === undefined ? 0 : (values[input] ?? 0);
       });
       registers.forEach(({ q, qn }, at) => {
-        values[q] = taken[at] ?? 0;
-        values[qn] = 1 - (taken[at] ?? 0);
+        const value = taken[at] ?? 0;
+        if (values[q] === value && values[qn] === 1 - value) return;
+        values[q] = value;
+        values[qn] = 1 - value;
+        for (const block of registerReaders[at] ?? []) d[block] = 1;
       });
+    },
+    invalidate: (values) => {
+      dirty(values).fill(1);
     },
   };
   compiled.set(wires, cycles);

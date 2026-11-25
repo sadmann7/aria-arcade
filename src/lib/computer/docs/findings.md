@@ -316,6 +316,18 @@ or a dead end would save the next person time, and say how it was measured.
   All in cycle mode in Node at about 22,000 cycles a second. In Chrome, with
   that test running on another core, the gates finished a level frame about
   five minutes after the hand-off.
+- Little of the core moves in a settle. On Doom's level, about 470 of its
+  25,600 gates change in each of a cycle's three settles, and about 1,040 of
+  the 15,400 gates cycle mode evaluates read one that changed: 7%. Cycle
+  mode now runs its order in blocks of 32 gates and skips a block none of
+  whose outside inputs changed, which evaluates about a quarter of the
+  gates. That took Doom's level from 18,200 to 46,800 cycles a second in
+  Node, ending on the same state after 220,000 cycles. Blocks of 8 ran at
+  31,600, 16 at 39,800, 24 at 44,800, 48 at 44,100 and 64 at 42,800.
+- A queue of single gates, as event-driven simulators keep, would evaluate
+  only that 7%, but it isn't tried here. A line of the compiled order costs
+  about 1.2 ns, so the queue would have to handle a gate in under about 18 ns
+  just to match the old speed.
 - A frame on the gates is the instructions since the last frame, so a
   hand-off just after a frame is a whole frame's wait. The page counts the
   instructions into the next frame so the wait shows.

@@ -226,6 +226,7 @@ export function createGateMachine(
       ),
     );
     count = from.count;
+    if ("invalidate" in engine) engine.invalidate(state);
     settle();
   };
 
