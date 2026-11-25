@@ -1,40 +1,49 @@
 import Link from "next/link";
 import * as React from "react";
 
-import type { BuildName } from "@/components/editor/builds";
-
-type Page = BuildName | "riscv";
-
-const links: { build: Page; href: string; label: string }[] = [
-  { build: "adder", href: "/", label: "Adder" },
-  { build: "register", href: "/register", label: "Clock and register" },
-  { build: "cpu", href: "/cpu", label: "CPU" },
-  { build: "core", href: "/core", label: "RISC-V core" },
-  { build: "riscv", href: "/riscv", label: "RISC-V" },
-];
+import { type ChapterName, chapterOf, chapters } from "@/lib/chapters";
 
 interface SiteHeaderProps {
-  current: Page;
-  description: string;
+  current?: ChapterName;
+  description?: string;
 }
 
 export function SiteHeader({ current, description }: SiteHeaderProps) {
+  const title = current ? chapterOf(current).chapter?.title : undefined;
   return (
-    <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border px-4 py-3">
-      <h1 className="text-base font-semibold">Computer</h1>
-      <nav aria-label="Circuits" className="flex gap-1 text-sm">
-        {links.map((link) => (
-          <Link
-            key={link.build}
-            href={link.href}
-            aria-current={link.build === current ? "page" : undefined}
-            className="rounded-md px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
-          >
-            {link.label}
-          </Link>
-        ))}
-      </nav>
-      <p className="text-sm text-muted-foreground">{description}</p>
+    <header className="border-b border-border">
+      {title ? <h1 className="sr-only">{title}</h1> : null}
+      <div className="flex items-center gap-x-3 px-4 py-2.5">
+        <Link
+          href="/"
+          className="shrink-0 rounded-md text-base font-semibold focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          Computer
+        </Link>
+        <nav
+          aria-label="Chapters"
+          className="-my-1 flex min-w-0 [scrollbar-width:none] gap-1 overflow-x-auto py-1 text-sm"
+        >
+          {chapters.map((chapter, index) => (
+            <Link
+              key={chapter.name}
+              href={chapter.href}
+              aria-current={chapter.name === current ? "page" : undefined}
+              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+            >
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                {index + 1}
+              </span>
+              {chapter.title}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      {description ? (
+        <p className="px-4 pb-2.5 text-sm text-muted-foreground">
+          {description}
+        </p>
+      ) : null}
     </header>
   );
 }

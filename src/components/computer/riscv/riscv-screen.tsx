@@ -208,7 +208,7 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
             : `The NAND gates have re-run ${number.format(checks.slices)} ${checks.slices === 1 ? "slice" : "slices"} of the emulator's instructions, ${number.format(checks.instructions)} in all, and ${checks.slices === 1 ? "it matched" : "matched every one"}.`;
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-4 p-4">
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-4">
       <div className="flex flex-wrap items-end justify-center gap-4">
         <Field className="flex flex-col gap-1">
           <FieldLabel className="text-xs text-muted-foreground">
