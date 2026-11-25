@@ -101,11 +101,14 @@ numbers.
   cycle mode in Node. While the emulator plays, a second gate core in its
   own worker re-runs slices of its instructions and the page says whether
   they match, and the screen says which CPU drew the frame it shows.
+- **Buses on the board** (`/core`): pins labelled alike with consecutive
+  numbers, like A0 to A31, show as one pin, and the wires between two buses
+  as one wire with its value as a number. Only the drawing changes: the
+  circuit keeps a wire per bit, and the Buses button shows every pin again
+  for wiring single bits. The register file's 113 pins show as 8. The RV32I
+  core is on the board too, with its read switches holding `addi x1, x1, 1`,
+  so flipping the clock counts x1 up.
 
 ## Next
 
-1. **Buses on the board.** Pins named `a0` to `a31` shown as one pin, and
-   their wires as one wire with its value as a number. Only the drawing
-   changes: the circuit and how it flattens stay the same. The register file
-   chip alone has 113 pins. Nothing before this depends on it, so it can
-   land any time after the core.
+Every milestone toward the end goal is done.

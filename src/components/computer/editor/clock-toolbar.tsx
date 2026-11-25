@@ -16,6 +16,11 @@ const clock = [
   { value: "settle", label: "Settle" },
   { value: "reset", label: "Reset" },
   { value: "fit", label: "Fit" },
+  {
+    value: "buses",
+    label: "Buses",
+    hint: "Show numbered pins, like A0 to A3, as one pin",
+  },
 ];
 
 const edits = [

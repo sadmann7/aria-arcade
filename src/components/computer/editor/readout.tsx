@@ -33,7 +33,15 @@ import {
   qLamp,
   registerBits,
 } from "@/lib/builds/register";
+import {
+  clockPin,
+  phaseOf,
+  readInstruction,
+  readPc,
+  readRegister,
+} from "@/lib/builds/riscv/board";
 import { cn } from "@/lib/cn";
+import { disassemble } from "@/lib/riscv/isa";
 
 export interface ReadoutProps {
   className?: string;
@@ -182,6 +190,54 @@ export function CpuReadout({
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+function hexWord(value: number) {
+  return `0x${value.toString(16).padStart(8, "0")}`;
+}
+
+export function CoreReadout({
+  className,
+  switches,
+  signals,
+  stable,
+  tick,
+  rate,
+}: ReadoutProps) {
+  const word = readInstruction(switches);
+  const pc = readPc(signals);
+  const x1 = readRegister(signals, 1);
+  const clock = Boolean(switches[clockPin]);
+  return (
+    <div className={cn(panel, className)} aria-live="off">
+      <span className="grid justify-items-center">
+        <Label>PC</Label>
+        <span className="text-xl/normal tabular-nums">{pc}</span>
+        <span className="text-[11px] text-muted-foreground">{hexWord(pc)}</span>
+      </span>
+      <span className="grid justify-items-center">
+        <Label>Read</Label>
+        <span className="text-xl/normal">{disassemble(word) ?? "unknown"}</span>
+        <span className="text-[11px] text-muted-foreground">
+          {hexWord(word)}
+        </span>
+      </span>
+      <span className="grid justify-items-center">
+        <Label>x1</Label>
+        <span className="text-xl/normal tabular-nums">{x1}</span>
+        <span className="text-[11px] text-muted-foreground">{hexWord(x1)}</span>
+      </span>
+      <Flag label="Phase" on={phaseOf(signals) !== "fetch"}>
+        {phaseOf(signals)}
+      </Flag>
+      <Flag label="Clock" on={clock}>
+        {clock ? "high" : "low"}
+      </Flag>
+      <Status state={stable ? "ok" : "settling"} tick={tick} rate={rate}>
+        {stable ? "settled" : "settling"}
+      </Status>
     </div>
   );
 }

@@ -2,13 +2,13 @@
 import { mount } from "@ui-sdk/core/testing";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { circuitEditor } from "@/components/editor/circuit-editor";
+import { circuitEditor, linksOn } from "@/components/editor/circuit-editor";
 import { fourBitAdder } from "@/lib/builds/adder";
-import { createBuilder } from "@/lib/builds/builder";
+import { createBuilder, defineChip } from "@/lib/builds/builder";
 import { fullAdderChip } from "@/lib/builds/chips";
 import { clockAndRegister } from "@/lib/builds/register";
 import { flat } from "@/lib/circuit/chips";
-import { type Layout, portKey, portsOf } from "@/lib/circuit/circuit";
+import { facePorts, type Layout, portKey } from "@/lib/circuit/circuit";
 import { step } from "@/lib/circuit/simulate";
 
 type View = ReturnType<typeof mount<typeof circuitEditor>>;
@@ -19,46 +19,73 @@ afterEach(() => {
   for (const view of views.splice(0)) view.unmount();
 });
 
-function markup(layout: Layout) {
+function markup(layout: Layout, buses: boolean) {
+  const chips = layout.chips ?? {};
   const gates = layout.gates.map((gate) => `<gate value="${gate.id}"></gate>`);
   const ports = layout.gates.flatMap((gate) => {
-    const { inputs, outputs } = portsOf(gate, layout.chips);
+    const { inputs, outputs } = facePorts(gate, chips, buses);
     return [...inputs, ...outputs].map(
       (port) => `<port value="${portKey(gate.id, port)}"></port>`,
     );
   });
-  const wires = layout.wires.map(
-    (wire) =>
-      `<wire value="${wire.from}>${wire.to}" from="${wire.from}" to="${wire.to}"></wire>`,
-  );
-  return `<root><world>${[...gates, ...ports, ...wires].join("")}</world><readout></readout></root>`;
+  const links = linksOn({ ...layout, chips, buses }).flatMap((link) => {
+    const props = `value="${link.key}" from="${link.from}" to="${link.to}" width="${link.wires.length}"`;
+    return [
+      `<wire ${props}></wire>`,
+      link.wires.length > 1 ? `<value ${props}></value>` : "",
+    ];
+  });
+  return `<root><world>${[...gates, ...ports, ...links].join("")}</world><readout></readout></root>`;
 }
 
-function open(layout: Layout) {
-  const view = mount(circuitEditor, { layout }, markup(layout));
+function open(layout: Layout, buses = true) {
+  const view = mount(circuitEditor, { layout }, markup(layout, buses));
   view.api.setRunning(false);
+  if (!buses) view.api.setBuses(false);
   views.push(view);
   return view;
 }
 
-const watched = ["data-on", "data-connect", "style", "d", "aria-checked"];
+function wireIn(view: View, from: string, to: string) {
+  view.api.connect.start(from);
+  view.api.connect.target(to);
+  view.api.connect.commit({ reason: "connect-key" });
+  view.api.connect.cancel();
+}
+
+const watched = [
+  "data-on",
+  "data-connect",
+  "data-bus",
+  "style",
+  "d",
+  "x",
+  "y",
+  "aria-checked",
+];
 
 function snapshot(view: View) {
   return [...view.root.querySelectorAll("[data-slot]")]
     .filter((el) =>
-      /-(gate|port|wire)$/.test(el.getAttribute("data-slot") ?? ""),
+      /-(gate|port|wire|value)$/.test(el.getAttribute("data-slot") ?? ""),
     )
     .map((el) => [
       el.getAttribute("data-slot"),
       ...watched.map((name) => el.getAttribute(name)),
-    ]);
+    ])
+    .map((row) => JSON.stringify(row))
+    .sort();
 }
 
 // A narrowed part that missed a change would differ from a fresh render of
 // the same state.
 function expectCurrent(view: View) {
-  const { gates, wires, positions, signals, switches } = view.state;
-  const fresh = open({ gates, wires, positions, signals, switches });
+  const { gates, wires, positions, chips, signals, switches, buses } =
+    view.state;
+  const fresh = open(
+    { gates, wires, positions, chips, signals, switches },
+    buses,
+  );
   expect(snapshot(view)).toEqual(snapshot(fresh));
 }
 
@@ -238,6 +265,76 @@ describe("circuit editor parts", () => {
     expect(view.state.signals["fa0/1"]).toBe(before["fa0/1"]);
   });
 
+  test("draw numbered pins as buses, with values, and wire them", () => {
+    const view = open(twoWords());
+    const linkOf = (from: string, to: string) =>
+      linksOn(view.state).find((link) => link.from === from && link.to === to);
+    expect(linksOn(view.state)).toHaveLength(9);
+    expect(linkOf("a:*q0", "b:*d0")?.wires).toHaveLength(4);
+    view.api.toggle("s0");
+    view.api.toggle("s2");
+    view.api.settle();
+    expect(view.state.values["a:*q0>b:*d0"]).toBe("10");
+    expect(view.state.shown["a:*q0"]).toBe(true);
+    expect(view.part("value", "a:*q0>b:*d0")?.getAttribute("data-on")).toBe("");
+    expectCurrent(view);
+
+    view.api.move.moveBy(["b"], 48, 24);
+    expectCurrent(view);
+
+    const wire = (from: string, to: string) => wireIn(view, from, to);
+    const wired = view.state.top.wires.length;
+    wire("a:*q0", "b:*d0");
+    expect(view.state.top.wires).toHaveLength(wired - 4);
+    expect(linkOf("a:*q0", "b:*d0")).toBe(undefined);
+    wire("a:*q0", "s0:out");
+    expect(view.state.top.wires).toHaveLength(wired - 4);
+    wire("a:*q0", "b:*d0");
+    expect(view.state.top.wires).toHaveLength(wired);
+    view.api.undoEdit();
+    expect(view.state.top.wires).toHaveLength(wired - 4);
+    view.api.redoEdit();
+    expectCurrent(view);
+
+    const height = () => view.part("gate", "a")?.style.height;
+    const bused = height();
+    view.api.setBuses(false);
+    expect(linksOn(view.state)).toHaveLength(12);
+    expect(view.state.values).toEqual({});
+    expect(height()).not.toBe(bused);
+    expect(height()).toBe(
+      open(twoWords(), false).part("gate", "a")?.style.height,
+    );
+  });
+
+  test("wire single pins into and out of a bus", () => {
+    const view = open(twoWords());
+    const wire = (from: string, to: string) => wireIn(view, from, to);
+    const into = () =>
+      view.state.top.wires.filter((item) => item.to.startsWith("b:"));
+    view.api.remove("a");
+    expect(into()).toEqual([]);
+    wire("s2:out", "b:*d0");
+    wire("s3:out", "b:*d0");
+    expect(into()).toEqual([
+      { from: "s2:out", to: "b:d0" },
+      { from: "s3:out", to: "b:d1" },
+    ]);
+    wire("s2:out", "b:*d0");
+    expect(into()).toEqual([{ from: "s3:out", to: "b:d1" }]);
+    for (const id of ["s0", "s1", "s2"]) wire(`${id}:out`, "b:*d0");
+    expect(into()).toHaveLength(4);
+    wire("s3:out", "b:*d0");
+    expect(into()).toHaveLength(3);
+
+    const lamp = { from: "b:q0", to: "l0:in" };
+    expect(view.state.top.wires).toContainEqual(lamp);
+    wire("b:*q0", "l0:in");
+    expect(view.state.top.wires).not.toContainEqual(lamp);
+    wire("b:*q0", "l0:in");
+    expect(view.state.top.wires).toContainEqual(lamp);
+  });
+
   test("run fast frames that land exactly where step would", () => {
     const layout = clockAndRegister();
     const view = open(layout);
@@ -257,6 +354,31 @@ describe("circuit editor parts", () => {
     expect(view.state.stable).toBe(false);
   });
 });
+
+const inverters = defineChip("inverters", "Inverters", (chip) => {
+  for (let bit = 0; bit < 4; bit++) {
+    chip.add(`d${bit}`, "input", `D${bit}`, { x: 0, y: bit * 72 });
+    chip.add(`n${bit}`, "nand", `NAND ${bit}`, { x: 128, y: bit * 72 });
+    chip.wire(`d${bit}`, `n${bit}`, "a");
+    chip.wire(`d${bit}`, `n${bit}`, "b");
+    chip.add(`q${bit}`, "output", `Q${bit}`, { x: 256, y: bit * 72 });
+    chip.wire(`n${bit}`, `q${bit}`, "in");
+  }
+});
+
+function twoWords() {
+  const builder = createBuilder();
+  builder.chip("a", inverters, "A", { x: 200, y: 0 });
+  builder.chip("b", inverters, "B", { x: 500, y: 0 });
+  for (let bit = 0; bit < 4; bit++) {
+    builder.add(`s${bit}`, "switch", `S${bit}`, { x: 0, y: bit * 72 });
+    builder.wire(`s${bit}`, "a", `d${bit}`);
+    builder.wire(`a:q${bit}`, "b", `d${bit}`);
+    builder.add(`l${bit}`, "lamp", `L${bit}`, { x: 800, y: bit * 72 });
+    builder.wire(`b:q${bit}`, `l${bit}`, "in");
+  }
+  return builder.layout();
+}
 
 function twoAdders() {
   const builder = createBuilder();

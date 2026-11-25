@@ -335,6 +335,31 @@ or a dead end would save the next person time, and say how it was measured.
 - The check compares the PC, the registers and the count at the end of each
   slice. Stores that went wrong show up there once something loads them.
 
+## Buses
+
+- Buses go by pin labels, not ids. `makeChip` names its pins `in1`, `in2`
+  and so on, so grouping by id made every made chip's inputs one bus. Labels
+  carry the names people give, like the switches' A0 to A3. A bus is named
+  for its first pin, `*d0`, since a label can hold a colon.
+- A bus needs consecutive numbers with the same text around them, so
+  `rs1.0` to `rs1.4` and `rs2.0` to `rs2.4` stay apart, and `funct7.5` and
+  `funct7.0` on the decoder don't group.
+- The 4-bit CPU gains little: every bit comes from its own flip-flop chip,
+  so no wire runs bus to bus and none shows a number. Ports drop from 315 to
+  218, mostly the program ROM's selects. The RISC-V core's top level is
+  where it pays: 1,292 wires draw as 368, 40 of them buses.
+- A pin inside a bus has no port of its own, so wiring a single pin to a bus
+  can't choose the bit: a wire into a bus takes its lowest free pin, and a
+  wire out of one its first unwired pin, or bit 0 once every pin has a wire.
+  Turning Buses off is the way to reach any particular bit.
+- `mount` in `@ui-sdk/core/testing` lowercases tag names, so a camelCase
+  slot like `wireValue` never binds in test markup. Single-word slot names
+  avoid it.
+- The core on the board powers on with `powerOn`, which ticks `step` until
+  it settles: 1.2 s in Node. Board layouts are built when their page opens
+  so the other boards don't pay for it. A tick of the core with `step` costs
+  about 6 ms, and a clock edge settles in 5 to 41 ticks.
+
 ## Rendering
 
 - Each gate, port and wire is a UI SDK part, about 2,700 on the CPU board.

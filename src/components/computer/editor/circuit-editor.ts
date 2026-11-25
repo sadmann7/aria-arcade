@@ -23,10 +23,19 @@ import {
 } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/react/primitive";
 
+import {
+  formatValue,
+  type Link,
+  linkKey,
+  linksOf,
+  linkValue,
+} from "@/lib/circuit/buses";
 import { flat } from "@/lib/circuit/chips";
 import {
+  busOf,
   type Chip,
   type Circuit,
+  facePorts,
   type Gate,
   type GateKind,
   gateSize,
@@ -90,6 +99,8 @@ interface CircuitEditorState {
   path: Crumb[];
   top: Scope;
   shown: Record<string, boolean>;
+  values: Record<string, string>;
+  buses: boolean;
   selected: string[];
   lasso: LassoDraft | null;
   moving: MoveDraft | null;
@@ -133,6 +144,7 @@ interface WireProps {
   value: string;
   from: string;
   to: string;
+  width: number;
 }
 
 const portNames: Record<string, string> = {
@@ -164,12 +176,117 @@ function portPoint(state: CircuitEditorState, key: string): MovePoint {
   const { id, port } = parsePort(key);
   const at = gateAt(state, id);
   const gate = gateById(state.gates, id);
-  const offset = gate ? portOffset(gate, port, state.chips) : { x: 0, y: 0 };
+  const offset = gate
+    ? portOffset(gate, port, state.chips, state.buses)
+    : { x: 0, y: 0 };
   return { x: at.x + offset.x, y: at.y + offset.y };
 }
 
-function wireKey(wire: Wire) {
-  return `${wire.from}>${wire.to}`;
+// With buses off, every wire is a link of its own.
+const unbused = new WeakMap<Wire[], Link[]>();
+
+export function linksOn(
+  state: Pick<CircuitEditorState, "gates" | "wires" | "chips" | "buses">,
+) {
+  if (state.buses) return linksOf(state.gates, state.wires, state.chips);
+  let links = unbused.get(state.wires);
+  if (!links) {
+    links = state.wires.map((wire) => ({
+      key: linkKey(wire.from, wire.to),
+      from: wire.from,
+      to: wire.to,
+      wires: [wire],
+      bits: [0],
+    }));
+    unbused.set(state.wires, links);
+  }
+  return links;
+}
+
+function isShownInput(state: CircuitEditorState, key: string) {
+  const { id, port } = parsePort(key);
+  const gate = gateById(state.gates, id);
+  return gate
+    ? facePorts(gate, state.chips, state.buses).inputs.includes(port)
+    : false;
+}
+
+function isShownOutput(state: CircuitEditorState, key: string) {
+  const { id, port } = parsePort(key);
+  const gate = gateById(state.gates, id);
+  return gate
+    ? facePorts(gate, state.chips, state.buses).outputs.includes(port)
+    : false;
+}
+
+function busAt(state: CircuitEditorState, key: string) {
+  const { id, port } = parsePort(key);
+  const gate = gateById(state.gates, id);
+  const bus = gate && busOf(gate, port, state.chips);
+  return bus?.name === port ? bus.pins.map((pin) => portKey(id, pin)) : [];
+}
+
+function canWire(state: CircuitEditorState, from: string, to: string) {
+  const sources = busAt(state, from);
+  const targets = busAt(state, to);
+  if (sources.length === 0 && targets.length === 0)
+    return canConnect(state, from, to);
+  if (sources.length > 0 && targets.length > 0) {
+    if (sources.length !== targets.length) return false;
+  }
+  if (parsePort(from).id === parsePort(to).id) return false;
+  if (isShownInput(state, from) || !isShownInput(state, to)) return false;
+  if (sources.length > 0 || isShownOutput(state, from)) {
+    // A single wire into a bus takes its lowest free pin, so a full bus
+    // takes one only from a source already wired into it, to remove it.
+    if (sources.length > 0 || targets.length === 0) return true;
+    const used = new Set(state.wires.map((wire) => wire.to));
+    return (
+      targets.some((pin) => !used.has(pin)) ||
+      state.wires.some(
+        (wire) => wire.from === from && targets.includes(wire.to),
+      )
+    );
+  }
+  return false;
+}
+
+// Wires a bus to a bus pin by pin, a single output into a bus's lowest free
+// pin, or a bus's first unwired pin into a single input. Wiring the same
+// pair again removes what it wired.
+function wireBuses(state: CircuitEditorState, from: string, to: string) {
+  const sources = busAt(state, from);
+  const targets = busAt(state, to);
+  if (sources.length === 0 && targets.length === 0)
+    return connectWire(state, from, to);
+  if (targets.length === 0) {
+    const wired = state.wires.find(
+      (wire) => wire.to === to && sources.includes(wire.from),
+    );
+    const used = new Set(state.wires.map((wire) => wire.from));
+    const pin =
+      wired?.from ?? sources.find((item) => !used.has(item)) ?? sources[0];
+    return connectWire(state, pin ?? from, to);
+  }
+  if (sources.length === 0) {
+    const into = state.wires.filter(
+      (wire) => wire.from === from && targets.includes(wire.to),
+    );
+    if (into.length > 0)
+      return state.wires.filter((wire) => !into.includes(wire));
+    const used = new Set(state.wires.map((wire) => wire.to));
+    const pin = targets.find((item) => !used.has(item));
+    return pin ? [...state.wires, { from, to: pin }] : state.wires;
+  }
+  const pairs = sources.map((source, bit) => ({
+    from: source,
+    to: targets[bit] ?? "",
+  }));
+  const has = new Set(state.wires.map((wire) => `${wire.from}>${wire.to}`));
+  const all = pairs.every((pair) => has.has(`${pair.from}>${pair.to}`));
+  const taken = new Set(targets);
+  const others = state.wires.filter((wire) => !taken.has(wire.to));
+  return all ? others : [...others, ...pairs];
 }
 
 function simulated(state: CircuitEditorState): Circuit {
@@ -228,9 +345,28 @@ function shownOf(state: CircuitEditorState) {
               ? Boolean(shown[portKey(gate.id, "in")])
               : false;
   }
-  for (const wire of state.wires)
-    shown[wireKey(wire)] = Boolean(shown[wire.from]);
-  return shown;
+  const values: Record<string, string> = {};
+  if (state.buses) {
+    for (const gate of state.gates) {
+      const { inputs, outputs } = facePorts(gate, state.chips, true);
+      for (const port of [...inputs, ...outputs]) {
+        const pins = busAt(state, portKey(gate.id, port));
+        if (pins.length > 0)
+          shown[portKey(gate.id, port)] = pins.some((pin) => shown[pin]);
+      }
+    }
+  }
+  for (const link of linksOn(state)) {
+    const on = (wire: Wire) => Boolean(shown[wire.from]);
+    shown[link.key] = link.wires.some(on);
+    if (link.wires.length > 1) {
+      values[link.key] = formatValue(
+        linkValue(link, on),
+        Math.max(...link.bits) + 1,
+      );
+    }
+  }
+  return { shown, values };
 }
 
 function curve(from: MovePoint, to: MovePoint) {
@@ -238,6 +374,16 @@ function curve(from: MovePoint, to: MovePoint) {
   // A wire that runs backwards would loop as far out as it is long.
   const bend = Math.max(32, to.x < from.x ? Math.min(reach, 96) : reach);
   return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
+}
+
+// A wire's curve is symmetric, so it passes halfway between its ends.
+function midpoint(
+  state: CircuitEditorState,
+  wire: { from: string; to: string },
+) {
+  const from = portPoint(state, wire.from);
+  const to = portPoint(state, wire.to);
+  return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
 }
 
 function draftPath(state: CircuitEditorState) {
@@ -255,6 +401,7 @@ function sourceOf(key: string) {
 // The board's parts read signals only through `shown`, so a tick reaches just
 // the gates, ports and wires whose signal changed.
 const ticking = {
+  values: [],
   signals: [],
   switches: [],
   tick: [],
@@ -318,6 +465,8 @@ export const circuitEditor = definePrimitive({
       positions: options.layout.positions,
     },
     shown: {} as Record<string, boolean>,
+    values: {} as Record<string, string>,
+    buses: true,
     selected: [] as string[],
     lasso: null as LassoDraft | null,
     moving: null as MoveDraft | null,
@@ -503,7 +652,7 @@ export const circuitEditor = definePrimitive({
     const connect = createConnect<CircuitEditorState>(context, {
       slot: "port",
       draft: "connecting",
-      canConnect: (from, to) => canConnect(store.get(), from, to),
+      canConnect: (from, to) => canWire(store.get(), from, to),
       point: (x, y) => viewport.toCanvas(x, y),
       label: (key) => {
         const { id, port } = parsePort(key);
@@ -513,7 +662,7 @@ export const circuitEditor = definePrimitive({
       },
       connect: (from, to, details) => {
         const state = store.get();
-        const wires = connectWire(state, from, to);
+        const wires = wireBuses(state, from, to);
         if (!change("wires", wires, details)) return false;
         const added = wires.length >= state.wires.length;
         commit(
@@ -585,10 +734,11 @@ export const circuitEditor = definePrimitive({
         state.wires,
         state.path,
         state.chips,
+        state.buses,
       ];
       if (from.every((value, index) => value === shownFrom[index])) return;
       shownFrom = from;
-      store.set({ shown: shownOf(state) });
+      store.set(shownOf(state));
     };
     showSignals();
     context.onDestroy(store.subscribe(showSignals));
@@ -805,7 +955,7 @@ export const circuitEditor = definePrimitive({
         label: `${chip.label} ${number}`,
         chip: name,
       };
-      place(gate, sizeOf(gate, state.chips));
+      place(gate, sizeOf(gate, state.chips, state.buses));
     };
 
     const remove = (id: string) => {
@@ -957,7 +1107,7 @@ export const circuitEditor = definePrimitive({
         open(key);
         return;
       }
-      const output = portsOf(gate, state.chips).outputs[0];
+      const output = facePorts(gate, state.chips, state.buses).outputs[0];
       if (event.key === "c" && output) {
         event.preventDefault();
         connect.start(portKey(key, output));
@@ -973,10 +1123,10 @@ export const circuitEditor = definePrimitive({
     };
 
     const fit = () => {
-      const { gates, positions, chips } = store.get();
+      const { gates, positions, chips, buses } = store.get();
       const boxes = gates.map((gate) => ({
         at: positions[gate.id] ?? { x: 0, y: 0 },
-        size: sizeOf(gate, chips),
+        size: sizeOf(gate, chips, buses),
       }));
       const frame = root()?.getBoundingClientRect();
       if (boxes.length === 0 || !frame) return;
@@ -1006,8 +1156,18 @@ export const circuitEditor = definePrimitive({
       );
     };
 
+    const setBuses = (buses: boolean) => {
+      store.set({ buses, connecting: null });
+      announce(
+        buses
+          ? "Buses on. Numbered pins show as one pin."
+          : "Buses off. Every pin shows on its own.",
+      );
+    };
+
     const command = (name: string) => {
       if (name === "run") setRunning(!store.get().running);
+      if (name === "buses") setBuses(!store.get().buses);
       if (name === "fast") setFast(!store.get().fast);
       if (name === "step") {
         setRunning(false);
@@ -1042,6 +1202,7 @@ export const circuitEditor = definePrimitive({
       settle,
       setRunning,
       setFast,
+      setBuses,
       fastFrame,
       addGate,
       remove,
@@ -1101,7 +1262,10 @@ export const circuitEditor = definePrimitive({
   slots: (slot) => ({
     root: slot<
       {},
-      Pick<CircuitEditorState, "gates" | "wires" | "chips" | "path" | "running">
+      Pick<
+        CircuitEditorState,
+        "gates" | "wires" | "chips" | "path" | "running" | "buses"
+      >
     >({
       state: (state) => ({
         gates: state.gates,
@@ -1109,6 +1273,7 @@ export const circuitEditor = definePrimitive({
         chips: state.chips,
         path: state.path,
         running: state.running,
+        buses: state.buses,
       }),
       attrs: () => ({
         tabindex: "0",
@@ -1184,9 +1349,10 @@ export const circuitEditor = definePrimitive({
       attrs: (state, part) => {
         const gate = gateById(state.gates, part.key);
         const at = state.positions[part.key] ?? { x: 0, y: 0 };
-        const size = gate ? sizeOf(gate, state.chips) : gateSize;
+        const size = gate ? sizeOf(gate, state.chips, state.buses) : gateSize;
         const on = Boolean(state.shown[part.key]);
-        const wires = gate && portsOf(gate, state.chips).outputs.length > 0;
+        const wires =
+          gate && facePorts(gate, state.chips, state.buses).outputs.length > 0;
         return {
           type: "button",
           tabindex: part.api.roving.tabIndex(state, part),
@@ -1276,7 +1442,8 @@ export const circuitEditor = definePrimitive({
         const { id, port } = parsePort(key);
         const gate = gateById(state.gates, id);
         const output =
-          gate && portsOf(gate, state.chips).outputs.includes(port);
+          gate &&
+          facePorts(gate, state.chips, state.buses).outputs.includes(port);
         return {
           type: "button",
           tabindex: "-1",
@@ -1310,7 +1477,12 @@ export const circuitEditor = definePrimitive({
       },
     }),
     wire: slot<WireProps>({
-      props: { value: "string", from: "string", to: "string" },
+      props: {
+        value: "string",
+        from: "string",
+        to: "string",
+        width: "number",
+      },
       selects: selects<CircuitEditorState, unknown, WireProps>({
         ...ticking,
         shown: ({ key }) => [key],
@@ -1324,15 +1496,51 @@ export const circuitEditor = definePrimitive({
         lasso: [],
         focused: [],
       }),
-      attrs: (state, { props }) => ({
+      attrs: (state, { key, props }) => ({
         d: curve(portPoint(state, props.from), portPoint(state, props.to)),
-        "data-on": state.shown[`${props.from}>${props.to}`] ? "" : undefined,
+        "data-on": state.shown[key] ? "" : undefined,
+        "data-bus": props.width > 1 ? "" : undefined,
       }),
       live: live<CircuitEditorState, unknown, WireProps>(
         (state, { props }) => ({
           d: curve(portPoint(state, props.from), portPoint(state, props.to)),
         }),
       ),
+    }),
+    value: slot<WireProps, { text: string }>({
+      props: {
+        value: "string",
+        from: "string",
+        to: "string",
+        width: "number",
+      },
+      selects: selects<CircuitEditorState, unknown, WireProps>({
+        ...ticking,
+        values: ({ key }) => [key],
+        shown: ({ key }) => [key],
+        positions: ({ props }) => [sourceOf(props.from), sourceOf(props.to)],
+        moving: movedWith(({ props }) => [
+          sourceOf(props.from),
+          sourceOf(props.to),
+        ]),
+        connecting: [],
+        selected: [],
+        lasso: [],
+        focused: [],
+      }),
+      state: (state, { key }) => ({ text: state.values[key] ?? "" }),
+      attrs: (state, { key, props }) => {
+        const at = midpoint(state, props);
+        return {
+          x: String(at.x),
+          y: String(at.y),
+          "data-on": state.shown[key] ? "" : undefined,
+        };
+      },
+      live: live<CircuitEditorState, unknown, WireProps>((state, { props }) => {
+        const at = midpoint(state, props);
+        return { x: String(at.x), y: String(at.y) };
+      }),
     }),
     readout: slot<
       {},
@@ -1386,7 +1594,9 @@ export const circuitEditor = definePrimitive({
             ? String(state.running)
             : key === "fast"
               ? String(state.fast)
-              : undefined,
+              : key === "buses"
+                ? String(state.buses)
+                : undefined,
         "aria-disabled":
           (key === "undo" && !state.canUndo) ||
           (key === "redo" && !state.canRedo) ||
@@ -1423,6 +1633,7 @@ const parts = createParts(circuitEditor, {
   gate: "button",
   port: "button",
   wire: "path",
+  value: "text",
   draft: "path",
   control: "button",
   readout: "div",
@@ -1436,6 +1647,7 @@ export const CircuitWorld = parts.World;
 export const CircuitGate = parts.Gate;
 export const CircuitPort = parts.Port;
 export const CircuitWire = parts.Wire;
+export const CircuitWireValue = parts.Value;
 export const CircuitDraft = parts.Draft;
 export const CircuitControl = parts.Control;
 export const CircuitReadout = parts.Readout;

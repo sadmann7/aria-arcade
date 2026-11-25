@@ -9,6 +9,7 @@ const links: { build: Page; href: string; label: string }[] = [
   { build: "adder", href: "/", label: "Adder" },
   { build: "register", href: "/register", label: "Clock and register" },
   { build: "cpu", href: "/cpu", label: "CPU" },
+  { build: "core", href: "/core", label: "RISC-V core" },
   { build: "riscv", href: "/riscv", label: "RISC-V" },
 ];
 

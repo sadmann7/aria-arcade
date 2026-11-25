@@ -184,3 +184,25 @@ export function decode(word: number): Decoded | undefined {
   }
   return { op, rd, rs1, rs2, imm };
 }
+
+export function disassemble(word: number) {
+  const decoded = decode(word);
+  if (!decoded) return undefined;
+  const { op, rd, rs1, rs2, imm } = decoded;
+  switch (op.format) {
+    case "R":
+      return `${op.name} x${rd}, x${rs1}, x${rs2}`;
+    case "I":
+      return op.opcode === 0b0000011 || op.name === "jalr"
+        ? `${op.name} x${rd}, ${imm}(x${rs1})`
+        : `${op.name} x${rd}, x${rs1}, ${imm}`;
+    case "S":
+      return `${op.name} x${rs2}, ${imm}(x${rs1})`;
+    case "B":
+      return `${op.name} x${rs1}, x${rs2}, ${imm}`;
+    case "U":
+      return `${op.name} x${rd}, ${imm >>> 12}`;
+    case "J":
+      return `${op.name} x${rd}, ${imm}`;
+  }
+}

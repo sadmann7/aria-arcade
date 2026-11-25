@@ -2,10 +2,11 @@ import * as React from "react";
 
 import {
   type Chip,
+  facePorts,
   type Gate,
   type GateKind,
+  pinLabel,
   portOffset,
-  portsOf,
 } from "@/lib/circuit/circuit";
 import { cn } from "@/lib/cn";
 
@@ -30,20 +31,20 @@ export function gateVariants(kind: GateKind) {
 interface GateFaceProps {
   gate: Gate;
   chips: Record<string, Chip>;
+  hasBuses: boolean;
 }
 
-export function GateFace({ gate, chips }: GateFaceProps) {
+export function GateFace({ gate, chips, hasBuses }: GateFaceProps) {
   if (gate.kind === "chip") {
-    const chip = chips[gate.chip ?? ""];
-    const { inputs, outputs } = portsOf(gate, chips);
+    const { inputs, outputs } = facePorts(gate, chips, hasBuses);
     const pin = (port: string, side: "left" | "right") => (
       <span
         key={port}
-        className="pointer-events-none absolute text-[10px] leading-4 text-muted-foreground data-[side=left]:left-2 data-[side=right]:right-2"
+        className="pointer-events-none absolute max-w-[64px] truncate text-[10px] leading-4 text-muted-foreground data-[side=left]:left-2 data-[side=right]:right-2"
         data-side={side}
-        style={{ top: portOffset(gate, port, chips).y - 8 }}
+        style={{ top: portOffset(gate, port, chips, hasBuses).y - 8 }}
       >
-        {chip?.gates.find((item) => item.id === port)?.label ?? port}
+        {pinLabel(gate, port, chips) ?? port}
       </span>
     );
     return (
