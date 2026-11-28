@@ -7,6 +7,8 @@ import {
   selects,
 } from "@ui-sdk/core";
 
+import { type CellBrush, createCellBrush } from "./cell-brush";
+
 export interface PixelGridController {
   paintCells: (colors: Int32Array, changed: Int32Array, count: number) => void;
   focusCell: (cell: GridCell) => boolean;
@@ -43,17 +45,6 @@ export function rowKey(row: number) {
   return `row-${row}`;
 }
 
-const fillStyles = new Map<number, string>();
-
-function fillStyle(color: number) {
-  let style = fillStyles.get(color);
-  if (style === undefined) {
-    style = `rgb(${(color >> 16) & 255} ${(color >> 8) & 255} ${color & 255})`;
-    fillStyles.set(color, style);
-  }
-  return style;
-}
-
 function fraction(offset: number, size: number) {
   return Math.min(Math.max(offset / size, 0), 0.999_999);
 }
@@ -72,11 +63,12 @@ export const pixelGrid = definePrimitive({
   }),
   api: (context) => {
     let canvas: HTMLCanvasElement | null = null;
-    let canvasContext: CanvasRenderingContext2D | null = null;
-    const drawing = () => {
+    let brush: CellBrush | null = null;
+    const painting = () => {
       if (!canvas) return null;
-      canvasContext ??= canvas.getContext("2d");
-      return canvasContext;
+      const { rows, columns } = context.options();
+      brush ??= createCellBrush(canvas, columns, rows);
+      return brush;
     };
     const grid = createGridFocus(context, {
       key: "active",
@@ -107,24 +99,12 @@ export const pixelGrid = definePrimitive({
         return () => {
           if (canvas !== el) return;
           canvas = null;
-          canvasContext = null;
+          brush?.dispose();
+          brush = null;
         };
       },
-      paintCells: (colors: Int32Array, changed: Int32Array, count: number) => {
-        const drawn = drawing();
-        if (!drawn) return;
-        const { columns } = context.options();
-        let last = -1;
-        for (let at = 0; at < count; at += 1) {
-          const index = changed[at] ?? 0;
-          const color = colors[index] ?? 0;
-          if (color !== last) {
-            drawn.fillStyle = fillStyle(color);
-            last = color;
-          }
-          drawn.fillRect(index % columns, Math.floor(index / columns), 1, 1);
-        }
-      },
+      paintCells: (colors: Int32Array, changed: Int32Array, count: number) =>
+        painting()?.paint(colors, changed, count),
       pressGrid: (el: HTMLElement, event: PointerEvent) =>
         grid.focus(cellAt(el, event), { reason: "item-press", event }),
       focusCell: (cell: GridCell) => grid.focus(cell, { reason: "imperative" }),
