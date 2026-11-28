@@ -39,13 +39,13 @@ type OnChoose = (
 ) => void;
 
 const contentClass =
-  "group grid w-[min(16rem,calc(100vw-1rem))] gap-2 border border-t-4 border-border border-t-(--layer-color) bg-card p-2.5 text-sm leading-[18px] text-foreground shadow-[8px_8px_0_#000000b3] transition-[opacity,scale] duration-150 origin-(--transform-origin) rotate-(--layer-tilt) data-top:border-t-primary data-top:shadow-[8px_8px_0_#000000b3,0_0_40px_color-mix(in_srgb,var(--color-primary)_25%,transparent)] data-bottom:ring-2 data-bottom:ring-primary data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none";
+  "group grid w-[min(16rem,calc(100vw-1rem))] gap-2 rounded-card border border-t-4 border-white/10 border-t-(--layer-color) bg-[#1d1a24] p-2.5 font-ui text-sm leading-[18px] text-foreground shadow-[0_20px_48px_#000000b3] transition-[opacity,scale] duration-150 origin-(--transform-origin) rotate-(--layer-tilt) data-top:border-t-primary data-top:shadow-[0_20px_48px_#000000b3,0_0_48px_color-mix(in_srgb,var(--color-primary)_25%,transparent)] data-bottom:ring-2 data-bottom:ring-primary data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none";
 
 const itemClass =
-  "flex cursor-pointer items-center justify-between gap-3 px-2.5 py-[7px] text-secondary-foreground select-none max-sm:min-h-10 data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-white/8 data-selected:font-semibold data-selected:text-foreground group-data-top:data-highlighted:bg-primary group-data-top:data-highlighted:font-semibold group-data-top:data-highlighted:text-primary-foreground";
+  "flex cursor-pointer items-center justify-between gap-3 rounded-[10px] px-2.5 py-[7px] text-secondary-foreground select-none max-sm:min-h-10 data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-white/8 data-selected:font-semibold data-selected:text-foreground group-data-top:data-highlighted:bg-primary group-data-top:data-highlighted:font-semibold group-data-top:data-highlighted:text-primary-foreground";
 
 const inputClass =
-  "h-9 w-full min-w-0 border-[1.5px] border-input bg-background px-2.5 text-base text-foreground outline-none placeholder:text-faint-foreground focus-visible:border-primary sm:text-sm";
+  "h-9 w-full min-w-0 rounded-control border-[1.5px] border-input bg-background px-2.5 text-base text-foreground outline-none placeholder:text-faint-foreground focus-visible:border-primary sm:text-sm";
 
 const layerColors = [
   "var(--color-muted-foreground)",
@@ -54,10 +54,10 @@ const layerColors = [
 ];
 
 const hints = [
-  { key: "Up and down arrows", cap: "↑ ↓", hint: "Highlight a door" },
-  { key: "Enter", cap: "Enter", hint: "Go through" },
-  { key: "Type", cap: "Type", hint: "Search doors" },
-  { key: "Escape", cap: "Esc", hint: "Climb up one layer" },
+  { key: "Up and down arrows", caps: ["↑", "↓"], hint: "Highlight a door" },
+  { key: "Enter", caps: ["Enter"], hint: "Go through" },
+  { key: "Type", caps: ["A–Z"], hint: "Search doors" },
+  { key: "Escape", caps: ["Esc"], hint: "Climb up one layer" },
 ];
 
 function layerStyle(depth: number) {
@@ -192,17 +192,17 @@ const Surface = React.memo(function Surface({
       presentation="popover"
     >
       <div className="grid gap-2">
-        <ComboboxLabel className="arcade-label">
+        <ComboboxLabel className="silk-label">
           Layer 1 of {BOTTOM}
         </ComboboxLabel>
         <div className="flex gap-2">
           <ComboboxInput
             placeholder="Pick a door…"
-            className="h-10 w-full min-w-0 border-[1.5px] border-input bg-background px-3 text-base leading-5 text-foreground outline-none placeholder:text-faint-foreground focus-visible:border-primary sm:text-[15px]"
+            className="h-10 w-full min-w-0 rounded-control border-[1.5px] border-input bg-background px-3 text-base leading-5 text-foreground outline-none placeholder:text-faint-foreground focus-visible:border-primary sm:text-[15px]"
           />
           <ComboboxTrigger
             aria-label="Show doors"
-            className="grid size-10 shrink-0 place-items-center border-[1.5px] border-input bg-card text-xs text-foreground hover:border-foreground data-open:border-primary data-open:text-primary"
+            className="grid size-10 shrink-0 place-items-center rounded-control border-[1.5px] border-input bg-card text-xs text-foreground hover:border-foreground data-open:border-primary data-open:text-primary"
           >
             <span aria-hidden="true">▾</span>
           </ComboboxTrigger>
@@ -295,7 +295,7 @@ const Layer = React.memo(function Layer({
           <Button
             aria-label={`Climb up to layer ${depth - 1}`}
             onClick={(event) => climb(!isTouch(event.nativeEvent))}
-            className="relative grid size-7 shrink-0 place-items-center border-[1.5px] border-input text-[13px] leading-4 text-foreground before:absolute before:-inset-1.5 hover:border-foreground"
+            className="relative grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-input text-[13px] leading-4 text-foreground before:absolute before:-inset-1.5 hover:border-foreground"
           >
             <span aria-hidden="true">↑</span>
           </Button>
@@ -317,100 +317,31 @@ const Layer = React.memo(function Layer({
   );
 });
 
-interface HudProps {
-  depth: number;
-  record: number;
-  onBackOut: (event: React.MouseEvent) => void;
-}
-
-function Hud({ depth, record, onBackOut }: HudProps) {
-  const isBottom = depth === BOTTOM;
-
-  return (
-    <>
-      <section
-        aria-label="Depth"
-        data-bottom={isBottom ? "" : undefined}
-        className="arcade-panel data-bottom:border-primary"
-      >
-        <p
-          aria-hidden="true"
-          className="arcade-panel-head arcade-label text-accent"
-        >
-          Depth
-        </p>
-        <p className="flex items-baseline gap-2.5 px-4 pt-3.5 pb-1">
-          <span className="sr-only">Depth </span>
-          <span className="arcade-readout text-7xl leading-[72px] tracking-[-0.05em] text-accent">
-            {depth}
-          </span>
-          <span className="arcade-readout text-[26px] leading-8 tracking-[-0.02em] text-muted-foreground">
-            / {BOTTOM}
-          </span>
-        </p>
-        <div
-          aria-hidden="true"
-          className="flex flex-col gap-1.5 px-4 pt-2 pb-4"
-        >
-          <div className="flex h-2.5 border border-border bg-background">
-            <div
-              className="bg-accent"
-              style={{ width: `${(depth / BOTTOM) * 100}%` }}
-            />
-          </div>
-          <div className="flex justify-between font-mono text-xs leading-4 font-medium tracking-[0.06em] text-faint-foreground uppercase">
-            <span>Surface</span>
-            <span>The bottom</span>
-          </div>
-        </div>
-        {isBottom ? (
-          <p className="border-t border-divider px-4 py-3 font-mono text-xs leading-4 font-medium tracking-[0.06em] text-primary uppercase motion-safe:animate-pulse">
-            You hit the bottom!
-          </p>
-        ) : null}
-        <dl className="flex items-center justify-between border-t border-divider px-4 py-3">
-          <dt className="arcade-label">Record</dt>
-          <dd className="arcade-readout text-[22px] leading-6 tracking-[-0.02em]">
-            {record}
-          </dd>
-        </dl>
-      </section>
-      <div className="h-[52px] shrink-0 [anchor-name:--back-out]">
-        {depth > 1 ? (
-          <BackOut key={depth} depth={depth} onBackOut={onBackOut} />
-        ) : (
-          <div aria-hidden="true" className={`${backOutClass} opacity-40`}>
-            <BackOutLabel />
-          </div>
-        )}
-      </div>
-      <section className="flex flex-col gap-2.5 pt-1.5">
-        <h2 className="arcade-label">How it works</h2>
-        <p className="text-base leading-6 text-secondary-foreground">
-          Every door opens another combobox. Doors marked ↘ go deeper; the rest
-          are dead ends with something to say. The bottom is {BOTTOM} layers
-          down.
-        </p>
-      </section>
-    </>
-  );
-}
-
 const backOutClass =
-  "flex h-[52px] w-full items-center justify-between border-[1.5px] border-foreground bg-background px-[18px] text-foreground";
+  "flex h-11 w-full items-center justify-between gap-2.5 rounded-full bg-foreground pr-2 pl-4 text-background";
 
 function BackOutLabel() {
   return (
     <>
-      <span className="flex items-center gap-3">
-        <span aria-hidden="true" className="text-lg leading-5">
-          ↑
-        </span>
-        <span className="font-ui text-base leading-[22px] font-semibold">
+      <span className="flex items-center gap-2.5">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5">
+          <path
+            d="M12 19V5M6 11l6-6 6 6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span className="font-ui text-sm leading-[18px] font-semibold whitespace-nowrap">
           Back out
         </span>
       </span>
-      <kbd aria-hidden="true" className="arcade-keycap px-1.5 tracking-normal">
+      <kbd
+        aria-hidden="true"
+        className="grid h-7 place-items-center rounded-full bg-background/8 px-2.5 font-ui text-xs leading-4 font-semibold text-background/65"
+      >
         Esc
       </kbd>
     </>
@@ -440,7 +371,7 @@ function BackOut({ depth, onBackOut }: BackOutProps) {
       <Button
         aria-label={`Back out of layer ${depth}`}
         onClick={onBackOut}
-        className={`pointer-events-auto ${backOutClass} hover:bg-card`}
+        className={`pointer-events-auto ${backOutClass} hover:bg-foreground/90`}
       >
         <BackOutLabel />
       </Button>
@@ -495,13 +426,75 @@ export function InfiniteCombobox() {
 
   return (
     <Shell
-      tape="02"
-      tags={["Keyboard", "Screen reader"]}
       title="Infinite Combobox"
-      kicker={`${BOTTOM} layers down · escape climbs up one at a time`}
+      subtitle={`${BOTTOM} layers down. Escape climbs up one at a time.`}
       hints={hints}
-      stageClassName="relative min-h-[28rem] overflow-clip"
-      panel={<Hud depth={depth} record={record} onBackOut={onBackOut} />}
+      stageClassName="relative min-h-[28rem] overflow-clip rounded-card"
+      stats={[
+        {
+          label: "Depth",
+          isAccent: true,
+          value: (
+            <>
+              {depth}
+              <span className="text-sm font-medium text-muted-foreground">
+                {" "}
+                / {BOTTOM}
+              </span>
+            </>
+          ),
+        },
+        { label: "Record", value: record },
+      ]}
+      actions={
+        <>
+          {isBottom ? (
+            <p className="rounded-full bg-primary px-4 py-3 font-ui text-sm leading-[18px] font-semibold text-primary-foreground motion-safe:animate-pulse">
+              You hit the bottom!
+            </p>
+          ) : null}
+          <div className="h-11 w-40 shrink-0 [anchor-name:--back-out]">
+            {depth > 1 ? (
+              <BackOut key={depth} depth={depth} onBackOut={onBackOut} />
+            ) : (
+              <div aria-hidden="true" className={`${backOutClass} opacity-40`}>
+                <BackOutLabel />
+              </div>
+            )}
+          </div>
+        </>
+      }
+      drawer={{
+        label: "How it works",
+        title: "How it works",
+        swatches: [
+          "var(--color-foreground)",
+          "var(--color-primary)",
+          "var(--color-accent)",
+          "var(--color-muted-foreground)",
+        ],
+        content: (
+          <>
+            <p className="font-ui text-[15px] leading-6 text-secondary-foreground">
+              Every door opens another combobox. Doors marked ↘ go deeper; the
+              rest are dead ends with something to say. The bottom is {BOTTOM}{" "}
+              layers down.
+            </p>
+            <div aria-hidden="true" className="flex flex-col gap-2 pt-1">
+              <div className="flex h-2 overflow-clip rounded-full bg-white/8">
+                <div
+                  className="rounded-full bg-accent"
+                  style={{ width: `${(depth / BOTTOM) * 100}%` }}
+                />
+              </div>
+              <div className="silk-label flex justify-between text-xs">
+                <span>Surface</span>
+                <span>The bottom</span>
+              </div>
+            </div>
+          </>
+        ),
+      }}
     >
       <div className="w-[300px] max-w-full p-7">
         <Surface

@@ -34,9 +34,11 @@
   --radius-2xl: 0px;
   --radius-3xl: 0px;
   --radius-4xl: 0px;
-
-  --shadow-hard: 6px 6px 0 #000000a6;
-  --shadow-hard-lg: 10px 10px 0 #000000a6;
+  --radius-key: 8px;
+  --radius-control: 12px;
+  --radius-card: 18px;
+  --radius-sheet: 22px;
+  --radius-stage: 28px;
 }
 
 @layer base {
@@ -93,47 +95,58 @@
     color: var(--color-muted-foreground);
   }
 
-  .arcade-frame {
-    border: 1px solid var(--color-border);
-    background-color: var(--color-card);
-    box-shadow: var(--shadow-hard-lg);
-  }
-
   .arcade-panel {
     display: flex;
     flex-direction: column;
     border: 1px solid var(--color-border);
     background-color: var(--color-card);
-    box-shadow: var(--shadow-hard);
+    box-shadow: 6px 6px 0 #000000a6;
   }
 
-  .arcade-panel-head {
-    background-color: var(--color-background);
-    padding: 10px 16px;
+  .silk-glass {
+    border: 1px solid #ffffff17;
+    background-color: #ffffff0d;
+    box-shadow: inset 0 1px 0 #ffffff12;
   }
 
-  .arcade-panel-row {
-    display: flex;
-    gap: 12px;
-    padding-inline: 16px;
+  .silk-stage {
+    border: 1px solid #ffffff14;
+    background-image: linear-gradient(180deg, #1b1822, #131118);
+    box-shadow:
+      inset 0 1px 0 #ffffff14,
+      0 30px 80px #00000080;
   }
 
-  .arcade-panel-row + .arcade-panel-row {
-    border-top: 1px solid var(--color-divider);
+  .silk-popup {
+    border: 1px solid #ffffff1f;
+    border-radius: var(--radius-control);
+    background-color: #1d1a24;
+    box-shadow: 0 16px 40px #00000099;
   }
 
-  .arcade-readout {
-    font-family: var(--font-mono);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
+  .silk-keycap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    padding-inline: 7px;
+    border-radius: var(--radius-key);
+    background-color: #ffffff14;
+    box-shadow: inset 0 -2px 0 #00000059;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
     color: var(--color-foreground);
   }
 
-  .arcade-stat {
-    display: flex;
-    flex: 1 1 0%;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
+  .silk-label {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--color-muted-foreground);
   }
 }
