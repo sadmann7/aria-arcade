@@ -13,6 +13,7 @@ import {
 import * as React from "react";
 
 import { Controls, shownControls } from "./controls";
+import { GridLines, useDeviceSize } from "./grid-lines";
 import { doomKey, pauseCode } from "./keys";
 import { createPainter, type FrameStats } from "./painter";
 import { createPixelGridController, pixelKey, rowKey } from "./pixel-grid";
@@ -31,6 +32,7 @@ import {
   resolutionLabel,
   rowsFor,
   screenWidth,
+  showsGridLines,
 } from "./resolution";
 import { SettingSwitch } from "./setting-switch";
 import { Shell } from "./shell";
@@ -50,8 +52,11 @@ export function DoomGrid() {
   const [painter] = React.useState(() =>
     createPainter({ controller, onStats: setStats }),
   );
+  const deviceSize = useDeviceSize(stageRef);
   const rows = rowsFor(columns);
-  const showsGrid = columns <= gridLinesUpTo;
+  const showsGrid = showsGridLines(deviceSize.width, columns, isPaused);
+  const linesWhilePlaying = gridLinesUpTo(deviceSize.width, false);
+  const linesWhilePaused = gridLinesUpTo(deviceSize.width, true);
   const isPlaying = isFocused && !isPaused;
 
   const onFrame = React.useCallback(
@@ -192,9 +197,11 @@ export function DoomGrid() {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-3">
                 <SelectLabel className="arcade-label">Resolution</SelectLabel>
-                <span aria-hidden="true" className="arcade-label">
-                  Grid lines up to {gridLinesUpTo}
-                </span>
+                {deviceSize.width > 0 ? (
+                  <span aria-hidden="true" className="arcade-label">
+                    {gridLinesLabel(linesWhilePlaying, linesWhilePaused)}
+                  </span>
+                ) : null}
               </div>
               <SelectTrigger className="group flex items-center justify-between gap-2 border-[1.5px] border-foreground px-2.5 py-[7px] font-mono text-base leading-[22px] font-medium hover:bg-white/5 data-open:bg-white/5">
                 <SelectValue />
@@ -262,16 +269,7 @@ export function DoomGrid() {
             />
           )}
           {showsGrid ? (
-            <div
-              aria-hidden="true"
-              style={
-                {
-                  "--cell-width": `${100 / columns}%`,
-                  "--cell-height": `${100 / rows}%`,
-                } as React.CSSProperties
-              }
-              className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,color-mix(in_srgb,var(--color-background)_60%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_srgb,var(--color-background)_60%,transparent)_1px,transparent_1px)] bg-size-[var(--cell-width)_var(--cell-height)]"
-            />
+            <GridLines columns={columns} rows={rows} size={deviceSize} />
           ) : null}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 pt-1.5">
@@ -318,6 +316,17 @@ export function DoomGrid() {
       </div>
     </Shell>
   );
+}
+
+function gridLinesLabel(
+  whilePlaying: number | undefined,
+  whilePaused: number | undefined,
+) {
+  if (whilePaused === undefined) return "No grid lines";
+  if (whilePlaying === whilePaused) return `Grid lines up to ${whilePaused}`;
+  if (whilePlaying === undefined)
+    return `Grid lines up to ${whilePaused} paused`;
+  return `Grid lines up to ${whilePlaying}, ${whilePaused} paused`;
 }
 
 interface PixelGridProps {

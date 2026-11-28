@@ -4,7 +4,7 @@ export const columnChoices = [
   40, 64, 80, 106, 128, 160, 192, 320, 640,
 ] as const;
 export const defaultColumns = 320;
-export const gridLinesUpTo = 160;
+export const minLineCellPixels = { playing: 4, paused: 2.5 };
 
 export function rowsFor(columns: number) {
   return Math.round((columns * screenHeight) / screenWidth);
@@ -14,6 +14,23 @@ export function resolutionLabel(columns: number) {
   const label = `${columns} × ${rowsFor(columns)}`;
   if (columns === screenWidth) return `${label} (native)`;
   return columns > screenWidth ? `${label} (high)` : label;
+}
+
+export function showsGridLines(
+  deviceWidth: number,
+  columns: number,
+  isPaused: boolean,
+) {
+  const minimum = isPaused
+    ? minLineCellPixels.paused
+    : minLineCellPixels.playing;
+  return deviceWidth / columns >= minimum;
+}
+
+export function gridLinesUpTo(deviceWidth: number, isPaused: boolean) {
+  return columnChoices.findLast((columns) =>
+    showsGridLines(deviceWidth, columns, isPaused),
+  );
 }
 
 export function pixelCount(columns: number) {
