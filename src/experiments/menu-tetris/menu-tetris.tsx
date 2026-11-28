@@ -28,12 +28,13 @@ import {
 } from "./game";
 import { createSession, landingOf } from "./session";
 import { Shell } from "./shell";
+import { createSound } from "./sound";
 import { type PieceView, PieceWidget, WIDGETS } from "./widgets";
 
 type Mode = "steer" | "clear";
 type Action = "left" | "right" | "down" | "drop" | "cw" | "ccw";
 
-const KEYS: Record<string, Action | "pause"> = {
+const KEYS: Record<string, Action | "pause" | "mute"> = {
   ArrowLeft: "left",
   ArrowRight: "right",
   ArrowDown: "down",
@@ -45,6 +46,8 @@ const KEYS: Record<string, Action | "pause"> = {
   " ": "drop",
   p: "pause",
   P: "pause",
+  m: "mute",
+  M: "mute",
 };
 
 const UPDATES: Record<Action, (game: Game) => Game> = {
@@ -70,7 +73,7 @@ const NAMES = Object.fromEntries(
 ) as Record<Kind, string>;
 
 const buttonClass =
-  "inline-flex items-center justify-center border-[1.5px] border-input px-4 py-[13px] font-ui text-sm leading-[18px] font-semibold whitespace-nowrap text-foreground hover:border-foreground disabled:opacity-40";
+  "inline-flex items-center justify-center gap-2 border-[1.5px] border-input px-4 py-[13px] font-ui text-sm leading-[18px] font-semibold whitespace-nowrap text-foreground hover:border-foreground disabled:opacity-40";
 
 const primaryClass =
   "inline-flex flex-1 items-center justify-center bg-foreground px-3.5 py-[13px] font-ui text-sm leading-[18px] font-semibold whitespace-nowrap text-background hover:bg-foreground/90 disabled:opacity-40";
@@ -87,6 +90,7 @@ const hints = [
   { key: "Space", cap: "Space", hint: "Hard drop" },
   { key: "Up arrow, X or Z", cap: "↑ X · Z", hint: "Rotate" },
   { key: "P", cap: "P", hint: "Pause" },
+  { key: "M", cap: "M", hint: "Mute" },
   { key: "Tab", cap: "Tab", hint: "Clear rows" },
   { key: "Escape", cap: "Esc", hint: "Back to steering" },
 ];
@@ -144,12 +148,19 @@ interface MenuTetrisProps {
 }
 
 export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
+  const [sound] = React.useState(createSound);
   const [session] = React.useState(() =>
     createSession({
       game: initialGame ?? createGame(seed ?? 1),
       names: NAMES,
       say: (text) => announce(text),
+      play: sound.play,
     }),
+  );
+  const isMuted = React.useSyncExternalStore(
+    sound.subscribe,
+    sound.isMuted,
+    () => false,
   );
   const game = React.useSyncExternalStore(
     session.subscribe,
@@ -177,8 +188,11 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
 
   React.useEffect(() => {
     prepareAnnouncements(document);
-    return () => session.stop();
-  }, [session]);
+    return () => {
+      session.stop();
+      sound.close();
+    };
+  }, [session, sound]);
 
   React.useEffect(() => {
     if (!isRunning) return;
@@ -288,6 +302,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
     if (!action || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     if (action === "pause") togglePause();
+    else if (action === "mute") sound.setMuted(!sound.isMuted());
     else steer(action);
   }
 
@@ -415,6 +430,19 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
               onClick={onPauseButton}
             >
               {pausedBy ? "Resume" : "Pause"}
+            </Button>
+            <Button
+              className={buttonClass}
+              aria-pressed={!isMuted}
+              onClick={() => {
+                sound.setMuted(!isMuted);
+                if (isStarted && !isOver && !pausedBy && mode === "steer") {
+                  boardRef.current?.focus();
+                }
+              }}
+            >
+              <span aria-hidden="true">{isMuted ? "🔇" : "🔊"}</span>
+              Sound
             </Button>
           </div>
           <section className="flex flex-col gap-2.5 pt-1">
@@ -586,7 +614,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
           <li>
             Left and Right move, Down drops a row, Space drops all the way.
           </li>
-          <li>Up or X rotates right, Z rotates left, P pauses.</li>
+          <li>Up or X rotates right, Z rotates left, P pauses, M mutes.</li>
           <li>
             Tab leaves the board for the stack. Arrow through every cell of an
             armed row to clear it. The piece waits while you clear.
