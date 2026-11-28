@@ -1,7 +1,7 @@
 import type { PixelGridController } from "./pixel-grid";
 import type { DoomFrame } from "./use-doom";
 
-import { pixelCount, rowsFor } from "./resolution";
+import { pixelCount } from "./resolution";
 
 export interface FrameStats {
   fps: number;
@@ -39,7 +39,7 @@ export function createPainter({ controller, onStats }: PainterOptions) {
   let after: MessageChannel | null = null;
   let columns = 0;
   let current = new Int32Array(0);
-  let rows = 0;
+  let changed = new Int32Array(0);
   let pending: DoomFrame | null = null;
   let frameRequest = 0;
   let totals = emptyTotals();
@@ -80,45 +80,33 @@ export function createPainter({ controller, onStats }: PainterOptions) {
     if (!frame) return;
     const start = performance.now();
     const colors = new Int32Array(frame.buffer);
-    const changed = paintCanvas(colors);
+    const count = paintCells(colors);
     current = colors;
     drawn = {
       start,
       scriptMs: performance.now() - start,
-      changed,
+      changed: count,
       engineFrame: frame.engineFrame,
     };
     after?.port2.postMessage(null);
   }
 
-  function changedIn(colors: Int32Array, row: number) {
-    let changed = 0;
-    for (let index = row * columns; index < (row + 1) * columns; index += 1) {
-      if (colors[index] !== current[index]) changed += 1;
+  function paintCells(colors: Int32Array) {
+    let count = 0;
+    for (let index = 0; index < colors.length; index += 1) {
+      if (colors[index] === current[index]) continue;
+      changed[count] = index;
+      count += 1;
     }
-    return changed;
-  }
-
-  function paintCanvas(colors: Int32Array) {
-    let changed = 0;
-    let top = -1;
-    let bottom = -1;
-    for (let row = 0; row < rows; row += 1) {
-      const rowChanged = changedIn(colors, row);
-      if (rowChanged === 0) continue;
-      changed += rowChanged;
-      if (top < 0) top = row;
-      bottom = row;
-    }
-    controller.paintCanvas(colors, top, bottom);
-    return changed;
+    controller.paintCells(colors, changed, count);
+    return count;
   }
 
   return {
     resize(next: number) {
       columns = next;
       current = new Int32Array(pixelCount(next)).fill(-1);
-      rows = rowsFor(next);
+      changed = new Int32Array(pixelCount(next));
       pending = null;
       totals = emptyTotals();
     },

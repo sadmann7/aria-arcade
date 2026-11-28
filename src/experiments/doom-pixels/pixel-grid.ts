@@ -8,7 +8,7 @@ import {
 } from "@ui-sdk/core";
 
 export interface PixelGridController {
-  paintCanvas: (colors: Int32Array, top: number, bottom: number) => void;
+  paintCells: (colors: Int32Array, changed: Int32Array, count: number) => void;
   focusCell: (cell: GridCell) => boolean;
 }
 
@@ -43,6 +43,17 @@ export function rowKey(row: number) {
   return `row-${row}`;
 }
 
+const fillStyles = new Map<number, string>();
+
+function fillStyle(color: number) {
+  let style = fillStyles.get(color);
+  if (style === undefined) {
+    style = `rgb(${(color >> 16) & 255} ${(color >> 8) & 255} ${color & 255})`;
+    fillStyles.set(color, style);
+  }
+  return style;
+}
+
 function fraction(offset: number, size: number) {
   return Math.min(Math.max(offset / size, 0), 0.999_999);
 }
@@ -62,7 +73,6 @@ export const pixelGrid = definePrimitive({
   api: (context) => {
     let canvas: HTMLCanvasElement | null = null;
     let canvasContext: CanvasRenderingContext2D | null = null;
-    let image: ImageData | null = null;
     const drawing = () => {
       if (!canvas) return null;
       canvasContext ??= canvas.getContext("2d");
@@ -98,28 +108,22 @@ export const pixelGrid = definePrimitive({
           if (canvas !== el) return;
           canvas = null;
           canvasContext = null;
-          image = null;
         };
       },
-      paintCanvas: (next: Int32Array, top: number, bottom: number) => {
+      paintCells: (colors: Int32Array, changed: Int32Array, count: number) => {
         const drawn = drawing();
-        if (!drawn || top < 0 || bottom < top) return;
-        const { rows, columns } = context.options();
-        image ??= drawn.createImageData(columns, rows);
-        const bytes = image.data;
-        for (
-          let index = top * columns;
-          index < (bottom + 1) * columns;
-          index += 1
-        ) {
-          const color = next[index] ?? 0;
-          const at = index * 4;
-          bytes[at] = (color >> 16) & 255;
-          bytes[at + 1] = (color >> 8) & 255;
-          bytes[at + 2] = color & 255;
-          bytes[at + 3] = 255;
+        if (!drawn) return;
+        const { columns } = context.options();
+        let last = -1;
+        for (let at = 0; at < count; at += 1) {
+          const index = changed[at] ?? 0;
+          const color = colors[index] ?? 0;
+          if (color !== last) {
+            drawn.fillStyle = fillStyle(color);
+            last = color;
+          }
+          drawn.fillRect(index % columns, Math.floor(index / columns), 1, 1);
         }
-        drawn.putImageData(image, 0, 0, 0, top, columns, bottom - top + 1);
       },
       pressGrid: (el: HTMLElement, event: PointerEvent) =>
         grid.focus(cellAt(el, event), { reason: "item-press", event }),
