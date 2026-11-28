@@ -239,50 +239,53 @@ async function sendFrame(color: number, frame: number) {
 }
 
 function stubCanvas() {
-  const puts: { top: number; rows: number; first: number[] }[] = [];
+  const fills: { x: number; y: number; style: string }[][] = [];
+  let style = "";
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
     () =>
       ({
-        createImageData: (width: number, height: number) => ({
-          data: new Uint8ClampedArray(width * height * 4),
-        }),
-        putImageData: (
-          image: { data: Uint8ClampedArray },
-          _x: number,
-          _y: number,
-          _dirtyX: number,
-          top: number,
-          _width: number,
-          rows: number,
-        ) => {
-          puts.push({ top, rows, first: [...image.data.subarray(0, 4)] });
+        set fillStyle(next: string) {
+          style = next;
+        },
+        fillRect: (x: number, y: number) => {
+          fills.at(-1)?.push({ x, y, style });
         },
       }) as unknown as CanvasRenderingContext2D,
   );
-  return puts;
+  return {
+    fills,
+    nextFrame: () => fills.push([]),
+  };
 }
 
-it("paints each frame into the grid's canvas", async () => {
-  const puts = stubCanvas();
+it("paints each frame into the grid's canvas one cell at a time", async () => {
+  const { fills, nextFrame } = stubCanvas();
   render(<DoomPixels />);
   const canvas = document.querySelector("canvas");
   expect(canvas?.width).toBe(160);
   expect(canvas?.height).toBe(100);
   expect(canvas?.getAttribute("aria-hidden")).toBe("true");
+  nextFrame();
   await sendFrame(0x102030, 1);
-  expect(puts).toEqual([{ top: 0, rows: 100, first: [16, 32, 48, 255] }]);
+  expect(fills[0]).toHaveLength(16_000);
+  expect(fills[0]?.[0]).toEqual({ x: 0, y: 0, style: "rgb(16 32 48)" });
+  expect(fills[0]?.at(-1)).toMatchObject({ x: 159, y: 99 });
 
+  nextFrame();
   await sendFrame(0x102030, 2);
-  expect(puts).toHaveLength(1);
+  expect(fills[1]).toHaveLength(0);
   vi.restoreAllMocks();
 });
 
-it("repaints only the rows that changed", async () => {
-  const puts = stubCanvas();
+it("repaints only the cells that changed", async () => {
+  const { fills, nextFrame } = stubCanvas();
   render(<DoomPixels />);
+  nextFrame();
   await sendFrame(0x080808, 1);
   const colors = new Int32Array(16_000).fill(0x080808);
-  colors.fill(0xf8f8f8, 160 * 40, 160 * 42);
+  colors[160 * 40 + 7] = 0xf8f8f8;
+  colors[160 * 41 + 9] = 0xf8f8f8;
+  nextFrame();
   act(() =>
     reply({
       type: "frame",
@@ -292,8 +295,11 @@ it("repaints only the rows that changed", async () => {
       engineFrame: 2,
     }),
   );
-  await vi.waitFor(() => expect(puts).toHaveLength(2));
-  expect(puts[1]).toMatchObject({ top: 40, rows: 2 });
+  await vi.waitFor(() => expect(fills[1]).toHaveLength(2));
+  expect(fills[1]).toEqual([
+    { x: 7, y: 40, style: "rgb(248 248 248)" },
+    { x: 9, y: 41, style: "rgb(248 248 248)" },
+  ]);
   vi.restoreAllMocks();
 });
 
