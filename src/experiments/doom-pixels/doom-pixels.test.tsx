@@ -247,16 +247,16 @@ function stubCanvas() {
     style: string;
   }[][] = [];
   let style = "";
+  const drawing = {
+    set fillStyle(next: string) {
+      style = next;
+    },
+    fillRect: (x: number, y: number, width: number, height: number) => {
+      fills.at(-1)?.push({ x, y, width, height, style });
+    },
+  } as unknown as CanvasRenderingContext2D;
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () =>
-      ({
-        set fillStyle(next: string) {
-          style = next;
-        },
-        fillRect: (x: number, y: number, width: number, height: number) => {
-          fills.at(-1)?.push({ x, y, width, height, style });
-        },
-      }) as unknown as CanvasRenderingContext2D,
+    (type: string) => (type === "2d" ? drawing : null),
   );
   return {
     fills,
@@ -264,7 +264,7 @@ function stubCanvas() {
   };
 }
 
-it("paints each frame into the grid's canvas one cell at a time", async () => {
+it("paints each cell with fillRect without WebGL 2", async () => {
   const { fills, nextFrame } = stubCanvas();
   render(<DoomPixels />);
   const canvas = document.querySelector("canvas");
