@@ -38,7 +38,6 @@ import { type DoomFrame, useDoom } from "./use-doom";
 
 export function DoomPixels() {
   const [columns, setColumns] = React.useState<number>(defaultColumns);
-  const [isGridShown, setIsGridShown] = React.useState(false);
   const [isSoundOn, setIsSoundOn] = React.useState(true);
   const [isPaused, setIsPaused] = React.useState(false);
   const [isFocused, setIsFocused] = React.useState(false);
@@ -52,8 +51,7 @@ export function DoomPixels() {
     createPainter({ controller, onStats: setStats }),
   );
   const rows = rowsFor(columns);
-  const canShowGrid = columns <= gridLinesUpTo;
-  const showsGrid = isGridShown && canShowGrid;
+  const showsGrid = columns <= gridLinesUpTo;
   const isPlaying = isFocused && !isPaused;
 
   const onFrame = React.useCallback(
@@ -287,17 +285,6 @@ export function DoomPixels() {
             aria-label="Settings"
             className="flex flex-wrap items-center gap-x-5 gap-y-3"
           >
-            <SettingSwitch
-              label="Show grid"
-              isChecked={showsGrid}
-              isDisabled={!canShowGrid}
-              description={
-                canShowGrid
-                  ? undefined
-                  : `Up to ${resolutionLabel(gridLinesUpTo)}`
-              }
-              onCheckedChange={setIsGridShown}
-            />
             <SettingSwitch
               label="Sound"
               isChecked={isSoundOn && isAudioAvailable}

@@ -114,7 +114,7 @@ it("names every control and mounts only the first row of cells", async () => {
     ).toBeTruthy();
   }
   const labels = components.map((entry) => entry.label);
-  for (const label of ["Resolution", "Show grid", "Sound"]) {
+  for (const label of ["Resolution", "Sound"]) {
     expect(labels, `${label} is missing from the snapshot`).toContain(label);
   }
   const grid = screen.getByRole("grid", { name: "Doom screen, 160 × 100" });
