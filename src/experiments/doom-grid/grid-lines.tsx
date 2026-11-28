@@ -50,7 +50,7 @@ function devicePixels(box: number | undefined, estimate: number) {
 }
 
 // The first device pixel the pixelated screen canvas paints a cell on.
-// Chromium and WebKit both round a cell edge on a half pixel up.
+// Chromium rounds a cell edge on a half pixel up, and WebKit mostly does.
 function cellStart(index: number, size: number, count: number) {
   return Math.round((index * size) / count);
 }
