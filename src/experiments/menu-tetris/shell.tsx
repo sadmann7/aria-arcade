@@ -1,121 +1,203 @@
 "use client";
 
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+  createCollapsibleController,
+} from "@ui-sdk/react/collapsible";
 import Link from "next/link";
 import * as React from "react";
 
 export interface ShellHint {
   key: string;
-  cap: string;
+  caps: string[];
   hint: string;
 }
 
-interface ShellProps {
-  tape: string;
-  tags: string[];
+export interface ShellStat {
+  label: string;
+  value: React.ReactNode;
+  isAccent?: boolean;
+}
+
+export interface ShellDrawer {
+  label: string;
   title: string;
-  kicker: string;
+  swatches: string[];
+  isOpenAtFirst?: boolean;
+  content: React.ReactNode;
+}
+
+interface ShellProps {
+  title: string;
+  subtitle: string;
+  stats: ShellStat[];
+  actions?: React.ReactNode;
   hints: ShellHint[];
-  panel: React.ReactNode;
+  drawer: ShellDrawer;
   footerEnd?: React.ReactNode;
   stageClassName?: string;
   children: React.ReactNode;
 }
 
 export function Shell({
-  tape,
-  tags,
   title,
-  kicker,
+  subtitle,
+  stats,
+  actions,
   hints,
-  panel,
+  drawer,
   footerEnd,
   stageClassName,
   children,
 }: ShellProps) {
+  const [controller] = React.useState(createCollapsibleController);
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+
   return (
-    <main className="relative isolate flex min-h-dvh flex-col overflow-x-clip lg:h-dvh lg:min-h-[44rem]">
+    <main className="relative isolate flex min-h-dvh flex-col gap-[18px] overflow-x-clip px-4 pt-5 pb-6 sm:px-7 lg:h-dvh lg:min-h-[44rem]">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-[220px] left-[240px] -z-10 h-[560px] w-[760px] max-w-full rounded-full bg-primary/12 blur-[140px]"
+        className="pointer-events-none absolute -top-56 -left-40 -z-10 h-[560px] w-[760px] max-w-full rounded-full bg-primary/16 blur-[160px]"
       />
-      <header className="flex items-center justify-between gap-6 px-4 pt-6 sm:px-14 sm:pt-8">
-        <div className="flex items-center gap-7">
-          <p className="flex items-center gap-3.5 font-mono text-xl leading-6 font-semibold tracking-[0.04em] whitespace-nowrap uppercase max-sm:hidden">
-            <span
-              aria-hidden="true"
-              className="size-3.5 shrink-0 bg-primary shadow-[0_0_16px_var(--color-primary)]"
-            />
-            Aria Arcade
-          </p>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 bottom-0 -z-10 h-[480px] w-[640px] max-w-full rounded-full bg-accent/10 blur-[160px]"
+      />
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <Link
+            href="/"
+            aria-label="Back to shelf"
+            className="silk-glass grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-white/10"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]">
+              <path
+                d="M15 6l-6 6 6 6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </Link>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h1 className="font-ui text-[19px] leading-[22px] font-semibold tracking-[-0.01em]">
+              {title}
+            </h1>
+            <p className="font-ui text-[13px] leading-4 text-muted-foreground">
+              {subtitle}
+            </p>
+          </div>
+        </div>
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">
+          <dl className="silk-glass flex min-h-11 max-w-full flex-wrap items-center gap-y-1 rounded-[22px] px-1.5 py-2 sm:flex-nowrap sm:rounded-full sm:py-0">
+            {stats.map(({ label, value, isAccent }) => (
+              <div
+                key={label}
+                data-accent={isAccent ? "" : undefined}
+                className="group flex shrink-0 items-baseline gap-2 px-3 whitespace-nowrap not-first:border-l not-first:border-white/10 sm:px-4"
+              >
+                <dt className="font-ui text-xs leading-4 font-medium text-muted-foreground group-data-accent:text-primary">
+                  {label}
+                </dt>
+                <dd className="font-mono text-lg leading-[22px] font-semibold tracking-[-0.02em] text-foreground tabular-nums group-data-accent:text-accent">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {actions}
           <span
             aria-hidden="true"
-            className="h-5 w-px bg-white/14 max-sm:hidden"
+            className="mx-1.5 h-5 w-px bg-white/10 max-sm:hidden"
           />
-          <Link href="/" className="group flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="arcade-keycap group-hover:border-foreground"
-            >
-              ◂
-            </span>
-            <span className="arcade-hint group-hover:text-foreground">
-              Back to shelf
-            </span>
-          </Link>
-        </div>
-        <div className="flex items-center gap-8">
-          <ul className="flex items-center gap-8 max-lg:hidden">
-            <li className="arcade-hint text-foreground">Tape {tape} / 03</li>
-            {tags.map((tag) => (
-              <li key={tag} className="arcade-hint">
-                {tag}
-              </li>
-            ))}
-          </ul>
           <Clock />
         </div>
       </header>
-      <div className="flex items-center gap-6 px-4 pt-7 sm:px-14">
-        <Cover />
-        <div className="flex min-w-0 flex-col gap-2.5">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="arcade-label bg-primary px-2 py-1 text-primary-foreground">
-              Now playing
-            </span>
-            <span className="arcade-label">{kicker}</span>
-          </p>
-          <h1 className="font-display text-4xl leading-9 font-black tracking-[-0.04em] uppercase [font-stretch:125%] [font-variation-settings:'wdth'_125] sm:text-[56px] sm:leading-[52px]">
-            {title}
-          </h1>
+      <Collapsible
+        controller={controller}
+        defaultOpen={drawer.isOpenAtFirst}
+        onOpenChange={(open, details) => {
+          if (open && details.reason === "trigger-press") {
+            requestAnimationFrame(() => closeRef.current?.focus());
+          }
+        }}
+        className="contents"
+      >
+        <div className="silk-stage flex flex-1 flex-col gap-6 rounded-stage p-4 sm:p-6 lg:min-h-0 lg:flex-row">
+          <div className={`flex min-w-0 flex-1 ${stageClassName ?? ""}`}>
+            {children}
+          </div>
+          <CollapsiblePanel className="silk-glass flex w-full shrink-0 flex-col gap-3.5 rounded-sheet p-[18px] lg:w-80 lg:overflow-y-auto">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-ui text-base leading-5 font-semibold">
+                {drawer.title}
+              </h2>
+              <button
+                ref={closeRef}
+                type="button"
+                aria-label={`Close ${drawer.title.toLowerCase()}`}
+                onClick={() => controller.close()}
+                className="grid size-[30px] shrink-0 place-items-center rounded-full bg-white/7 text-foreground hover:bg-white/14"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3">
+                  <path
+                    d="M6 6l12 12M18 6L6 18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </div>
+            {drawer.content}
+          </CollapsiblePanel>
         </div>
-      </div>
-      <div className="flex flex-1 flex-col gap-8 px-4 pt-7 sm:px-14 lg:min-h-0 lg:flex-row">
-        <div
-          className={`arcade-frame flex min-w-0 flex-1 ${stageClassName ?? ""}`}
-        >
-          {children}
-        </div>
-        <aside className="flex w-full shrink-0 flex-col gap-5 lg:-mx-1 lg:-mt-1 lg:-mr-2.5 lg:min-h-0 lg:w-[374px] lg:overflow-y-auto lg:pt-1 lg:pr-2.5 lg:pb-2.5 lg:pl-1">
-          {panel}
-        </aside>
-      </div>
-      <footer className="flex flex-wrap items-center justify-between gap-x-7 gap-y-3 px-4 pt-6 pb-7 sm:px-14">
-        <ul
-          aria-label="Key hints"
-          className="flex flex-wrap items-center gap-x-7 gap-y-3"
-        >
-          {hints.map(({ key, cap, hint }) => (
-            <li key={key} className="flex items-center gap-2">
-              <kbd className="arcade-keycap">
-                <span aria-hidden="true">{cap}</span>
-                <span className="sr-only">{key}</span>
-              </kbd>
-              <span className="arcade-hint">{hint}</span>
-            </li>
-          ))}
-        </ul>
-        {footerEnd}
-      </footer>
+        <footer className="flex flex-wrap items-center justify-between gap-3">
+          <ul
+            aria-label="Key hints"
+            className="silk-glass flex min-h-13 flex-wrap items-center gap-x-[22px] gap-y-2 rounded-[26px] py-3 pr-4.5 pl-3 shadow-[inset_0_1px_0_#ffffff12,0_12px_32px_#00000066]"
+          >
+            {hints.map(({ key, caps, hint }) => (
+              <li key={key} className="flex items-center gap-2.5">
+                <kbd className="flex gap-[3px]">
+                  {caps.map((cap) => (
+                    <span key={cap} aria-hidden="true" className="silk-keycap">
+                      {cap}
+                    </span>
+                  ))}
+                  <span className="sr-only">{key}</span>
+                </kbd>
+                <span className="font-ui text-[13px] leading-4 whitespace-nowrap text-secondary-foreground">
+                  {hint}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center gap-2.5">
+            {footerEnd}
+            <CollapsibleTrigger className="silk-glass group flex h-13 items-center gap-2.5 rounded-full pr-5 pl-2.5 font-ui text-sm leading-[18px] font-medium whitespace-nowrap text-foreground hover:bg-white/10 data-open:bg-foreground data-open:font-semibold data-open:text-background">
+              <span
+                aria-hidden="true"
+                className="flex gap-[3px] rounded-full bg-white/5 p-2 group-data-open:bg-background/8"
+              >
+                {drawer.swatches.map((swatch) => (
+                  <span
+                    key={swatch}
+                    className="size-[9px] rounded-[3px] shadow-[inset_0_0_0_1px_#0000001f]"
+                    style={{ backgroundColor: swatch }}
+                  />
+                ))}
+              </span>
+              {drawer.label}
+            </CollapsibleTrigger>
+          </div>
+        </footer>
+      </Collapsible>
     </main>
   );
 }
@@ -137,68 +219,8 @@ function Clock() {
     () => "",
   );
   return (
-    <time className="min-w-[77px] text-right font-mono text-lg leading-[30px] font-medium text-accent tabular-nums">
+    <time className="min-w-[66px] text-right font-ui text-[15px] leading-5 font-medium text-foreground tabular-nums">
       {time}
     </time>
-  );
-}
-
-const coverDark: [number, number, number, number][] = [
-  [8, 4, 42, 13],
-  [36, 17, 14, 13],
-  [66, 12, 14, 13],
-  [66, 25, 28, 13],
-  [66, 38, 14, 13],
-  [0, 54, 104, 13],
-  [0, 67, 104, 13],
-];
-
-const coverGaps: [number, number, number, number][] = [
-  [56, 54, 10, 13],
-  [14, 67, 1.5, 13],
-  [42, 67, 1.5, 13],
-  [70, 67, 1.5, 13],
-];
-
-function Cover() {
-  return (
-    <div
-      aria-hidden="true"
-      className="flex h-[90px] w-[66px] shrink-0 -rotate-4 flex-col overflow-clip bg-primary shadow-[6px_8px_0_#0000008c] max-sm:hidden"
-    >
-      <p className="bg-background px-[5px] py-[3px] font-mono text-[5px] leading-[6px] font-semibold tracking-[0.04em] text-primary uppercase">
-        Aria Arcade
-      </p>
-      <div className="flex flex-1 items-center justify-center">
-        <svg viewBox="0 0 104 80" className="h-[37px] w-12">
-          {coverDark.map(([x, y, width, height]) => (
-            <rect
-              key={`${x}-${y}`}
-              x={x}
-              y={y}
-              width={width}
-              height={height}
-              fill="#0b0a0d"
-            />
-          ))}
-          <rect x="28" y="54" width="14" height="13" fill="#ffc23d" />
-          {coverGaps.map(([x, y, width, height]) => (
-            <rect
-              key={`${x}-${y}`}
-              x={x}
-              y={y}
-              width={width}
-              height={height}
-              fill="#ff5fa2"
-            />
-          ))}
-        </svg>
-      </div>
-      <p className="px-[5px] pb-1.5 font-heavy text-[10px] leading-[10px] tracking-[-0.02em] text-background uppercase">
-        Menu
-        <br />
-        Tetris
-      </p>
-    </div>
   );
 }

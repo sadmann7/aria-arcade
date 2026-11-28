@@ -288,13 +288,13 @@ function MenubarPiece({ piece, orientation, onRegister }: PieceWidgetProps) {
           <MenuContent
             sideOffset={4}
             collisionPadding={8}
-            className="arcade-panel m-0 min-w-36 gap-px p-1 text-sm leading-[18px] text-foreground"
+            className="silk-popup m-0 flex min-w-36 flex-col gap-px p-1 font-ui text-sm leading-[18px] text-foreground"
           >
             {["Admire", "Poke", "Leave alone"].map((action) => (
               <MenuItem
                 key={action}
                 value={action}
-                className="cursor-default px-2.5 py-[7px] text-secondary-foreground outline-none data-highlighted:bg-primary data-highlighted:font-semibold data-highlighted:text-primary-foreground"
+                className="cursor-default rounded-[8px] px-2.5 py-[7px] text-secondary-foreground outline-none data-highlighted:bg-primary data-highlighted:font-semibold data-highlighted:text-primary-foreground"
               >
                 {action}
               </MenuItem>

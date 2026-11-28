@@ -72,27 +72,30 @@ const NAMES = Object.fromEntries(
   KINDS.map((kind) => [kind, WIDGETS[kind].name]),
 ) as Record<Kind, string>;
 
-const buttonClass =
-  "inline-flex items-center justify-center gap-2 border-[1.5px] border-input px-4 py-[13px] font-ui text-sm leading-[18px] font-semibold whitespace-nowrap text-foreground hover:border-foreground disabled:opacity-40";
+const glassClass =
+  "silk-glass inline-flex h-11 items-center justify-center gap-2 rounded-full px-4 font-ui text-sm leading-[18px] font-semibold whitespace-nowrap text-foreground hover:bg-white/10 disabled:opacity-40";
 
-const primaryClass =
-  "inline-flex flex-1 items-center justify-center bg-foreground px-3.5 py-[13px] font-ui text-sm leading-[18px] font-semibold whitespace-nowrap text-background hover:bg-foreground/90 disabled:opacity-40";
+const roundClass =
+  "silk-glass grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-white/10 disabled:opacity-40";
+
+const pauseClass =
+  "grid size-11 shrink-0 place-items-center rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40";
 
 const startClass =
-  "inline-flex items-center justify-center bg-primary px-5 py-3 font-ui text-sm leading-[18px] font-semibold text-primary-foreground hover:bg-primary/90";
+  "inline-flex items-center justify-center rounded-full bg-primary px-5 py-3 font-ui text-sm leading-[18px] font-semibold text-primary-foreground hover:bg-primary/90";
 
 const hints = [
   {
     key: "Left, right and down arrows",
-    cap: "← → ↓",
+    caps: ["←", "→", "↓"],
     hint: "Move · drop a row",
   },
-  { key: "Space", cap: "Space", hint: "Hard drop" },
-  { key: "Up arrow, X or Z", cap: "↑ X · Z", hint: "Rotate" },
-  { key: "P", cap: "P", hint: "Pause" },
-  { key: "M", cap: "M", hint: "Mute" },
-  { key: "Tab", cap: "Tab", hint: "Clear rows" },
-  { key: "Escape", cap: "Esc", hint: "Back to steering" },
+  { key: "Space", caps: ["Space"], hint: "Hard drop" },
+  { key: "Up arrow, X or Z", caps: ["↑", "X", "Z"], hint: "Rotate" },
+  { key: "P", caps: ["P"], hint: "Pause" },
+  { key: "M", caps: ["M"], hint: "Mute" },
+  { key: "Tab", caps: ["Tab"], hint: "Clear rows" },
+  { key: "Escape", caps: ["Esc"], hint: "Steer" },
 ];
 
 const KEY_ORDER: Kind[] = ["I", "O", "T", "S", "Z", "J", "L"];
@@ -364,104 +367,120 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
 
   return (
     <Shell
-      tape="03"
-      tags={["Keyboard", "Screen reader"]}
       title="Menu Tetris"
-      kicker="Toolbars · menubars · tab lists · arrow every cell to clear"
+      subtitle="Arrow every cell to clear a row"
       hints={hints}
-      stageClassName="flex-col items-center justify-center gap-8 p-4 sm:flex-row sm:gap-12"
-      panel={
+      stageClassName="flex-col items-center justify-center gap-8 sm:flex-row sm:gap-16"
+      stats={[
+        {
+          label: "Score",
+          isAccent: true,
+          value: (
+            <>
+              <span aria-hidden="true">
+                {game.score.toLocaleString("en-US")}
+              </span>
+              <span className="sr-only">{game.score}</span>
+            </>
+          ),
+        },
+        { label: "Level", value: currentLevel },
+        { label: "Lines", value: game.lines },
+      ]}
+      actions={
         <div ref={panelRef} onBlur={onGameBlur} className="contents">
-          <section aria-label="Score" className="arcade-panel">
-            <p
-              aria-hidden="true"
-              className="arcade-panel-head arcade-label text-primary"
+          {mode === "steer" ? (
+            <Button
+              className={glassClass}
+              disabled={pieces.length === 0}
+              onClick={enterClearing}
             >
-              Score
+              Clear rows
+            </Button>
+          ) : (
+            <Button
+              className={glassClass}
+              onClick={() => boardRef.current?.focus()}
+            >
+              Back to steering
+            </Button>
+          )}
+          <Button
+            className={roundClass}
+            aria-label="Sound"
+            aria-pressed={!isMuted}
+            onClick={() => {
+              sound.setMuted(!isMuted);
+              if (isStarted && !isOver && !pausedBy && mode === "steer") {
+                boardRef.current?.focus();
+              }
+            }}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]">
+              <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+              {isMuted ? (
+                <path
+                  d="M17 9l5 6M22 9l-5 6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              ) : (
+                <path
+                  d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              )}
+            </svg>
+          </Button>
+          <Button
+            className={pauseClass}
+            aria-label={pausedBy ? "Resume" : "Pause"}
+            disabled={!isStarted || isOver}
+            onClick={onPauseButton}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4">
+              {pausedBy ? (
+                <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
+              ) : (
+                <path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor" />
+              )}
+            </svg>
+          </Button>
+        </div>
+      }
+      drawer={{
+        label: "Pieces & how to play",
+        title: "Pieces & how to play",
+        swatches: KEY_ORDER.slice(0, 4).map((kind) => WIDGETS[kind].color),
+        content: (
+          <>
+            <p className="font-ui text-sm leading-5 text-secondary-foreground">
+              Every piece is a real widget. Steer it into the stack, then Tab in
+              and arrow through every cell of an armed row to clear it.
             </p>
-            <dl className="tabular-nums">
-              <div className="px-4 pt-3.5 pb-2.5">
-                <dt className="sr-only">Score</dt>
-                <dd className="arcade-readout text-[52px] leading-14 tracking-[-0.04em] text-accent">
-                  <span aria-hidden="true">
-                    {String(game.score)
-                      .padStart(6, "0")
-                      .replace(/(\d{3})$/, ",$1")}
-                  </span>
-                  <span className="sr-only">{game.score}</span>
-                </dd>
-              </div>
-              <div className="arcade-panel-row border-t border-divider pt-2.5 pb-3.5">
-                <div className="arcade-stat">
-                  <dt className="arcade-label">Level</dt>
-                  <dd className="arcade-readout text-[28px] leading-8 tracking-[-0.02em]">
-                    {currentLevel}
-                  </dd>
-                </div>
-                <div className="arcade-stat">
-                  <dt className="arcade-label">Lines</dt>
-                  <dd className="arcade-readout text-[28px] leading-8 tracking-[-0.02em]">
-                    {game.lines}
-                  </dd>
-                </div>
-              </div>
-            </dl>
-          </section>
-          <div className="flex gap-3">
-            {mode === "steer" ? (
-              <Button
-                className={primaryClass}
-                disabled={pieces.length === 0}
-                onClick={enterClearing}
-              >
-                Clear rows
-              </Button>
-            ) : (
-              <Button
-                className={primaryClass}
-                onClick={() => boardRef.current?.focus()}
-              >
-                Back to steering
-              </Button>
-            )}
-            <Button
-              className={buttonClass}
-              disabled={!isStarted || isOver}
-              onClick={onPauseButton}
-            >
-              {pausedBy ? "Resume" : "Pause"}
-            </Button>
-            <Button
-              className={buttonClass}
-              aria-pressed={!isMuted}
-              onClick={() => {
-                sound.setMuted(!isMuted);
-                if (isStarted && !isOver && !pausedBy && mode === "steer") {
-                  boardRef.current?.focus();
-                }
-              }}
-            >
-              <span aria-hidden="true">{isMuted ? "🔇" : "🔊"}</span>
-              Sound
-            </Button>
-          </div>
-          <section className="flex flex-col gap-2.5 pt-1">
-            <h2 className="arcade-label">The pieces</h2>
-            <ul className="grid grid-cols-[1fr_130px] gap-x-2.5 gap-y-[7px] text-sm leading-[18px] text-secondary-foreground">
+            <ul className="flex flex-col gap-1">
               {KEY_ORDER.map((kind) => (
-                <li key={kind} className="flex items-center gap-2.5">
+                <li
+                  key={kind}
+                  className="flex items-center gap-3 rounded-control px-3 py-2 font-ui text-sm leading-[18px] text-secondary-foreground odd:bg-white/4"
+                >
                   <span
                     aria-hidden="true"
-                    className="size-3.5 shrink-0"
+                    className="size-3.5 shrink-0 rounded-[4px]"
                     style={{ backgroundColor: WIDGETS[kind].color }}
                   />
                   {WIDGETS[kind].name}
                 </li>
               ))}
             </ul>
-          </section>
-        </div>
-      }
+          </>
+        ),
+      }}
     >
       <div ref={gameRef} onBlur={onGameBlur} className="contents">
         <div
@@ -474,7 +493,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
           data-mode={mode}
           onKeyDown={onBoardKeyDown}
           onFocus={onBoardFocus}
-          className="group/board relative shrink-0 border-2 border-border bg-background p-0.5 shadow-[8px_8px_0_#000000b3] outline-none [--cell:clamp(0.9rem,min(calc((100vw-3rem)/10.5),calc((100dvh-386px)/19.8)),1.625rem)] focus-visible:border-ring data-[mode=clear]:border-primary data-[mode=clear]:shadow-[8px_8px_0_#000000b3,0_0_48px_color-mix(in_srgb,var(--color-primary)_20%,transparent)]"
+          className="group/board relative shrink-0 overflow-clip rounded-[20px] border-[1.5px] border-white/15 bg-background p-1.5 shadow-[0_0_0_6px_#ffffff08,0_24px_60px_#00000099] outline-none [--cell:clamp(0.9rem,min(calc((100vw-3rem)/10.5),calc((100dvh-300px)/20)),2rem)] focus-visible:border-ring data-[mode=clear]:border-primary data-[mode=clear]:shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-primary)_8%,transparent),0_24px_60px_color-mix(in_srgb,var(--color-primary)_15%,transparent)]"
         >
           <div
             className="grid gap-0.5"
@@ -528,11 +547,11 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
           </div>
           {!isStarted || isOver || pausedBy ? (
             <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-background/80 p-4 text-center backdrop-blur-[2px]">
-              <p className="font-display text-2xl leading-7 font-black tracking-[-0.03em] uppercase [font-stretch:125%] [font-variation-settings:'wdth'_125]">
+              <p className="font-ui text-[28px] leading-8 font-bold tracking-[-0.03em]">
                 {!isStarted ? "Menu Tetris" : isOver ? "Game over" : "Paused"}
               </p>
               {isOver ? (
-                <p className="font-mono text-sm leading-5 text-muted-foreground tabular-nums">
+                <p className="font-ui text-sm leading-5 text-muted-foreground tabular-nums">
                   Score {game.score} · {game.lines} lines
                 </p>
               ) : null}
@@ -542,39 +561,39 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
             </div>
           ) : null}
         </div>
-        <div className="flex w-full max-w-[340px] flex-col gap-7">
+        <div className="flex w-full max-w-[360px] flex-col gap-8">
           <div className="flex flex-col gap-2.5">
             <p
               aria-hidden="true"
               className="flex flex-wrap items-center gap-2.5"
             >
-              <span className="arcade-label bg-primary px-2 py-1 text-primary-foreground">
+              <span className="rounded-full bg-primary px-3 py-[5px] font-ui text-xs leading-4 font-semibold text-primary-foreground">
                 {chip}
               </span>
               {armed.length > 0 ? (
-                <span className="arcade-label">
+                <span className="silk-label">
                   {armed.length} armed {armed.length === 1 ? "row" : "rows"}
                 </span>
               ) : null}
             </p>
             <p
               aria-hidden="true"
-              className="font-display text-[30px] leading-8 font-black tracking-[-0.03em] uppercase [font-stretch:125%] [font-variation-settings:'wdth'_125]"
+              className="font-ui text-[40px] leading-11 font-bold tracking-[-0.035em]"
             >
               {headline}
             </p>
             <p
-              className="text-base leading-6 text-secondary-foreground"
+              className="font-ui text-base leading-6 text-secondary-foreground"
               data-mode={mode}
             >
               {status}
             </p>
           </div>
           <div className="flex flex-col gap-2.5 max-sm:hidden">
-            <p className="arcade-label">Next · {WIDGETS[game.next].name}</p>
+            <p className="silk-label">Next up · {WIDGETS[game.next].name}</p>
             <div
               inert
-              className="grid w-fit gap-0.5 border border-border bg-card p-2 [--cell:1.75rem]"
+              className="silk-glass grid w-fit gap-0.5 rounded-[16px] p-2.5 [--cell:1.75rem]"
               style={{
                 gridTemplateColumns: "repeat(4, var(--cell))",
                 gridTemplateRows: "repeat(2, var(--cell))",
@@ -586,12 +605,12 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
             </div>
           </div>
           <div className="flex flex-col gap-2.5">
-            <p aria-hidden="true" className="arcade-label">
-              Steering pad · toolbar
+            <p aria-hidden="true" className="silk-label">
+              Steering pad
             </p>
             <Toolbar
               aria-label="Steering pad"
-              className="grid touch-manipulation grid-cols-6 gap-1.5"
+              className="grid touch-manipulation grid-cols-6 gap-2"
             >
               {PAD.map((button) => (
                 <ToolbarButton
@@ -599,7 +618,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
                   aria-label={button.label}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => steer(button.action)}
-                  className="grid h-12 place-items-center border-[1.5px] border-input bg-card text-xl text-foreground select-none hover:border-foreground active:bg-foreground active:text-background"
+                  className="silk-glass grid h-13 place-items-center rounded-[16px] text-xl text-foreground select-none hover:bg-white/10 active:bg-foreground active:text-background"
                 >
                   <span aria-hidden="true">{button.glyph}</span>
                 </ToolbarButton>

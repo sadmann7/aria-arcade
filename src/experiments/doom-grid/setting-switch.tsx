@@ -21,15 +21,15 @@ export function SettingSwitch({
   const descriptionId = React.useId();
   return (
     <div className="flex items-center gap-2">
-      <label className="flex items-center gap-2 text-[15px] leading-5 whitespace-nowrap">
+      <label className="flex items-center gap-2 font-ui text-sm leading-5 whitespace-nowrap">
         <Switch
           checked={isChecked}
           disabled={isDisabled}
           aria-describedby={description ? descriptionId : undefined}
           onCheckedChange={(checked) => onCheckedChange(checked)}
-          className="inline-flex h-5 w-10 shrink-0 items-center border-[1.5px] border-muted-foreground p-[1.5px] data-checked:border-foreground data-checked:bg-foreground data-disabled:opacity-50"
+          className="inline-flex h-[22px] w-9 shrink-0 items-center rounded-full bg-white/15 p-[3px] transition-colors data-checked:bg-primary data-disabled:opacity-50 motion-reduce:transition-none"
         >
-          <SwitchThumb className="size-3.5 bg-muted-foreground transition-transform data-checked:translate-x-5 data-checked:bg-background motion-reduce:transition-none" />
+          <SwitchThumb className="size-4 rounded-full bg-foreground shadow-[0_1px_2px_#00000066] transition-transform data-checked:translate-x-3.5 data-checked:bg-white motion-reduce:transition-none" />
         </Switch>
         {label}
       </label>

@@ -505,4 +505,24 @@ describe("MenuTetris", () => {
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     expect(localStorage.getItem("menu-tetris:muted")).toBe("false");
   });
+
+  test("opening the pieces drawer moves focus into it", async () => {
+    const user = await setup(withPieces([]));
+    const trigger = screen.getByRole("button", {
+      name: "Pieces & how to play",
+    });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+    await user.click(trigger);
+    await act(() => new Promise(requestAnimationFrame));
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Close pieces & how to play" }),
+    );
+    expect(screen.getByText("O button group")).not.toBeNull();
+
+    await user.keyboard("{Enter}");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+  });
 });

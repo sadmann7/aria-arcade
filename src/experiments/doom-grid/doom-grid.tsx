@@ -178,70 +178,95 @@ export function DoomGrid() {
 
   return (
     <Shell
-      tape="01"
-      tags={["Freedoom phase 2", "Keyboard"]}
       title="Doom Grid"
-      kicker="One UI SDK grid cell per pixel"
+      subtitle="One UI SDK grid cell per pixel"
       hints={shownControls}
       footerEnd={<Controls />}
-      stageClassName="@container items-center justify-center p-4 [--screen:100cqw] lg:[--screen:max(320px,min(calc(100cqw-70px),calc((100dvh-380px)*1.6)))]"
-      panel={
-        <>
-          <Readout columns={columns} stats={stats} buildMs={buildMs} />
-          <Select
-            value={String(columns)}
-            onValueChange={(value) => {
-              if (typeof value === "string") changeColumns(Number(value));
-            }}
-          >
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-3">
-                <SelectLabel className="arcade-label">Resolution</SelectLabel>
+      stageClassName="@container items-center justify-center [--screen:100cqw] lg:[--screen:max(320px,min(100cqw,calc((100dvh-320px)*1.6)))]"
+      stats={[
+        {
+          label: "FPS",
+          isAccent: true,
+          value: stats ? stats.fps.toFixed(1) : "—",
+        },
+        { label: "Cells", value: pixelCount(columns).toLocaleString("en-US") },
+        {
+          label: "Frame",
+          value: stats ? `${stats.frameMs.toFixed(1)} ms` : "—",
+        },
+      ]}
+      drawer={{
+        label: "Resolution & cost",
+        title: "Resolution",
+        swatches: ["#e5484d", "#ff5fa2", "#ffc23d", "#9a95a6"],
+        isOpenAtFirst: true,
+        content: (
+          <>
+            <Select
+              value={String(columns)}
+              onValueChange={(value) => {
+                if (typeof value === "string") changeColumns(Number(value));
+              }}
+            >
+              <div className="flex flex-col gap-2">
+                <p className="silk-label">
+                  Every pixel is a grid cell. More cells, more cost.
+                </p>
+                <SelectLabel className="sr-only">Resolution</SelectLabel>
+                <SelectTrigger className="group flex h-11 items-center justify-between gap-2 rounded-control border border-white/15 bg-background/60 px-3.5 font-mono text-[15px] leading-5 font-medium hover:bg-white/5 data-open:border-primary">
+                  <SelectValue />
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-3.5 text-muted-foreground group-data-open:rotate-180"
+                  >
+                    <path
+                      d="M6 9l6 6 6-6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </SelectTrigger>
                 {deviceSize.width > 0 ? (
-                  <span aria-hidden="true" className="arcade-label">
+                  <p aria-hidden="true" className="silk-label text-xs">
                     {gridLinesLabel(linesWhilePlaying, linesWhilePaused)}
-                  </span>
+                  </p>
                 ) : null}
               </div>
-              <SelectTrigger className="group flex items-center justify-between gap-2 border-[1.5px] border-foreground px-2.5 py-[7px] font-mono text-base leading-[22px] font-medium hover:bg-white/5 data-open:bg-white/5">
-                <SelectValue />
-                <span
-                  aria-hidden="true"
-                  className="font-sans text-xs leading-4 group-data-open:rotate-180"
-                >
-                  ▾
-                </span>
-              </SelectTrigger>
-            </div>
-            <SelectContent className="arcade-panel m-0 min-w-(--anchor-width) p-1 text-foreground">
-              {columnChoices.map((choice) => (
-                <SelectItem
-                  key={choice}
-                  value={String(choice)}
-                  label={resolutionLabel(choice)}
-                  className="group flex cursor-pointer justify-between gap-4 px-2.5 py-[3px] font-mono text-sm leading-5 text-secondary-foreground select-none data-highlighted:bg-muted data-highlighted:text-foreground data-selected:bg-foreground data-selected:text-background"
-                >
-                  <span>{resolutionLabel(choice)}</span>
-                  <span
-                    className={`text-[13px] leading-5 group-data-selected:text-background ${choice > screenWidth ? "text-accent" : "text-muted-foreground"}`}
+              <SelectContent className="silk-popup m-0 flex min-w-(--anchor-width) flex-col gap-px p-1 text-foreground">
+                {columnChoices.map((choice) => (
+                  <SelectItem
+                    key={choice}
+                    value={String(choice)}
+                    label={resolutionLabel(choice)}
+                    className="group flex cursor-pointer justify-between gap-4 rounded-[10px] px-3 py-2 font-mono text-sm leading-5 text-secondary-foreground select-none data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-foreground data-selected:font-semibold data-selected:text-background"
                   >
-                    {pixelCount(choice).toLocaleString("en-US")} cells
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </>
-      }
+                    <span>{resolutionLabel(choice)}</span>
+                    <span
+                      className={`text-[13px] leading-5 group-data-selected:text-background ${choice > screenWidth ? "text-accent" : "text-muted-foreground"}`}
+                    >
+                      {pixelCount(choice).toLocaleString("en-US")} cells
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Cost stats={stats} buildMs={buildMs} />
+          </>
+        ),
+      }}
     >
       <div className="flex w-[round(down,var(--screen),8px)] max-w-full flex-col gap-2.5">
         <div aria-hidden="true" className="flex justify-between gap-3">
-          <span className="arcade-label text-foreground">
+          <span className="silk-label text-foreground">
             Doom screen · {resolutionLabel(columns)}
           </span>
           {isPaused ? (
-            <span className="arcade-label flex items-center gap-2 text-accent">
-              <span className="size-2 bg-accent" />
+            <span className="silk-label flex items-center gap-2 text-accent">
+              <span className="size-2 rounded-full bg-accent" />
               Paused
             </span>
           ) : null}
@@ -249,7 +274,7 @@ export function DoomGrid() {
         <div
           ref={stageRef}
           data-paused={isPaused ? "" : undefined}
-          className="group relative my-1 aspect-8/5 w-full min-w-0 overflow-hidden bg-black outline-[1.5px] outline-offset-[3px] outline-foreground outline-solid focus-within:outline-primary"
+          className="group relative my-1 aspect-8/5 w-full min-w-0 overflow-hidden rounded-card border border-white/12 bg-black shadow-[0_0_0_6px_#ffffff08,0_24px_60px_#00000099] focus-within:border-primary focus-within:shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-primary)_14%,transparent),0_24px_60px_#00000099]"
         >
           {error ? (
             <div
@@ -275,7 +300,7 @@ export function DoomGrid() {
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 pt-1.5">
           <p
             aria-live="polite"
-            className="min-h-5 min-w-0 flex-1 text-[15px] leading-5 text-secondary-foreground"
+            className="min-h-5 min-w-0 flex-1 font-ui text-sm leading-5 text-secondary-foreground"
           >
             {status}
           </p>
@@ -297,7 +322,7 @@ export function DoomGrid() {
             />
             <Button
               onClick={togglePause}
-              className="flex items-center gap-2 bg-accent px-3 py-1.5 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
+              className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
             >
               <svg aria-hidden="true" viewBox="0 0 10 12" className="h-3 w-2.5">
                 {isPaused ? (
@@ -392,51 +417,26 @@ const PixelGrid = React.memo(function PixelGrid({
   );
 });
 
-interface ReadoutProps {
-  columns: number;
+interface CostProps {
   stats: FrameStats | null;
   buildMs: number | null;
 }
 
-function Readout({ columns, stats, buildMs }: ReadoutProps) {
-  const total = pixelCount(columns);
+function Cost({ stats, buildMs }: CostProps) {
   const empty = "—";
   return (
-    <section aria-label="Cost" className="arcade-panel">
-      <p
-        aria-hidden="true"
-        className="arcade-panel-head arcade-label text-foreground"
-      >
-        Cost
-      </p>
-      <dl className="arcade-panel-row pt-3.5 pb-2.5">
-        <div className="arcade-stat">
-          <dt className="arcade-label">FPS</dt>
-          <dd className="flex items-baseline gap-2">
-            <span className="arcade-readout text-[44px] leading-12 tracking-[-0.04em] text-accent">
-              {stats ? stats.fps.toFixed(1) : empty}
-            </span>
-            {stats ? (
-              <span className="text-[13px] leading-4 text-muted-foreground">
-                engine {Math.round(stats.engineFps)}
-              </span>
-            ) : null}
-          </dd>
-        </div>
-      </dl>
-      <dl className="arcade-panel-row pt-2.5 pb-3.5">
-        <Stat label="Cells" value={total.toLocaleString("en-US")} />
+    <section aria-label="Cost" className="mt-auto flex flex-col gap-2">
+      <h3 className="silk-label">Cost</h3>
+      <dl className="grid grid-cols-2 gap-px overflow-clip rounded-[14px] bg-white/6">
+        <Stat
+          label="Engine"
+          value={stats ? `${Math.round(stats.engineFps)} fps` : empty}
+        />
         <Stat
           label="Changed"
           value={
             stats ? Math.round(stats.changed).toLocaleString("en-US") : empty
           }
-        />
-      </dl>
-      <dl className="arcade-panel-row pt-2.5 pb-3.5">
-        <Stat
-          label="Frame"
-          value={stats ? `${stats.frameMs.toFixed(1)} ms` : empty}
         />
         <Stat
           label="Script"
@@ -453,9 +453,11 @@ function Readout({ columns, stats, buildMs }: ReadoutProps) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="arcade-stat">
-      <dt className="arcade-label">{label}</dt>
-      <dd className="arcade-readout text-[22px] leading-7 tracking-[-0.02em]">
+    <div className="flex flex-col gap-0.5 bg-[#18161d] px-3.5 py-3">
+      <dt className="font-ui text-xs leading-4 text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="font-mono text-base leading-5 font-semibold text-foreground tabular-nums">
         {value}
       </dd>
     </div>
