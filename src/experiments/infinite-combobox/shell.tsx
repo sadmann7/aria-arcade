@@ -65,7 +65,7 @@ export function Shell({
         </div>
         <div className="flex items-center gap-8">
           <ul className="flex items-center gap-8 max-lg:hidden">
-            <li className="arcade-hint text-foreground">Tape {tape} / 04</li>
+            <li className="arcade-hint text-foreground">Tape {tape} / 03</li>
             {tags.map((tag) => (
               <li key={tag} className="arcade-hint">
                 {tag}

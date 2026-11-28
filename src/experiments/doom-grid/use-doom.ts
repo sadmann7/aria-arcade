@@ -1,21 +1,8 @@
-import { announce, prepareAnnouncements } from "@ui-sdk/core";
 import * as React from "react";
 
 import type { DoomRequest, DoomResponse } from "./doom-worker";
 
-import { createThrottle, describeChanges } from "./announcer";
-import { followPlayer, type Origin } from "./grid-map";
-import {
-  type Line,
-  parseLines,
-  parseSnapshot,
-  type Snapshot,
-} from "./snapshot";
-
 const engineBase = "/doom-grid/engine/";
-// The grid redraws this often; speech still hears every tic.
-const renderEveryMs = 100;
-const speakEveryMs = 150;
 
 const audioWorklet = `
 class DoomAudio extends AudioWorkletProcessor {
@@ -79,91 +66,32 @@ async function connectAudio(audio: AudioContext) {
   return channel.port2;
 }
 
-export interface DoomView {
-  snapshot: Snapshot | null;
-  lines: Line[];
-  origin: Origin | null;
-  isIntermission: boolean;
-  error: string | null;
-}
+export type DoomFrame = Extract<DoomResponse, { type: "frame" }>;
 
-export function useDoom(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
+export function useDoom(columns: number, onFrame: (frame: DoomFrame) => void) {
   const workerRef = React.useRef<Worker | null>(null);
+  const onFrameRef = React.useRef(onFrame);
+  const columnsRef = React.useRef(columns);
   const [isAudioAvailable, setIsAudioAvailable] = React.useState(true);
-  const [view, setView] = React.useState<DoomView>({
-    snapshot: null,
-    lines: [],
-    origin: null,
-    isIntermission: false,
-    error: null,
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    onFrameRef.current = onFrame;
+    columnsRef.current = columns;
   });
 
   React.useEffect(() => {
-    prepareAnnouncements(document);
     const worker = new Worker(new URL("./doom-worker.ts", import.meta.url), {
       type: "module",
     });
     workerRef.current = worker;
-    const throttle = createThrottle({ gapMs: 900, maxWaiting: 4 });
-    let image: ImageData | null = null;
-    let previous: Snapshot | null = null;
-    let lines: Line[] = [];
-    let origin: Origin | null = null;
-    let lastRender = -Infinity;
-
+    let isDisposed = false;
     const onMessage = (event: MessageEvent<DoomResponse>) => {
       const response = event.data;
-      if (response.type === "frame") {
-        const context = canvasRef.current?.getContext("2d");
-        if (!context) return;
-        if (
-          context.canvas.width !== response.width ||
-          image?.width !== response.width
-        ) {
-          context.canvas.width = response.width;
-          context.canvas.height = response.height;
-          image = new ImageData(response.width, response.height);
-        }
-        image.data.set(new Uint8ClampedArray(response.buffer));
-        context.putImageData(image, 0, 0);
-        return;
-      }
-      if (response.type === "intermission") {
-        throttle.push(
-          {
-            key: "level",
-            text: "Map complete. Press Enter on the map to continue.",
-            priority: "assertive",
-            cooldownMs: 0,
-          },
-          performance.now(),
-        );
-        setView((current) => ({ ...current, isIntermission: true }));
-        return;
-      }
-      if (response.type === "error") {
-        setView((current) => ({ ...current, error: response.message }));
-        return;
-      }
-      const snapshot = parseSnapshot(response.json);
-      if (!snapshot) return;
-      const now = performance.now();
-      for (const said of describeChanges(previous, snapshot)) {
-        throttle.push(said, now);
-      }
-      if (previous?.level !== snapshot.level) origin = null;
-      if (response.lines !== null) lines = parseLines(response.lines);
-      previous = snapshot;
-      if (now - lastRender < renderEveryMs && response.lines === null) return;
-      lastRender = now;
-      origin = followPlayer(origin, snapshot.player.x, snapshot.player.y);
-      setView({ snapshot, lines, origin, isIntermission: false, error: null });
+      if (response.type === "frame") onFrameRef.current(response);
+      else setError(response.message);
     };
     worker.addEventListener("message", onMessage);
-    const speaker = setInterval(() => {
-      const next = throttle.take(performance.now());
-      if (next) announce(next.text, { priority: next.priority });
-    }, speakEveryMs);
     // AudioWorklet only exists on HTTPS and localhost; the game runs without it.
     const audio =
       typeof AudioContext === "undefined" ? null : new AudioContext();
@@ -184,11 +112,13 @@ export function useDoom(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
       ? connectAudio(audio).catch(() => null)
       : Promise.resolve(null);
     void connecting.then((audioPort) => {
+      if (isDisposed) return;
       if (!audioPort) setIsAudioAvailable(false);
       worker.postMessage(
         {
           type: "start",
           engineBase: new URL(engineBase, location.href).href,
+          columns: columnsRef.current,
           sampleRate: audio?.sampleRate ?? 0,
           audioPort,
         } satisfies DoomRequest,
@@ -196,7 +126,7 @@ export function useDoom(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
       );
     });
     return () => {
-      clearInterval(speaker);
+      isDisposed = true;
       document.removeEventListener("pointerdown", resumeAudio, true);
       document.removeEventListener("keydown", resumeAudio, true);
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -204,11 +134,11 @@ export function useDoom(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
       worker.terminate();
       workerRef.current = null;
     };
-  }, [canvasRef]);
+  }, []);
 
   const send = React.useCallback((request: DoomRequest) => {
     workerRef.current?.postMessage(request);
   }, []);
 
-  return { ...view, isAudioAvailable, send };
+  return { error, isAudioAvailable, send };
 }

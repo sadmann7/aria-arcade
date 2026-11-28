@@ -65,7 +65,7 @@ export function Shell({
         </div>
         <div className="flex items-center gap-8">
           <ul className="flex items-center gap-8 max-lg:hidden">
-            <li className="arcade-hint text-foreground">Tape {tape} / 04</li>
+            <li className="arcade-hint text-foreground">Tape {tape} / 03</li>
             {tags.map((tag) => (
               <li key={tag} className="arcade-hint">
                 {tag}
@@ -143,43 +143,60 @@ function Clock() {
   );
 }
 
-const coverCells = [
-  [0.25, 0.5, 1, 1, 0.5, 0.25],
-  [0.5, 2, 1, 1, 2, 0.5],
-  [1, 1, 0.5, 0.5, 1, 1],
-  [0.25, 1, 0.25, 0.25, 1, 0.25],
-  [0, 0.5, 1, 1, 0.5, 0],
+const coverDark: [number, number, number, number][] = [
+  [0, 64, 104, 16],
+  [8, 56, 16, 8],
+  [40, 48, 24, 16],
+  [80, 52, 16, 12],
+  [44, 20, 16, 8],
+  [40, 28, 24, 20],
+  [36, 32, 4, 12],
+  [64, 32, 4, 12],
+];
+
+const coverStars = [
+  [4, 8],
+  [24, 0],
+  [88, 12],
+  [72, 4],
 ];
 
 function Cover() {
   return (
     <div
       aria-hidden="true"
-      className="flex h-[90px] w-[66px] shrink-0 -rotate-4 flex-col overflow-clip border border-white/14 bg-background shadow-[6px_8px_0_#0000008c] max-sm:hidden"
+      className="flex h-[90px] w-[66px] shrink-0 -rotate-4 flex-col overflow-clip bg-foreground shadow-[6px_8px_0_#0000008c] max-sm:hidden"
     >
-      <p className="bg-destructive px-[5px] py-[3px] font-mono text-[5px] leading-[6px] font-semibold tracking-[0.04em] text-background uppercase">
+      <p className="bg-background px-[5px] py-[3px] font-mono text-[5px] leading-[6px] font-semibold tracking-[0.04em] text-foreground uppercase">
         Aria Arcade
       </p>
       <div className="flex flex-1 items-center justify-center">
-        <svg viewBox="0 0 96 80" className="h-[37px] w-11">
-          {coverCells.flatMap((row, y) =>
-            row.map((opacity, x) =>
-              opacity === 0 ? null : (
-                <rect
-                  key={`${x}-${y}`}
-                  x={x * 16}
-                  y={y * 16}
-                  width="14"
-                  height="14"
-                  fill={opacity === 2 ? "#ffc23d" : "#e5484d"}
-                  opacity={opacity === 2 ? 1 : opacity}
-                />
-              ),
-            ),
-          )}
+        <svg viewBox="0 0 104 80" className="h-[37px] w-12">
+          {coverDark.map(([x, y, width, height]) => (
+            <rect
+              key={`${x}-${y}`}
+              x={x}
+              y={y}
+              width={width}
+              height={height}
+              fill="#0b0a0d"
+            />
+          ))}
+          <rect x="46" y="22" width="4" height="4" fill="#e5484d" />
+          <rect x="54" y="22" width="4" height="4" fill="#e5484d" />
+          {coverStars.map(([x, y]) => (
+            <rect
+              key={`${x}-${y}`}
+              x={x}
+              y={y}
+              width="4"
+              height="4"
+              fill="#ffc23d"
+            />
+          ))}
         </svg>
       </div>
-      <p className="px-[5px] pb-1.5 font-heavy text-[10px] leading-[10px] tracking-[-0.02em] text-destructive uppercase">
+      <p className="px-[5px] pb-1.5 font-heavy text-[10px] leading-[10px] tracking-[-0.02em] text-background uppercase">
         Doom
         <br />
         Grid

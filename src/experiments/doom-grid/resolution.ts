@@ -3,7 +3,7 @@ export const screenHeight = 200;
 export const columnChoices = [
   40, 64, 80, 106, 128, 160, 192, 320, 640,
 ] as const;
-export const defaultColumns = 160;
+export const defaultColumns = 320;
 export const gridLinesUpTo = 160;
 
 export function rowsFor(columns: number) {

@@ -10,8 +10,7 @@ runs:
       with:
         path: |
           public/doom-grid/engine
-          public/doom-pixels/engine
-        key: engine-output-${{ runner.os }}-${{ hashFiles('src/experiments/doom-grid/engine/**', 'src/experiments/doom-pixels/engine/**', '.github/engine/action.yml') }}
+        key: engine-output-${{ runner.os }}-${{ hashFiles('src/experiments/doom-grid/engine/**', '.github/engine/action.yml') }}
 
     - name: Setup Emscripten
       if: steps.built.outputs.cache-hit != 'true'
@@ -27,10 +26,8 @@ runs:
         path: |
           .cache/doom-grid/woof-objects
           .cache/doom-grid/freedoom-*.zip
-          .cache/doom-pixels/woof-objects
-          .cache/doom-pixels/freedoom-*.zip
           ~/.cache/emscripten
-        key: engine-${{ runner.os }}-${{ hashFiles('src/experiments/doom-grid/engine/**', 'src/experiments/doom-pixels/engine/**') }}
+        key: engine-${{ runner.os }}-${{ hashFiles('src/experiments/doom-grid/engine/**') }}
         # Objects are cached by a hash of their inputs, so an older cache is safe.
         restore-keys: engine-${{ runner.os }}-
 
@@ -46,5 +43,4 @@ runs:
       with:
         path: |
           public/doom-grid/engine
-          public/doom-pixels/engine
         key: ${{ steps.built.outputs.cache-primary-key }}

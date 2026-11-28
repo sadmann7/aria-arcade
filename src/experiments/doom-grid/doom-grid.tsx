@@ -1,406 +1,454 @@
 "use client";
 
-import { announce, type GridCell } from "@ui-sdk/core";
+import { announce, type GridCell, prepareAnnouncements } from "@ui-sdk/core";
+import { Button } from "@ui-sdk/react/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
 import * as React from "react";
 
-import type { Snapshot } from "./snapshot";
-
+import { Controls, shownControls } from "./controls";
+import { doomKey, pauseCode } from "./keys";
+import { createPainter, type FrameStats } from "./painter";
+import { createPixelGridController, pixelKey, rowKey } from "./pixel-grid";
 import {
-  buildGrid,
-  cellCenter,
-  describeCell,
-  findPath,
-  gridPosition,
-  gridSize,
-  isFocusable,
-  type MapCell,
-  type MapGrid,
-  mapTerrain,
-  type Origin,
-  simplifyPath,
-} from "./grid-map";
-import { cellTones, keys, KeysPopover, Legend } from "./help";
-import { Hud } from "./hud";
+  PixelGridCanvas,
+  PixelGridCell,
+  PixelGridRoot,
+  PixelGridRow,
+} from "./pixel-grid-parts";
 import {
-  type CellMove,
-  createMapGridController,
-  gridCellKey,
-} from "./map-grid";
-import { MapGridCell, MapGridRoot, MapGridRow } from "./map-grid-parts";
+  columnChoices,
+  defaultColumns,
+  gridLinesUpTo,
+  hexColor,
+  pixelCount,
+  resolutionLabel,
+  rowsFor,
+  screenWidth,
+} from "./resolution";
 import { SettingSwitch } from "./setting-switch";
 import { Shell } from "./shell";
-import { weapons } from "./things";
-import { useDoom } from "./use-doom";
-
-const slowPercent = 40;
-const rows = Array.from({ length: gridSize }, (_, row) => row);
-
-interface Latest {
-  grid: MapGrid | null;
-  origin: Origin | null;
-  player: Snapshot["player"] | null;
-  isPauseOnSelect: boolean;
-  isIntermission: boolean;
-}
+import { type DoomFrame, useDoom } from "./use-doom";
 
 export function DoomGrid() {
-  const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  const gridRef = React.useRef<HTMLDivElement>(null);
-  const {
-    snapshot,
-    lines,
-    origin,
-    isIntermission,
-    error,
-    isAudioAvailable,
-    send,
-  } = useDoom(canvasRef);
-  const [isViewShown, setIsViewShown] = React.useState(true);
-  const [isSlow, setIsSlow] = React.useState(false);
-  const [isPauseOnSelect, setIsPauseOnSelect] = React.useState(false);
+  const [columns, setColumns] = React.useState<number>(defaultColumns);
   const [isSoundOn, setIsSoundOn] = React.useState(true);
-  const [controller] = React.useState(createMapGridController);
-  const latest = React.useRef<Latest>({
-    grid: null,
-    origin: null,
-    player: null,
-    isPauseOnSelect: false,
-    isIntermission: false,
-  });
-  const isPausedForTarget = React.useRef(false);
-  const shownOrigin = React.useRef<Origin | null>(null);
-
-  // Walls only change when the view recenters, and finding them tests every
-  // nearby line against every cell edge.
-  const terrain = React.useMemo(
-    () => (origin ? mapTerrain(lines, origin) : null),
-    [lines, origin],
+  const [isPaused, setIsPaused] = React.useState(false);
+  const [isFocused, setIsFocused] = React.useState(false);
+  const [hasFrame, setHasFrame] = React.useState(false);
+  const [stats, setStats] = React.useState<FrameStats | null>(null);
+  const [buildMs, setBuildMs] = React.useState<number | null>(null);
+  const [controller] = React.useState(createPixelGridController);
+  const stageRef = React.useRef<HTMLDivElement>(null);
+  const buildStart = React.useRef(0);
+  const [painter] = React.useState(() =>
+    createPainter({ controller, onStats: setStats }),
   );
-  const grid =
-    terrain && origin && snapshot ? buildGrid(terrain, origin, snapshot) : null;
+  const rows = rowsFor(columns);
+  const showsGrid = columns <= gridLinesUpTo;
+  const isPlaying = isFocused && !isPaused;
+
+  const onFrame = React.useCallback(
+    (frame: DoomFrame) => {
+      setHasFrame(true);
+      painter.receive(frame);
+    },
+    [painter],
+  );
+
+  const { error, isAudioAvailable, send } = useDoom(columns, onFrame);
 
   React.useEffect(() => {
-    latest.current = {
-      grid,
-      origin,
-      player: snapshot ? snapshot.player : null,
-      isPauseOnSelect,
-      isIntermission,
-    };
-    // The recenter effect below moves focus when the view shifts.
-    if (!grid || !origin || !snapshot || shownOrigin.current !== origin) return;
-    const you = gridPosition(origin, snapshot.player.x, snapshot.player.y);
-    if (!gridRef.current?.contains(document.activeElement)) {
-      controller.track(you);
-      return;
-    }
-    const active = controller.active();
-    const cell = active
-      ? grid.mapCells[active.row * gridSize + active.col]
-      : null;
-    if (cell && !isFocusable(cell)) controller.focusCell(you);
-  });
+    prepareAnnouncements(document);
+  }, []);
 
-  React.useEffect(() => {
-    const previous = shownOrigin.current;
-    shownOrigin.current = origin;
-    const active = controller.active();
-    const isFocused = gridRef.current?.contains(document.activeElement);
-    if (!previous || !origin || previous === origin || !active || !isFocused) {
-      return;
-    }
-    const moved = {
-      row: active.row + origin.cy - previous.cy,
-      col: active.col - origin.cx + previous.cx,
-    };
-    const player = latest.current.player;
-    const isInView =
-      moved.row >= 0 &&
-      moved.row < gridSize &&
-      moved.col >= 0 &&
-      moved.col < gridSize;
-    if (isInView) controller.focusCell(moved);
-    else if (player)
-      controller.focusCell(gridPosition(origin, player.x, player.y));
-  }, [origin, controller]);
+  React.useEffect(
+    () =>
+      painter.attach({
+        onDrawn: () => send({ type: "drawn" }),
+      }),
+    [painter, send],
+  );
 
-  const cellAt = (cell: GridCell): MapCell | undefined =>
-    latest.current.grid?.mapCells[cell.row * gridSize + cell.col];
-
-  const setTargetPause = (isPaused: boolean) => {
-    if (isPausedForTarget.current === isPaused) return;
-    isPausedForTarget.current = isPaused;
-    send({ type: "pause", isPaused });
-  };
-
-  const walkTo = (cell: GridCell) => {
-    const { grid: current, origin: shown, player } = latest.current;
-    const target = cellAt(cell);
-    if (!current || !shown || !player || !target) return;
-    if (target.monsters.length > 0 || player.dead) return;
-    const from = gridPosition(shown, player.x, player.y);
-    const path = findPath(current, from, cell);
-    if (!path) {
-      announce("No way there.");
-      return;
-    }
-    if (path.length === 0) return;
-    send({
-      type: "path",
-      points: simplifyPath(path, from).map((point) => cellCenter(shown, point)),
+  React.useLayoutEffect(() => {
+    painter.resize(columns);
+    const started = buildStart.current;
+    if (started === 0) return;
+    const frame = requestAnimationFrame(() => {
+      setBuildMs(performance.now() - started);
     });
-  };
+    return () => cancelAnimationFrame(frame);
+  }, [columns, painter]);
 
-  const onCellMove = (cell: GridCell, move: CellMove) => {
-    const target = cellAt(cell);
-    if (latest.current.isPauseOnSelect) {
-      setTargetPause((target?.monsters.length ?? 0) > 0);
-    }
-    if (move.reason !== "imperative" && !move.shift) walkTo(cell);
-  };
+  React.useEffect(() => {
+    send({ type: "pause", isPaused: !isPlaying });
+  }, [isPlaying, send]);
 
-  const onCellActivate = (cell: GridCell) => {
-    const target = cellAt(cell);
-    if (!target) return;
-    if (latest.current.player?.dead || latest.current.isIntermission) {
-      send({ type: "continue" });
-      return;
-    }
-    const [monster] = target.monsters;
-    if (monster) {
-      setTargetPause(false);
-      send({ type: "fire", id: monster.id });
-    } else if (target.terrain !== "floor" && target.line !== null) {
-      send({ type: "use", line: target.line });
-    } else {
-      walkTo(cell);
-    }
-  };
+  React.useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const held = new Set<number>();
+    const release = () => {
+      for (const key of held) send({ type: "key", isPressed: false, key });
+      held.clear();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey) return;
+      const isDown = event.type === "keydown";
+      if (event.code === pauseCode && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (isDown && !event.repeat) {
+          release();
+          setIsPaused((paused) => !paused);
+        }
+        return;
+      }
+      if (isPaused || event.key === "Tab") return;
+      const key = doomKey(event);
+      if (key === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (isDown && event.repeat) return;
+      send({ type: "key", isPressed: isDown, key });
+      if (isDown) held.add(key);
+      else held.delete(key);
+    };
+    const onFocusIn = () => setIsFocused(true);
+    const onFocusOut = (event: FocusEvent) => {
+      if (stage.contains(event.relatedTarget as Node | null)) return;
+      release();
+      setIsFocused(false);
+    };
+    stage.addEventListener("keydown", onKey, true);
+    stage.addEventListener("keyup", onKey, true);
+    stage.addEventListener("focusin", onFocusIn);
+    stage.addEventListener("focusout", onFocusOut);
+    return () => {
+      release();
+      stage.removeEventListener("keydown", onKey, true);
+      stage.removeEventListener("keyup", onKey, true);
+      stage.removeEventListener("focusin", onFocusIn);
+      stage.removeEventListener("focusout", onFocusOut);
+    };
+  }, [isPaused, send]);
 
-  const onCellKey = (event: KeyboardEvent, cell: GridCell) => {
-    const { grid: current, origin: shown, player } = latest.current;
-    if (!current || !shown || !player) return false;
-    if (event.key === "Escape") {
-      controller.focusCell(gridPosition(shown, player.x, player.y));
-      return true;
-    }
-    if (/^[1-7]$/.test(event.key)) {
-      const isOwned = weapons.some(
-        (weapon) =>
-          weapon.key === event.key &&
-          (player.weapons & (1 << weapon.index)) !== 0,
-      );
-      if (isOwned) send({ type: "weapon", key: event.key });
-      else announce("You don't have that weapon.");
-      return true;
-    }
-    if (event.key.toLowerCase() !== "t") return false;
-    const you = gridPosition(shown, player.x, player.y);
-    const targets = current.mapCells
-      .filter((candidate) => candidate.monsters.length > 0)
-      .sort(
-        (a, b) =>
-          Number(isInSight(b)) - Number(isInSight(a)) ||
-          distance(a, you) - distance(b, you),
-      );
-    if (targets.length === 0) {
-      announce("No monsters nearby.");
-      return true;
-    }
-    const index = targets.findIndex(
-      (target) => target.row === cell.row && target.col === cell.col,
-    );
-    const next = targets[(index + 1) % targets.length];
-    if (next) {
-      if (latest.current.isPauseOnSelect) setTargetPause(true);
-      controller.focusCell(next);
-    }
-    return true;
-  };
-
-  const settings = (
-    <section aria-label="Settings" className="flex flex-col gap-3 pt-1">
-      <p aria-hidden="true" className="arcade-label">
-        Settings
-      </p>
-      <div className="border-t border-divider">
-        <SettingSwitch
-          label="Show 3D view"
-          isChecked={isViewShown}
-          onCheckedChange={setIsViewShown}
-        />
-        <SettingSwitch
-          label="Slow"
-          isChecked={isSlow}
-          onCheckedChange={(isChecked) => {
-            setIsSlow(isChecked);
-            send({ type: "speed", percent: isChecked ? slowPercent : 100 });
-          }}
-        />
-        <SettingSwitch
-          label="Sound"
-          isChecked={isSoundOn && isAudioAvailable}
-          isDisabled={!isAudioAvailable}
-          description={
-            isAudioAvailable ? undefined : "Needs HTTPS or localhost"
-          }
-          onCheckedChange={(isChecked) => {
-            setIsSoundOn(isChecked);
-            send({ type: "sound", isMuted: !isChecked });
-          }}
-        />
-        <SettingSwitch
-          label="Pause on select"
-          isChecked={isPauseOnSelect}
-          onCheckedChange={(isChecked) => {
-            setIsPauseOnSelect(isChecked);
-            if (!isChecked) setTargetPause(false);
-          }}
-        />
-      </div>
-    </section>
+  const describe = React.useCallback(
+    ({ row, col }: GridCell) =>
+      `${hexColor(painter.colorAt(row, col))}, row ${row + 1}, column ${col + 1}`,
+    [painter],
   );
+
+  const changeColumns = (value: number) => {
+    if (value === columns) return;
+    buildStart.current = performance.now();
+    setBuildMs(null);
+    setStats(null);
+    setColumns(value);
+    send({ type: "resolution", columns: value });
+    announce(
+      `${resolutionLabel(value)}, ${pixelCount(value).toLocaleString("en-US")} cells.`,
+    );
+  };
+
+  const togglePause = () => {
+    setIsPaused((paused) => !paused);
+  };
+
+  const status = error
+    ? null
+    : !hasFrame
+      ? "Loading Freedoom…"
+      : isPaused
+        ? "Paused. Arrow keys move between pixels; P plays again."
+        : isFocused
+          ? null
+          : "Click the screen or tab to it to play.";
 
   return (
     <Shell
       tape="01"
-      tags={["Freedoom phase 2", "Screen reader"]}
+      tags={["Freedoom phase 2", "Keyboard"]}
       title="Doom Grid"
-      kicker="24 × 24 cells · 64 map units each · north up"
-      hints={keys}
-      footerEnd={<KeysPopover />}
-      stageClassName="@container flex-col justify-center gap-4 p-4 [--map:min(432px,100cqw)] lg:[--map:max(240px,min(calc(100dvh-468px),calc((100cqw-24px)*432/872)))]"
+      kicker="One UI SDK grid cell per pixel"
+      hints={shownControls}
+      footerEnd={<Controls />}
+      stageClassName="@container items-center justify-center p-4 [--screen:100cqw] lg:[--screen:max(320px,min(calc(100cqw-70px),calc((100dvh-380px)*1.6)))]"
       panel={
         <>
-          <Hud
-            snapshot={snapshot}
-            isFailed={error !== null}
-            onWeaponChange={(key) => send({ type: "weapon", key })}
-          />
-          {settings}
+          <Readout columns={columns} stats={stats} buildMs={buildMs} />
+          <Select
+            value={String(columns)}
+            onValueChange={(value) => {
+              if (typeof value === "string") changeColumns(Number(value));
+            }}
+          >
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <SelectLabel className="arcade-label">Resolution</SelectLabel>
+                <span aria-hidden="true" className="arcade-label">
+                  Grid lines up to {gridLinesUpTo}
+                </span>
+              </div>
+              <SelectTrigger className="group flex items-center justify-between gap-2 border-[1.5px] border-foreground px-2.5 py-[7px] font-mono text-base leading-[22px] font-medium hover:bg-white/5 data-open:bg-white/5">
+                <SelectValue />
+                <span
+                  aria-hidden="true"
+                  className="font-sans text-xs leading-4 group-data-open:rotate-180"
+                >
+                  ▾
+                </span>
+              </SelectTrigger>
+            </div>
+            <SelectContent className="arcade-panel m-0 min-w-(--anchor-width) p-1 text-foreground">
+              {columnChoices.map((choice) => (
+                <SelectItem
+                  key={choice}
+                  value={String(choice)}
+                  label={resolutionLabel(choice)}
+                  className="group flex cursor-pointer justify-between gap-4 px-2.5 py-[3px] font-mono text-sm leading-5 text-secondary-foreground select-none data-highlighted:bg-muted data-highlighted:text-foreground data-selected:bg-foreground data-selected:text-background"
+                >
+                  <span>{resolutionLabel(choice)}</span>
+                  <span
+                    className={`text-[13px] leading-5 group-data-selected:text-background ${choice > screenWidth ? "text-accent" : "text-muted-foreground"}`}
+                  >
+                    {pixelCount(choice).toLocaleString("en-US")} cells
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </>
       }
     >
-      {error ? (
-        <p role="alert" className="text-[15px] leading-5 text-primary">
-          {error}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap items-center justify-center gap-6">
-        <div className="flex w-[calc(var(--map)*440/432)] max-w-full flex-col justify-between gap-3 lg:h-[calc(var(--map)+28px)]">
-          <div aria-hidden="true" className="flex justify-between">
-            <span className="arcade-label">3D view</span>
-            <span className="arcade-label">4 : 3</span>
-          </div>
-          {isViewShown && !error ? (
-            <canvas
-              ref={canvasRef}
-              aria-hidden
-              className="aspect-4/3 w-full border border-border bg-black [image-rendering:pixelated]"
-            />
-          ) : (
-            <p className="grid aspect-4/3 w-full place-content-center border border-dashed border-border text-[15px] leading-5 text-muted-foreground">
-              {error ? "No view." : "3D view is off."}
-            </p>
-          )}
-          <Legend />
+      <div className="flex w-(--screen) max-w-full flex-col gap-2.5">
+        <div aria-hidden="true" className="flex justify-between gap-3">
+          <span className="arcade-label text-foreground">
+            Doom screen · {resolutionLabel(columns)}
+          </span>
+          {isPaused ? (
+            <span className="arcade-label flex items-center gap-2 text-accent">
+              <span className="size-2 bg-accent" />
+              Paused
+            </span>
+          ) : null}
         </div>
-        <div className="flex flex-col gap-3">
-          <div aria-hidden="true" className="flex justify-between">
-            <span className="arcade-label text-foreground">Map · grid</span>
-            <span className="arcade-label">N ↑</span>
-          </div>
-          <MapGridRoot
-            ref={gridRef}
-            aria-label="Map"
-            aria-describedby="doom-grid-keys"
-            controller={controller}
-            onBlur={(event) => {
-              const next = event.relatedTarget;
-              if (
-                !(next instanceof Node) ||
-                !event.currentTarget.contains(next)
-              ) {
-                setTargetPause(false);
+        <div
+          ref={stageRef}
+          data-paused={isPaused ? "" : undefined}
+          className="group relative my-1 aspect-8/5 w-full min-w-0 overflow-hidden bg-black outline-[1.5px] outline-offset-[3px] outline-foreground outline-solid focus-within:outline-primary"
+        >
+          {error ? (
+            <div
+              role="alert"
+              className="grid size-full place-content-center gap-1 p-6 text-center"
+            >
+              <p className="font-medium">Freedoom didn&apos;t load.</p>
+              <p className="text-sm text-muted-foreground">{error}</p>
+            </div>
+          ) : (
+            <PixelGrid
+              key={columns}
+              columns={columns}
+              rows={rows}
+              controller={controller}
+              describe={describe}
+            />
+          )}
+          {showsGrid ? (
+            <div
+              aria-hidden="true"
+              style={
+                {
+                  "--cell-width": `${100 / columns}%`,
+                  "--cell-height": `${100 / rows}%`,
+                } as React.CSSProperties
               }
-            }}
-            onCellMove={onCellMove}
-            onCellActivate={onCellActivate}
-            onCellKey={onCellKey}
-            className="grid size-(--map) grid-rows-24 gap-px bg-background outline-1 outline-border select-none"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,color-mix(in_srgb,var(--color-background)_60%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_srgb,var(--color-background)_60%,transparent)_1px,transparent_1px)] bg-size-[var(--cell-width)_var(--cell-height)]"
+            />
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 pt-1.5">
+          <p
+            aria-live="polite"
+            className="min-h-5 min-w-0 flex-1 text-[15px] leading-5 text-secondary-foreground"
           >
-            {rows.map((row) => (
-              <MapGridRow
-                key={row}
-                className="grid min-h-0 grid-cols-24 gap-px"
-              >
-                {rows.map((col) => {
-                  const cell = grid?.mapCells[row * gridSize + col];
-                  return (
-                    <MapGridCell
-                      key={col}
-                      id={gridCellKey({ row, col })}
-                      row={row}
-                      col={col}
-                      isExpanded={
-                        cell?.terrain === "door" && cell.door
-                          ? cell.door.open > 0 || cell.door.isMoving
-                          : undefined
-                      }
-                      aria-label={
-                        cell && snapshot ? describeCell(cell, snapshot) : "Wall"
-                      }
-                      isDisabled={!cell || !isFocusable(cell)}
-                      className={cellClass(cell)}
-                    >
-                      <span aria-hidden>{cellGlyph(cell)}</span>
-                    </MapGridCell>
-                  );
-                })}
-              </MapGridRow>
-            ))}
-          </MapGridRoot>
+            {status}
+          </p>
+          <section
+            aria-label="Settings"
+            className="flex flex-wrap items-center gap-x-5 gap-y-3"
+          >
+            <SettingSwitch
+              label="Sound"
+              isChecked={isSoundOn && isAudioAvailable}
+              isDisabled={!isAudioAvailable}
+              description={
+                isAudioAvailable ? undefined : "Needs HTTPS or localhost"
+              }
+              onCheckedChange={(isChecked) => {
+                setIsSoundOn(isChecked);
+                send({ type: "sound", isMuted: !isChecked });
+              }}
+            />
+            <Button
+              onClick={togglePause}
+              className="flex items-center gap-2 bg-accent px-3 py-1.5 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
+            >
+              <svg aria-hidden="true" viewBox="0 0 10 12" className="h-3 w-2.5">
+                {isPaused ? (
+                  <polygon points="0,0 10,6 0,12" fill="currentColor" />
+                ) : (
+                  <path
+                    d="M0 0h3.5v12H0zM6.5 0H10v12H6.5z"
+                    fill="currentColor"
+                  />
+                )}
+              </svg>
+              {isPaused ? "Play" : "Pause"}
+            </Button>
+          </section>
         </div>
       </div>
-      <p id="doom-grid-keys" hidden>
-        Arrows walk to the cell they reach. Shift with an arrow looks without
-        walking. Enter fires at a monster, opens a door, or walks to the cell. T
-        jumps to the next monster, nearest in sight first, and Escape back to
-        you. Number keys 1 to 7 switch weapons.
-      </p>
     </Shell>
   );
 }
 
-function isInSight(cell: MapCell) {
-  return cell.monsters.some((monster) => monster.isVisible);
+interface PixelGridProps {
+  columns: number;
+  rows: number;
+  controller: ReturnType<typeof createPixelGridController>;
+  describe: (cell: GridCell) => string;
 }
 
-function distance(a: GridCell, b: GridCell) {
-  return Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
+const PixelGrid = React.memo(function PixelGrid({
+  columns,
+  rows,
+  controller,
+  describe,
+}: PixelGridProps) {
+  const [shown, setShown] = React.useState({ current: 0, previous: 0 });
+  const rowIndexes = [...new Set([shown.previous, shown.current])].toSorted(
+    (a, b) => a - b,
+  );
+  const reveal = React.useCallback(({ row }: GridCell) => {
+    setShown((last) =>
+      last.current === row ? last : { current: row, previous: last.current },
+    );
+  }, []);
+  const columnIndexes = Array.from({ length: columns }, (_, col) => col);
+  return (
+    <PixelGridRoot
+      rows={rows}
+      columns={columns}
+      controller={controller}
+      describe={describe}
+      reveal={reveal}
+      aria-label={`Doom screen, ${resolutionLabel(columns)}`}
+      style={
+        {
+          "--columns": columns,
+          "--rows": rows,
+        } as React.CSSProperties
+      }
+      className="relative isolate size-full"
+    >
+      <PixelGridCanvas className="pointer-events-none absolute inset-0 -z-10 size-full [image-rendering:pixelated]" />
+      {rowIndexes.map((row) => (
+        <PixelGridRow
+          key={row}
+          id={rowKey(row)}
+          row={row}
+          style={{ top: `${(row * 100) / rows}%` }}
+          className="absolute inset-x-0 grid h-[calc(100%/var(--rows))] grid-cols-[repeat(var(--columns),1fr)]"
+        >
+          {columnIndexes.map((col) => (
+            <PixelGridCell
+              key={col}
+              id={pixelKey(row, col)}
+              row={row}
+              col={col}
+              className="outline-none group-data-paused:focus-visible:relative group-data-paused:focus-visible:z-10 group-data-paused:focus-visible:shadow-[0_0_12px_var(--color-primary)] group-data-paused:focus-visible:outline-[2.5px] group-data-paused:focus-visible:outline-offset-1 group-data-paused:focus-visible:outline-primary group-data-paused:focus-visible:outline-solid"
+            />
+          ))}
+        </PixelGridRow>
+      ))}
+    </PixelGridRoot>
+  );
+});
+
+interface ReadoutProps {
+  columns: number;
+  stats: FrameStats | null;
+  buildMs: number | null;
 }
 
-function cellGlyph(cell: MapCell | undefined) {
-  if (!cell) return "";
-  if (cell.isPlayer) return "@";
-  const [monster] = cell.monsters;
-  if (monster) return "M";
-  if (cell.terrain === "door") {
-    return cell.door && cell.door.open > 0 ? "▯" : "▮";
-  }
-  if (cell.terrain === "exit") return "⇥";
-  if (cell.items.length > 0) return "•";
-  return "";
+function Readout({ columns, stats, buildMs }: ReadoutProps) {
+  const total = pixelCount(columns);
+  const empty = "—";
+  return (
+    <section aria-label="Cost" className="arcade-panel">
+      <p
+        aria-hidden="true"
+        className="arcade-panel-head arcade-label text-foreground"
+      >
+        Cost
+      </p>
+      <dl className="arcade-panel-row pt-3.5 pb-2.5">
+        <div className="arcade-stat">
+          <dt className="arcade-label">FPS</dt>
+          <dd className="flex items-baseline gap-2">
+            <span className="arcade-readout text-[44px] leading-12 tracking-[-0.04em] text-accent">
+              {stats ? stats.fps.toFixed(1) : empty}
+            </span>
+            {stats ? (
+              <span className="text-[13px] leading-4 text-muted-foreground">
+                engine {Math.round(stats.engineFps)}
+              </span>
+            ) : null}
+          </dd>
+        </div>
+      </dl>
+      <dl className="arcade-panel-row pt-2.5 pb-3.5">
+        <Stat label="Cells" value={total.toLocaleString("en-US")} />
+        <Stat
+          label="Changed"
+          value={
+            stats ? Math.round(stats.changed).toLocaleString("en-US") : empty
+          }
+        />
+      </dl>
+      <dl className="arcade-panel-row pt-2.5 pb-3.5">
+        <Stat
+          label="Frame"
+          value={stats ? `${stats.frameMs.toFixed(1)} ms` : empty}
+        />
+        <Stat
+          label="Script"
+          value={stats ? `${stats.scriptMs.toFixed(1)} ms` : empty}
+        />
+        <Stat
+          label="Built"
+          value={buildMs === null ? empty : `${Math.round(buildMs)} ms`}
+        />
+      </dl>
+    </section>
+  );
 }
 
-function cellClass(cell: MapCell | undefined) {
-  const base =
-    "flex min-w-0 items-center justify-center font-heavy text-[calc(var(--map)*12/432)] leading-none outline-none focus-visible:z-10 focus-visible:outline-[2.5px] focus-visible:outline-offset-1 focus-visible:outline-primary";
-  if (!cell || !isFocusable(cell)) return base;
-  if (cell.isPlayer) return `${base} ${cellTones.you}`;
-  if (cell.monsters.length > 0) return `${base} ${cellTones.monster}`;
-  if (cell.terrain === "door") return `${base} ${cellTones.door}`;
-  if (cell.terrain === "exit") return `${base} ${cellTones.exit}`;
-  if (cell.items.length > 0) return `${base} ${cellTones.item}`;
-  return `${base} ${cellTones.floor}`;
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="arcade-stat">
+      <dt className="arcade-label">{label}</dt>
+      <dd className="arcade-readout text-[22px] leading-7 tracking-[-0.02em]">
+        {value}
+      </dd>
+    </div>
+  );
 }
