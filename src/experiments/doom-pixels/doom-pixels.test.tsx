@@ -239,7 +239,13 @@ async function sendFrame(color: number, frame: number) {
 }
 
 function stubCanvas() {
-  const fills: { x: number; y: number; style: string }[][] = [];
+  const fills: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    style: string;
+  }[][] = [];
   let style = "";
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
     () =>
@@ -247,8 +253,8 @@ function stubCanvas() {
         set fillStyle(next: string) {
           style = next;
         },
-        fillRect: (x: number, y: number) => {
-          fills.at(-1)?.push({ x, y, style });
+        fillRect: (x: number, y: number, width: number, height: number) => {
+          fills.at(-1)?.push({ x, y, width, height, style });
         },
       }) as unknown as CanvasRenderingContext2D,
   );
@@ -268,7 +274,13 @@ it("paints each frame into the grid's canvas one cell at a time", async () => {
   nextFrame();
   await sendFrame(0x102030, 1);
   expect(fills[0]).toHaveLength(16_000);
-  expect(fills[0]?.[0]).toEqual({ x: 0, y: 0, style: "rgb(16 32 48)" });
+  expect(fills[0]?.[0]).toEqual({
+    x: 0,
+    y: 0,
+    width: 1,
+    height: 1,
+    style: "rgb(16 32 48)",
+  });
   expect(fills[0]?.at(-1)).toMatchObject({ x: 159, y: 99 });
 
   nextFrame();
@@ -297,8 +309,8 @@ it("repaints only the cells that changed", async () => {
   );
   await vi.waitFor(() => expect(fills[1]).toHaveLength(2));
   expect(fills[1]).toEqual([
-    { x: 7, y: 40, style: "rgb(248 248 248)" },
-    { x: 9, y: 41, style: "rgb(248 248 248)" },
+    { x: 7, y: 40, width: 1, height: 1, style: "rgb(248 248 248)" },
+    { x: 9, y: 41, width: 1, height: 1, style: "rgb(248 248 248)" },
   ]);
   vi.restoreAllMocks();
 });
