@@ -166,18 +166,48 @@ function createQuadBrush(
   };
 }
 
+const softwareRenderers =
+  /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+export function isSoftwareRenderer(renderer: string) {
+  return softwareRenderers.test(renderer);
+}
+
+let hasGpu: boolean | undefined;
+
+// A software WebGL renderer draws quads on the CPU, far slower than fillRect.
+function detectGpu() {
+  if (hasGpu !== undefined) return hasGpu;
+  const gl = document.createElement("canvas").getContext("webgl2", {
+    failIfMajorPerformanceCaveat: true,
+  });
+  if (!gl) {
+    hasGpu = false;
+    return hasGpu;
+  }
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = info
+    ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+    : "";
+  hasGpu = !isSoftwareRenderer(renderer);
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return hasGpu;
+}
+
 export function createCellBrush(
   canvas: HTMLCanvasElement,
   columns: number,
   rows: number,
 ): CellBrush | null {
   // Unchanged cells keep last frame's pixels, so the buffer must survive.
-  const gl = canvas.getContext("webgl2", {
-    alpha: false,
-    antialias: false,
-    depth: false,
-    preserveDrawingBuffer: true,
-  });
+  const gl = detectGpu()
+    ? canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        preserveDrawingBuffer: true,
+      })
+    : null;
   if (gl) {
     const brush = createQuadBrush(canvas, gl, columns, rows);
     if (brush) return brush;
