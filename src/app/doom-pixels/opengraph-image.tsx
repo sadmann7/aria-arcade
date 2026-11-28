@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 export const alt =
   "Doom pixels on Aria Arcade: a white game case with a pixel monster beside its title.";
-export const size = { width: 1200, height: 630 };
+export const size = { width: 2400, height: 1260 };
 export const contentType = "image/png";
 
 export default async function Image() {
