@@ -13,5 +13,4 @@ next-env.d.ts
 # Doom engine builds and downloads, written by pnpm setup:engine
 /.cache/
 /public/doom-grid/engine/
-/public/doom-pixels/engine/
 /.playwright-mcp/

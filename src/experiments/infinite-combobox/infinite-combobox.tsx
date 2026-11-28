@@ -495,7 +495,7 @@ export function InfiniteCombobox() {
 
   return (
     <Shell
-      tape="03"
+      tape="02"
       tags={["Keyboard", "Screen reader"]}
       title="Infinite Combobox"
       kicker={`${BOTTOM} layers down · escape climbs up one at a time`}

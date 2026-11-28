@@ -20,9 +20,8 @@ export function SettingSwitch({
 }: SettingSwitchProps) {
   const descriptionId = React.useId();
   return (
-    <div className="flex flex-col gap-1 border-b border-divider py-2.5">
-      <label className="flex items-center justify-between gap-4 text-[15px] leading-5">
-        {label}
+    <div className="flex items-center gap-2">
+      <label className="flex items-center gap-2 text-[15px] leading-5 whitespace-nowrap">
         <Switch
           checked={isChecked}
           disabled={isDisabled}
@@ -32,6 +31,7 @@ export function SettingSwitch({
         >
           <SwitchThumb className="size-3.5 bg-muted-foreground transition-transform data-checked:translate-x-5 data-checked:bg-background motion-reduce:transition-none" />
         </Switch>
+        {label}
       </label>
       {description ? (
         <span id={descriptionId} className="text-xs text-muted-foreground">

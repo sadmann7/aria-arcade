@@ -33,10 +33,7 @@ const objects = join(cache, "woof-objects");
 const output = join(root, "public", "doom-grid", "engine");
 const staging = join(cache, "engine-staging");
 const linkMap = join(cache, "woof-link.map");
-const patches = ["woof.patch", "doom-grid.patch"].map((name) =>
-  join(here, name),
-);
-const ownSources = ["doom_grid.c", "doom_grid.h"];
+const patch = join(here, "woof.patch");
 
 const woofRepository = "https://github.com/fabiangreffrath/woof";
 const woofCommit = "f28403885a48cfd90cfb9e1f92aaabb16361df8a";
@@ -68,7 +65,6 @@ const addedSources = [
   "src/wadsmith_audio.c",
   "src/wadsmith_net.c",
   "src/wadsmith_unused.c",
-  "src/doom_grid.c",
 ];
 const oplSources = ["opl.c", "opl3.c", "opl_emu.c", "opl_queue.c"];
 const thirdParty = [
@@ -105,10 +101,7 @@ function prepareSource() {
     repository: woofRepository,
     commit: woofCommit,
   });
-  for (const patch of patches) gitIn(source, ["apply", patch]);
-  for (const name of ownSources) {
-    copyFileSync(join(here, name), join(source, "src", name));
-  }
+  gitIn(source, ["apply", patch]);
 }
 
 fetchFreedoom();
@@ -446,8 +439,6 @@ function writeSourceArchive() {
   mkdirSync(join(extras, "doom-grid"), { recursive: true });
   for (const name of [
     "woof.patch",
-    "doom-grid.patch",
-    ...ownSources,
     "build.mjs",
     "engine-files.mjs",
     "LICENSE",
@@ -462,11 +453,8 @@ function writeSourceArchive() {
       `woof/ is Woof ${woofVersion}, commit ${woofCommit}, from`,
       `${woofRepository}. Woof is under the GNU GPL, version 2, in woof/COPYING.`,
       "",
-      "doom-grid/woof.patch ports Woof to the browser, as Wadsmith does, and",
-      "doom-grid/doom-grid.patch with doom_grid.c and doom_grid.h adds the state",
-      "export and grid input. Apply both from inside woof/ with",
-      "patch -p1 < ../doom-grid/woof.patch, then doom-grid.patch, and copy the",
-      "two doom_grid files into woof/src.",
+      "doom-grid/woof.patch ports Woof to the browser, as Wadsmith does.",
+      "Apply it from inside woof/ with patch -p1 < ../doom-grid/woof.patch.",
       "",
       "doom-grid/build.mjs builds woof.js and woof.wasm with Emscripten 7.0.0",
       "and lists every source file and compiler flag. It expects Aria Arcade's",

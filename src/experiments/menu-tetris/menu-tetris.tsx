@@ -364,7 +364,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
 
   return (
     <Shell
-      tape="04"
+      tape="03"
       tags={["Keyboard", "Screen reader"]}
       title="Menu Tetris"
       kicker="Toolbars · menubars · tab lists · arrow every cell to clear"

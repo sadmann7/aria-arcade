@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   columnChoices,
   downsample,
+  gridLinesUpTo,
   hexColor,
   pixelCount,
   resolutionLabel,
   rowsFor,
+  showsGridLines,
 } from "./resolution";
 
 describe("resolution", () => {
@@ -29,6 +31,16 @@ describe("resolution", () => {
     );
     const colors = downsample(rgba, 4, 2, 2, 1);
     expect([...colors].map(hexColor)).toEqual(["#f80000", "#0040c0"]);
+  });
+
+  it("shows grid lines down to smaller cells while paused", () => {
+    expect(showsGridLines(832, 320, false)).toBe(false);
+    expect(showsGridLines(832, 320, true)).toBe(true);
+    expect(showsGridLines(1664, 320, false)).toBe(true);
+    expect(gridLinesUpTo(832, false)).toBe(192);
+    expect(gridLinesUpTo(832, true)).toBe(320);
+    expect(gridLinesUpTo(1664, true)).toBe(640);
+    expect(gridLinesUpTo(0, true)).toBeUndefined();
   });
 
   it("writes colors as six digit hex", () => {

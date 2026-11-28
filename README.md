@@ -11,9 +11,9 @@ pnpm install
 pnpm dev
 ```
 
-## Doom grid and Doom pixels
+## Doom grid
 
-The Doom grid and Doom pixels run the [Woof](https://github.com/fabiangreffrath/woof) engine, built to WebAssembly, on [Freedoom](https://freedoom.github.io/). Neither is committed, so build them once before opening `/doom-grid` or `/doom-pixels`:
+Doom grid runs the [Woof](https://github.com/fabiangreffrath/woof) engine, built to WebAssembly, on [Freedoom](https://freedoom.github.io/). Neither is committed, so build them once before opening `/doom-grid`:
 
 ```shell
 pnpm setup:engine
