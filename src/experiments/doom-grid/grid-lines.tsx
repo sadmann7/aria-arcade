@@ -49,9 +49,10 @@ function devicePixels(box: number | undefined, estimate: number) {
     : Math.round(estimate);
 }
 
-// The first device pixel the pixelated screen canvas samples from a cell.
+// The first device pixel the pixelated screen canvas paints a cell on.
+// Chromium and WebKit both round a cell edge on a half pixel up.
 function cellStart(index: number, size: number, count: number) {
-  return Math.ceil((index * size) / count - 0.5);
+  return Math.round((index * size) / count);
 }
 
 interface GridLinesProps {

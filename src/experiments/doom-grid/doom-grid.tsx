@@ -234,7 +234,7 @@ export function DoomGrid() {
         </>
       }
     >
-      <div className="flex w-(--screen) max-w-full flex-col gap-2.5">
+      <div className="flex w-[round(down,var(--screen),8px)] max-w-full flex-col gap-2.5">
         <div aria-hidden="true" className="flex justify-between gap-3">
           <span className="arcade-label text-foreground">
             Doom screen · {resolutionLabel(columns)}
