@@ -79,6 +79,7 @@ export function SpanWaterfall({
             Collapse spans
           </Button>
           <Button
+            data-agent-confirm="Resets the time window to the full trace."
             onClick={onResetWindow}
             className="rounded-control border border-border bg-white/5 px-2.5 py-1 font-ui text-xs text-foreground hover:bg-white/10"
           >

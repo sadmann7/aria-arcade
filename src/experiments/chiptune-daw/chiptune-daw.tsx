@@ -20,7 +20,12 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import { getJamAgent, type JamRoutine, registerDawWebMcp } from "./agent";
+import {
+  getJamAgent,
+  hasWebMcp,
+  type JamRoutine,
+  registerDawWebMcp,
+} from "./agent";
 import { Arrangement } from "./arrangement";
 import { createSynthEngine, type SynthEngine } from "./audio";
 import {
@@ -55,6 +60,10 @@ const INITIAL_METERS: MeterLevels = {
   drumBus: 0,
   synthBus: 0,
 };
+
+function subscribeToNothing() {
+  return () => {};
+}
 
 function isSpaceTarget(element: Element | null) {
   return (
@@ -93,7 +102,13 @@ export function ChiptuneDaw() {
   const [currentStep, setCurrentStep] = React.useState(0);
   const [meters, setMeters] = React.useState<MeterLevels>(INITIAL_METERS);
   const [agentStatus, setAgentStatus] = React.useState(
-    "Agent bridge ready. Run a jam routine or drive controls via WebMCP.",
+    "Agent bridge ready. Run a jam routine or drive controls through window.chiptuneAgent.",
+  );
+
+  const isWebMcpReady = React.useSyncExternalStore(
+    subscribeToNothing,
+    hasWebMcp,
+    () => false,
   );
 
   const engineRef = React.useRef<SynthEngine | null>(null);
@@ -259,6 +274,9 @@ export function ChiptuneDaw() {
             className="silk-glass flex items-center gap-1.5 rounded-control px-2 py-1.5"
           >
             <Toggle
+              data-agent-confirm={
+                isPlaying ? undefined : "Starts playing sound."
+              }
               aria-keyshortcuts={playHint.ariaKeyshortcuts}
               pressed={isPlaying}
               onPressedChange={setPlayback}
@@ -275,6 +293,9 @@ export function ChiptuneDaw() {
             </ToolbarButton>
             <ToolbarSeparator className="mx-0.5 h-4 w-px bg-white/15" />
             <Toggle
+              data-agent-confirm={
+                isPlaying && isMuted ? "Turns the sound back on." : undefined
+              }
               aria-keyshortcuts={muteHint.ariaKeyshortcuts}
               pressed={isMuted}
               onPressedChange={setIsMuted}
@@ -375,6 +396,7 @@ export function ChiptuneDaw() {
                   eqBands={eqBands}
                   onEqBandsChange={setEqBands}
                   meters={isPlaying ? meters : INITIAL_METERS}
+                  isPlaying={isPlaying}
                 />
               </ResizablePanel>
             </Resizable>
@@ -425,7 +447,9 @@ export function ChiptuneDaw() {
           ))}
         </ul>
         <span className="font-mono text-xs text-muted-foreground">
-          WebMCP &amp; window.chiptuneAgent active
+          {isWebMcpReady
+            ? "WebMCP & window.chiptuneAgent ready"
+            : "window.chiptuneAgent ready"}
         </span>
       </footer>
     </main>
