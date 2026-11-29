@@ -50,6 +50,25 @@ const snakeEmpty: [number, number, number][] = [
 ];
 
 export const previews: Record<string, Preview> = {
+  "agent-advance": {
+    surface: violet,
+    behavior: "Agent bridge · Toolbar",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="26" y="4" width="52" height="36" fill={ink} />
+        <rect x="32" y="10" width="20" height="4" fill={emerald} />
+        <rect x="32" y="18" width="30" height="4" fill={ink} stroke={sky} />
+        <rect x="32" y="26" width="16" height="4" fill={emerald} />
+        <g fill={ink}>
+          <rect x="16" y="50" width="8" height="24" />
+          <rect x="8" y="58" width="24" height="8" />
+        </g>
+        <circle cx="76" cy="66" r="6" fill={amber} />
+        <circle cx="90" cy="58" r="6" fill={amber} />
+        <rect x="44" y="60" width="16" height="4" fill={ink} />
+      </svg>
+    ),
+  },
   "calendar-snake": {
     surface: "#c9c5d2",
     behavior: "Calendar grid · Selection",
