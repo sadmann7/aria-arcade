@@ -140,24 +140,6 @@ describe("MotionEditor", () => {
     ]);
   });
 
-  test("applies a layer's easing to every span in it", async () => {
-    const user = userEvent.setup();
-    render(<MotionEditor />);
-
-    const result = await agent.act({
-      steps: [
-        { ref: "Keyframe tracks", action: "setValue", args: ["layer-prism"] },
-      ],
-    });
-    expect(result.ok, result.error?.message).toBe(true);
-    const before = screen.getAllByText("Linear").length;
-    await user.click(
-      screen.getByRole("button", { name: "Easing & asset shelf" }),
-    );
-    await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
-    expect(screen.getAllByText("Linear").length).toBe(before + 3);
-  });
-
   test("shows the live scene, new layers included, in the camera viewport", async () => {
     const user = userEvent.setup();
     const { container } = render(<MotionEditor />);
@@ -176,6 +158,24 @@ describe("MotionEditor", () => {
       screen.getByRole("button", { name: "Add Starburst layer" }),
     );
     expect(cameraLayers()).toHaveLength(4);
+  });
+
+  test("applies a layer's easing to every span in it", async () => {
+    const user = userEvent.setup();
+    render(<MotionEditor />);
+
+    const result = await agent.act({
+      steps: [
+        { ref: "Keyframe tracks", action: "setValue", args: ["layer-prism"] },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    const before = screen.getAllByText("Linear").length;
+    await user.click(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
+    await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
+    expect(screen.getAllByText("Linear").length).toBe(before + 3);
   });
 
   test("leaves Space to a focused button", async () => {
