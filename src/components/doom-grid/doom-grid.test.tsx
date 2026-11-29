@@ -449,6 +449,43 @@ it("repaints only the cells that changed, a run of one color at a time", async (
   vi.restoreAllMocks();
 });
 
+it("ends a run at the last cell that changed this frame", async () => {
+  const { fills, nextFrame } = stubCanvas();
+  render(<DoomGrid />);
+  nextFrame();
+  await sendFrame(0x080808, 1);
+  const colors = new Int32Array(64_000).fill(0x080808);
+  colors[320 * 40 + 7] = 0xf8f8f8;
+  colors[320 * 40 + 8] = 0x101010;
+  nextFrame();
+  act(() =>
+    reply({
+      type: "frame",
+      buffer: colors.slice().buffer,
+      columns: 320,
+      rows: 200,
+      engineFrame: 2,
+    }),
+  );
+  await vi.waitFor(() => expect(fills[1]).toHaveLength(2));
+  colors[320 * 40 + 7] = 0x101010;
+  nextFrame();
+  act(() =>
+    reply({
+      type: "frame",
+      buffer: colors.buffer,
+      columns: 320,
+      rows: 200,
+      engineFrame: 3,
+    }),
+  );
+  await vi.waitFor(() => expect(fills[2]).toHaveLength(1));
+  expect(fills[2]).toEqual([
+    { x: 7, y: 40, width: 1, height: 1, style: "rgb(16 16 16)" },
+  ]);
+  vi.restoreAllMocks();
+});
+
 it("reads out the color of the pixel under a paused cell", async () => {
   render(<DoomGrid />);
   await sendFrame(0x102030, 1);

@@ -75,6 +75,7 @@ function createFillRectBrush(
         let width = 1;
         while (
           col + width < columns &&
+          at + width < count &&
           changed[at + width] === index + width &&
           colors[index + width] === color
         ) {
