@@ -48,6 +48,8 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let clockStart = 0;
 let clockFrames = 0;
 const heldByPlayer = new Set<GbaButton>();
+const pressedSinceTick = new Set<GbaButton>();
+const releaseAfterTick = new Set<GbaButton>();
 const jobs: PressJob[] = [];
 
 function post(message: ConsoleResponse, transfer: Transferable[] = []) {
@@ -85,6 +87,9 @@ function tick() {
   if (job && job.hold > 0) for (const button of job.buttons) held.add(button);
   gba.setHeld(held);
   gba.advanceFrame();
+  pressedSinceTick.clear();
+  for (const button of releaseAfterTick) heldByPlayer.delete(button);
+  releaseAfterTick.clear();
   if (!job) return;
   if (job.hold > 0) job.hold -= 1;
   else job.settle -= 1;
@@ -140,6 +145,8 @@ function boot(rom: ArrayBuffer) {
   stopClock();
   jobs.length = 0;
   heldByPlayer.clear();
+  pressedSinceTick.clear();
+  releaseAfterTick.clear();
   gba = createGba(bios, rom);
   postFrame();
   if (isRunning) startClock();
@@ -175,8 +182,16 @@ scope.addEventListener("message", (event) => {
         else stopClock();
         break;
       case "hold":
-        if (request.isDown) heldByPlayer.add(request.button);
-        else heldByPlayer.delete(request.button);
+        if (request.isDown) {
+          heldByPlayer.add(request.button);
+          pressedSinceTick.add(request.button);
+          releaseAfterTick.delete(request.button);
+        } else if (pressedSinceTick.has(request.button)) {
+          // A tap shorter than a frame still reaches the game once.
+          releaseAfterTick.add(request.button);
+        } else {
+          heldByPlayer.delete(request.button);
+        }
         break;
       case "press":
         jobs.push({
