@@ -47,7 +47,7 @@ const DAW_SCOPE = "chiptune-daw";
 const DEFAULT_PRESET = getPreset("arcade-boss");
 
 const KEY_HINTS = [
-  { key: "Space", cap: "Space", hint: "Play / Stop" },
+  { key: "P", cap: "P", hint: "Play / Stop" },
   { key: "R", cap: "R", hint: "Rewind" },
   { key: "M", cap: "M", hint: "Mute" },
   { key: "Brackets", cap: "[ ]", hint: "Tempo" },
@@ -162,6 +162,7 @@ export function ChiptuneDaw() {
   function setPlayback(next: boolean) {
     if (next) engineRef.current?.start();
     setIsPlaying(next);
+    announce(next ? "Playing" : "Stopped");
   }
 
   function rewindPlayhead() {
@@ -176,18 +177,15 @@ export function ChiptuneDaw() {
     announce(`${next} BPM`);
   }
 
-  useShortcut(
-    "space",
-    () => {
-      setPlayback(!isPlaying);
-      announce(isPlaying ? "Stopped" : "Playing");
-    },
-    {
-      scope: DAW_SCOPE,
-      description: "Toggle DAW playback",
-      when: () => !isSpaceTarget(document.activeElement),
-    },
-  );
+  useShortcut("p", () => setPlayback(!isPlaying), {
+    scope: DAW_SCOPE,
+    description: "Toggle DAW playback",
+  });
+  useShortcut("space", () => setPlayback(!isPlaying), {
+    scope: DAW_SCOPE,
+    description: "Toggle DAW playback when no control has focus",
+    when: () => !isSpaceTarget(document.activeElement),
+  });
   useShortcut("r", rewindPlayhead, {
     scope: DAW_SCOPE,
     description: "Rewind playhead to loop start",
@@ -209,7 +207,7 @@ export function ChiptuneDaw() {
     description: "Increase tempo",
   });
 
-  const playHint = useShortcutHint("space");
+  const playHint = useShortcutHint("p");
   const rewindHint = useShortcutHint("r");
   const muteHint = useShortcutHint("m");
 
