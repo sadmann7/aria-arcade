@@ -82,11 +82,56 @@ describe("ShaderStudio", () => {
         { ref: "Primary uniform", action: "setValue", args: ["#38bdf8"] },
         { ref: "Color intensity", action: "setValue", args: [90] },
         { ref: "Hue rotation", action: "setValue", args: [40] },
-        { ref: "Cyber Circuit", action: "press" },
       ],
     });
     expect(result.ok, result.error?.message).toBe(true);
+  });
+
+  test("asks a person before an agent loads a preset", async () => {
+    render(<ShaderStudio />);
+    const shaderAgent = (window as { shaderAgent?: typeof agent }).shaderAgent;
+    expect(shaderAgent).toBeDefined();
+    if (!shaderAgent) return;
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const refused = await shaderAgent.act({
+      steps: [{ ref: "Cyber Circuit", action: "press" }],
+    });
+    expect(refused.ok).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(
+      "Replaces your texture, uniforms, passes and shader code with the Cyber Circuit preset",
+    );
+    expect(screen.queryByText("Applied preset Cyber Circuit")).toBeNull();
+
+    confirm.mockReturnValue(true);
+    const allowed = await shaderAgent.act({
+      steps: [
+        { ref: "Primary uniform", action: "setValue", args: ["#38bdf8"] },
+        { ref: "Cyber Circuit", action: "press" },
+      ],
+    });
+    expect(allowed.ok, allowed.error?.message).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(2);
     expect(screen.getByText("Applied preset Cyber Circuit")).toBeDefined();
+    confirm.mockRestore();
+  });
+
+  test("names WebMCP in the footer only when the browser has it", () => {
+    render(<ShaderStudio />);
+    expect(screen.getByText("window.shaderAgent ready")).toBeDefined();
+    cleanup();
+
+    Object.assign(document, {
+      modelContext: { registerTool: () => Promise.resolve() },
+    });
+    try {
+      render(<ShaderStudio />);
+      expect(
+        screen.getByText("WebMCP & window.shaderAgent ready"),
+      ).toBeDefined();
+    } finally {
+      Reflect.deleteProperty(document, "modelContext");
+    }
   });
 
   test("shows the palette shortcut the same way in the header and footer", () => {

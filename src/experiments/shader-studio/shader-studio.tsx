@@ -44,7 +44,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import { registerShaderAgent } from "./agent";
+import { hasWebMcp, registerShaderAgent } from "./agent";
 import { EffectPalette } from "./effect-palette";
 import {
   compileShaderPipeline,
@@ -52,6 +52,7 @@ import {
   getTextureAsset,
   PASS_DIRECTIVES,
   PASS_TREE,
+  presetConfirm,
   SHADER_PRESETS,
   type ShaderPreset,
   type ShaderUniforms,
@@ -119,6 +120,10 @@ function PassTreeNodes({ items }: { items: TreeItemData[] }) {
   ));
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
 export function ShaderStudio() {
   const [textureId, setTextureId] = React.useState<TextureId>(
     INITIAL_PRESET.textureId,
@@ -156,6 +161,11 @@ export function ShaderStudio() {
     },
     ...KEY_HINTS,
   ];
+  const isWebMcpReady = React.useSyncExternalStore(
+    subscribeToNothing,
+    hasWebMcp,
+    () => false,
+  );
 
   const texture = getTextureAsset(textureId);
   const compiled = compileShaderPipeline(
@@ -376,6 +386,7 @@ export function ShaderStudio() {
                 {SHADER_PRESETS.map((preset) => (
                   <Button
                     key={preset.id}
+                    data-agent-confirm={presetConfirm(preset)}
                     onClick={() => applyPreset(preset)}
                     className="rounded-control border border-border bg-white/5 px-2 py-1 font-ui text-[11px] text-foreground hover:bg-white/10"
                   >
@@ -485,7 +496,9 @@ export function ShaderStudio() {
           ))}
         </ul>
         <span className="font-mono text-xs text-muted-foreground">
-          WebMCP &amp; window.shaderAgent active
+          {isWebMcpReady
+            ? "WebMCP & window.shaderAgent ready"
+            : "window.shaderAgent ready"}
         </span>
       </footer>
     </main>
