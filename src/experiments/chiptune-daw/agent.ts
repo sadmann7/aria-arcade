@@ -94,7 +94,7 @@ export function getDawAgent() {
 export function registerDawWebMcp() {
   const agent = getDawAgent();
   Object.assign(window, { chiptuneAgent: agent });
-  const unregister = registerTools(agent, { allow: () => true });
+  const unregister = registerTools(agent, { allow: (step) => !step.confirm });
   return () => {
     unregister();
     Reflect.deleteProperty(window, "chiptuneAgent");

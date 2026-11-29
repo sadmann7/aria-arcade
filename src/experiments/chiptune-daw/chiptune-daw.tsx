@@ -329,6 +329,7 @@ export function ChiptuneDaw() {
 
       <div className="silk-stage flex min-h-0 flex-1 flex-col overflow-hidden rounded-stage p-3 sm:p-4">
         <Resizable
+          aria-label="Studio layout"
           orientation="vertical"
           defaultLayout={[54, 46]}
           className="flex min-h-0 flex-1 flex-col gap-2"
@@ -339,6 +340,7 @@ export function ChiptuneDaw() {
             className="flex min-h-0 flex-col overflow-hidden"
           >
             <Resizable
+              aria-label="Arrangement and mixer"
               defaultLayout={[58, 42]}
               className="flex min-h-0 flex-1 gap-2"
             >
