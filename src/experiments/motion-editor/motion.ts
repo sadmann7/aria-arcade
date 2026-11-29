@@ -342,5 +342,5 @@ export function cameraViewBox(crop: ImageCrop | null): string {
 }
 
 export const STAGE_BACKDROP_SRC = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/></pattern></defs><rect width="640" height="360" fill="#120f1a"/><rect width="640" height="360" fill="url(#grid)"/><circle cx="320" cy="180" r="96" fill="none" stroke="#ff5fa2" stroke-width="3" stroke-dasharray="10 6"/><polygon points="320,118 374,212 266,212" fill="#ffc23d" fill-opacity="0.7"/><path d="M80 260 Q 200 200 320 260 T 560 260" fill="none" stroke="#38bdf8" stroke-width="4"/></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/></pattern></defs><rect width="640" height="360" fill="#120f1a"/><rect width="640" height="360" fill="url(#grid)"/></svg>`,
 )}`;
