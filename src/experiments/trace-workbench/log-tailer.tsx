@@ -99,6 +99,7 @@ export function LogTailer() {
           </Field>
 
           <Button
+            data-agent-confirm="Adds two error lines to the live log."
             onClick={emitErrorBurst}
             className="rounded-control border border-destructive/40 bg-destructive/15 px-2.5 py-1 font-ui text-xs font-medium text-foreground hover:bg-destructive/25"
           >

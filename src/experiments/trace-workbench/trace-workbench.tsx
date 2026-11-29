@@ -40,7 +40,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import { registerTraceAgent } from "./agent";
+import { hasWebMcp, registerTraceAgent, setTraceSpans } from "./agent";
 import { LogTailer } from "./log-tailer";
 import { PayloadInspector } from "./payload-inspector";
 import { SpanWaterfall } from "./span-waterfall";
@@ -80,6 +80,10 @@ function useSettledValue<T>(value: T, delayMs: number) {
   return settled;
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
 export function TraceWorkbench() {
   const [dataset, setDataset] = React.useState<DatasetKind>("otel");
   const [queryValue, setQueryValue] = React.useState<TokenInputValue>([]);
@@ -91,12 +95,21 @@ export function TraceWorkbench() {
     "payments-charge",
   );
 
-  React.useEffect(registerTraceAgent, []);
-
   const rawSpans = dataset === "otel" ? OTEL_SPANS : HAR_SPANS;
   const filteredSpans = filterSpans(rawSpans, parseFilterQuery(queryValue));
   const flatFiltered = flattenSpans(filteredSpans);
   const spanById = new Map(flatFiltered.map((span) => [span.value, span]));
+
+  const spanValues = flatFiltered.map((span) => span.value).join(" ");
+
+  const isWebMcp = React.useSyncExternalStore(
+    subscribeToNothing,
+    hasWebMcp,
+    () => false,
+  );
+
+  React.useEffect(registerTraceAgent, []);
+  React.useEffect(() => setTraceSpans(spanValues.split(" ")), [spanValues]);
 
   const activeSpan =
     (selectedSpanId ? spanById.get(selectedSpanId) : undefined) ??
@@ -283,6 +296,7 @@ export function TraceWorkbench() {
             Chip &gt;200ms
           </Button>
           <Button
+            data-agent-confirm="Removes every chip and word from the trace query."
             onClick={() => tokenController.clear()}
             className="rounded-control border border-border bg-white/5 px-2.5 py-1.5 font-ui text-xs text-secondary-foreground hover:bg-white/10 hover:text-foreground"
           >
@@ -417,7 +431,9 @@ export function TraceWorkbench() {
           ))}
         </ul>
         <span className="font-mono text-xs text-muted-foreground">
-          WebMCP &amp; window.traceAgent active
+          {isWebMcp
+            ? "WebMCP & window.traceAgent ready"
+            : "window.traceAgent ready"}
         </span>
       </footer>
     </main>
