@@ -476,6 +476,7 @@ export function MotionEditor() {
                 <CameraPanel
                   crop={cameraCrop}
                   onCropChange={setCameraCrop}
+                  layers={layers}
                   timeMs={timeMs}
                   onJumpToScene={jumpToScene}
                 />

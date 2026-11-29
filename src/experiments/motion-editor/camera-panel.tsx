@@ -22,7 +22,15 @@ import {
 } from "@ui-sdk/react/timeline";
 import * as React from "react";
 
-import { SCENE_MARKERS, type SceneMarker, STAGE_BACKDROP_SRC } from "./motion";
+import {
+  type MotionLayer,
+  SCENE_MARKERS,
+  type SceneMarker,
+  STAGE_BACKDROP_SRC,
+  STAGE_HEIGHT,
+  STAGE_WIDTH,
+} from "./motion";
+import { MotionScene } from "./motion-stage";
 
 const CROP_HANDLES = ["nw", "ne", "se", "sw"] as const;
 const FIXED_FRAME_REASONS = new Set([
@@ -34,6 +42,7 @@ const FIXED_FRAME_REASONS = new Set([
 interface CameraPanelProps {
   crop: ImageCrop;
   onCropChange: (crop: ImageCrop) => void;
+  layers: MotionLayer[];
   timeMs: number;
   onJumpToScene: (marker: SceneMarker) => void;
 }
@@ -41,6 +50,7 @@ interface CameraPanelProps {
 export function CameraPanel({
   crop,
   onCropChange,
+  layers,
   timeMs,
   onJumpToScene,
 }: CameraPanelProps) {
@@ -83,6 +93,13 @@ export function CameraPanel({
       >
         <ImageCropperViewport className="relative h-36 w-full overflow-hidden rounded-control border border-border bg-background">
           <ImageCropperImage alt="Stage camera framing guide" />
+          <svg
+            aria-hidden="true"
+            viewBox={`0 0 ${STAGE_WIDTH} ${STAGE_HEIGHT}`}
+            className="pointer-events-none absolute inset-0 size-full"
+          >
+            <MotionScene layers={layers} timeMs={timeMs} hasOnionSkin={false} />
+          </svg>
           <ImageCropperSelection className="border-2 border-accent shadow-[0_0_0_9999px_#0b0a0d99]">
             <ImageCropperGrid className="size-full border border-white/20 opacity-0 data-dragging:opacity-100" />
           </ImageCropperSelection>

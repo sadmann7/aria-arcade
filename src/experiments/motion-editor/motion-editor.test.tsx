@@ -240,6 +240,26 @@ describe("MotionEditor", () => {
     ]);
   });
 
+  test("shows the live scene, new layers included, in the camera viewport", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<MotionEditor />);
+    const cameraLayers = () =>
+      container.querySelectorAll("[data-slot=image-cropper-viewport] svg > g");
+    expect(cameraLayers()).toHaveLength(3);
+    const frameAtReveal = cameraLayers()[1]?.innerHTML;
+
+    await user.click(screen.getByRole("button", { name: "Go Peak" }));
+    expect(cameraLayers()[1]?.innerHTML).not.toBe(frameAtReveal);
+
+    await user.click(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Add Starburst layer" }),
+    );
+    expect(cameraLayers()).toHaveLength(4);
+  });
+
   test("applies a layer's easing to every span in it", async () => {
     const user = userEvent.setup();
     render(<MotionEditor />);
