@@ -71,6 +71,15 @@ const KEY_HINTS = [
   { key: "Arrow keys", cap: "↑ ↓ ← →", hint: "Waterfall & Tree" },
 ];
 
+function useSettledValue<T>(value: T, delayMs: number) {
+  const [settled, setSettled] = React.useState(value);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return settled;
+}
+
 function subscribeToNothing() {
   return () => {};
 }
@@ -106,6 +115,15 @@ export function TraceWorkbench() {
     (selectedSpanId ? spanById.get(selectedSpanId) : undefined) ??
     flatFiltered[0] ??
     rawSpans[0];
+
+  const totalSpanCount = flattenSpans(rawSpans).length;
+  const spanCountMessage =
+    flatFiltered.length === totalSpanCount
+      ? `Showing all ${totalSpanCount} spans`
+      : flatFiltered.length === 0
+        ? "No spans match the query"
+        : `${flatFiltered.length} of ${totalSpanCount} spans match`;
+  const settledSpanCountMessage = useSettledValue(spanCountMessage, 600);
 
   const errorCount = flatFiltered.filter((span) => span.status >= 500).length;
   const totalDurationMs =
@@ -216,6 +234,7 @@ export function TraceWorkbench() {
               controller={tokenController}
               value={queryValue}
               onValueChange={setQueryValue}
+              getTokenDescription={() => "filter"}
               renderToken={(token) => (
                 <TokenInputToken className="mx-0.5 inline-flex items-center gap-1 rounded-[6px] border border-primary/40 bg-primary/20 px-1.5 py-0.5 font-mono text-xs text-foreground">
                   <span>{token.label}</span>
@@ -252,6 +271,9 @@ export function TraceWorkbench() {
               </TriggerMenu>
             </TokenInput>
           </Field>
+          <p role="status" className="sr-only">
+            {settledSpanCountMessage}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

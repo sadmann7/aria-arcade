@@ -22,6 +22,10 @@ describe("trace workbench query and payload engine", () => {
     });
   });
 
+  test("ignores a trigger word that hasn't become a chip yet", () => {
+    expect(parseFilterQuery(["@pay #5 >"]).textTerms).toEqual([]);
+  });
+
   test("preserves ancestor spans when nested children match filters", () => {
     const query = parseFilterQuery([
       { type: "status", value: "5xx", label: "status:5xx" },

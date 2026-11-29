@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
@@ -124,6 +124,54 @@ describe("TraceWorkbench", () => {
     });
     expect(result.ok, result.error?.message).toBe(true);
     expect(screen.queryByText("attr:payment.provider")).toBeNull();
+  });
+
+  test("announces how many spans the query matches", async () => {
+    const user = userEvent.setup();
+    render(<TraceWorkbench />);
+    const spanStatus = screen.getByText("Showing all 9 spans");
+
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) status:5xx/i }),
+    );
+    await waitFor(() =>
+      expect(spanStatus.textContent).toBe("3 of 9 spans match"),
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) service:api/i }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) >200ms/i }),
+    );
+    await user.click(screen.getByRole("textbox", { name: "Trace query" }));
+    await user.keyboard(" zzz");
+    await waitFor(() =>
+      expect(spanStatus.textContent).toBe("No spans match the query"),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Clear query" }));
+    await waitFor(() =>
+      expect(spanStatus.textContent).toBe("Showing all 9 spans"),
+    );
+  });
+
+  test("reads log lines field by field and announces only error bursts", async () => {
+    const user = userEvent.setup();
+    render(<TraceWorkbench />);
+    const log = screen.getByRole("log", { name: "Live log tailer" });
+    expect(log.getAttribute("aria-live")).toBe("off");
+    expect(log.textContent).toContain(
+      "12:04:11.004,info,edge,POST /v2/checkout accepted",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Emit error burst" }));
+    const logStatus = screen
+      .getAllByRole("status")
+      .find((status) => status.textContent?.includes(", error, "));
+    expect(logStatus?.textContent).toMatch(
+      /^12:04:\d\d\.\d{3}, error, \w+, .+\. 12:04:\d\d\.\d{3}, error, /,
+    );
   });
 
   test("refuses an agent that asks for a span the waterfall doesn't show", async () => {
