@@ -170,6 +170,37 @@ it("lets go of held keys and pauses when focus leaves the screen", () => {
   expect(sent.at(-1)).toEqual({ type: "pause", isPaused: true });
 });
 
+it("shows the same paused state on the screen, the button and the hint", () => {
+  render(<DoomGrid />);
+  act(() =>
+    reply({
+      type: "frame",
+      buffer: new ArrayBuffer(320 * 200 * 4),
+      columns: 320,
+      rows: 200,
+      engineFrame: 1,
+    }),
+  );
+  expect(sent).toContainEqual({ type: "pause", isPaused: true });
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+  expect(
+    screen.getByText("Paused. Press Play or select the screen to play."),
+  ).toBeTruthy();
+
+  act(() => screen.getByRole("button", { name: "Play" }).click());
+  const cell = screen.getAllByRole("gridcell")[0];
+  expect(document.activeElement).toBe(cell);
+  expect(sent.at(-1)).toEqual({ type: "pause", isPaused: false });
+  expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+
+  act(() => screen.getByRole("button", { name: "Pause" }).click());
+  expect(sent.at(-1)).toEqual({ type: "pause", isPaused: true });
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+  expect(
+    screen.getByText("Paused. Arrow keys move between pixels; P plays again."),
+  ).toBeTruthy();
+});
+
 it("rebuilds the grid at a new resolution", async () => {
   const user = userEvent.setup();
   render(<DoomGrid />);
