@@ -23,6 +23,7 @@ export interface PixelGridOptions {
   columns: number;
   describe?: (cell: GridCell) => string;
   read?: (cell: GridCell) => string;
+  isPaused?: boolean;
   reveal?: (cell: GridCell) => void;
   controller?: PixelGridController;
 }
@@ -34,6 +35,7 @@ export function createPixelGridController() {
 interface PixelGridState {
   active: GridCell | null;
   range: CellRange | null;
+  isPaused: boolean;
 }
 
 interface RowProps {
@@ -66,13 +68,16 @@ export const pixelGrid = definePrimitive({
     columns: "number",
     describe: "action",
     read: "action",
+    isPaused: "boolean",
     reveal: "callback",
     controller: "value",
   },
-  state: (_options: PixelGridOptions): PixelGridState => ({
+  state: (options: PixelGridOptions): PixelGridState => ({
     active: null,
     range: null,
+    isPaused: options.isPaused ?? false,
   }),
+  sync: (options) => ({ isPaused: options.isPaused ?? false }),
   api: (context) => {
     let canvas: HTMLCanvasElement | null = null;
     let root: HTMLElement | null = null;
@@ -214,7 +219,7 @@ export const pixelGrid = definePrimitive({
       bind: (el, { api }) => api.bindRoot(el),
     }),
     canvas: slot({
-      selects: selects({ active: [] }),
+      selects: selects({ active: [], isPaused: [] }),
       attrs: () => ({ "aria-hidden": "true" }),
       bind: (el, { api }) => {
         if (el instanceof HTMLCanvasElement) return api.bindCanvas(el);
@@ -227,7 +232,7 @@ export const pixelGrid = definePrimitive({
     row: slot<RowProps>({
       props: { id: "string", row: "number" },
       role: "row",
-      selects: selects({ active: [] }),
+      selects: selects({ active: [], isPaused: [] }),
       attrs: (_state, { props }) => ({
         "aria-rowindex": String(props.row + 1),
       }),
@@ -261,9 +266,11 @@ export const pixelGrid = definePrimitive({
       ],
       attrs: (state, { props, api }) => {
         const isActive = api.grid.isActive(state, props);
+        const tabindex = api.grid.tabIndex(state, props);
         return {
-          tabindex: api.grid.tabIndex(state, props),
-          "aria-label": isActive ? api.describe(props) : undefined,
+          tabindex,
+          "aria-label":
+            isActive || tabindex === "0" ? api.describe(props) : undefined,
           "data-active": isActive ? "" : undefined,
           ...api.range.cellAttrs(state, props),
         };

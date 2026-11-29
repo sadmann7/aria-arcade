@@ -12,6 +12,7 @@ import {
 } from "@ui-sdk/react/select";
 import * as React from "react";
 
+import { colorName } from "./color-name";
 import { Controls, shownControls } from "./controls";
 import { GridLines, useDeviceSize } from "./grid-lines";
 import { doomKey, pauseCode } from "./keys";
@@ -39,6 +40,7 @@ import { SettingSwitch } from "./setting-switch";
 import { Shell } from "./shell";
 import { type DoomFrame, useDoom } from "./use-doom";
 import { useFullscreen } from "./use-fullscreen";
+import { useNeedsKeyboard } from "./use-needs-keyboard";
 
 export function DoomGrid() {
   const [columns, setColumns] = React.useState<number>(defaultColumns);
@@ -52,6 +54,7 @@ export function DoomGrid() {
   const stageRef = React.useRef<HTMLDivElement>(null);
   const screenRef = React.useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen(screenRef);
+  const needsKeyboard = useNeedsKeyboard();
   const buildStart = React.useRef(0);
   const [painter] = React.useState(() =>
     createPainter({ controller, onStats: setStats }),
@@ -115,7 +118,8 @@ export function DoomGrid() {
         event.stopPropagation();
         if (isDown && !event.repeat) {
           release();
-          setIsPaused((paused) => !paused);
+          setIsPaused(!isPaused);
+          announce(isPaused ? playingMessage : pausedMessage);
         }
         return;
       }
@@ -149,9 +153,12 @@ export function DoomGrid() {
   }, [isPaused, send]);
 
   const describe = React.useCallback(
-    ({ row, col }: GridCell) =>
-      `${hexColor(painter.colorAt(row, col))}, row ${row + 1}, column ${col + 1}`,
-    [painter],
+    ({ row, col }: GridCell) => {
+      if (!isPaused) return playingLabel;
+      const color = painter.colorAt(row, col);
+      return `${colorName(color)}, row ${row + 1}, column ${col + 1}, ${hexColor(color)}`;
+    },
+    [isPaused, painter],
   );
 
   const read = React.useCallback(
@@ -171,8 +178,17 @@ export function DoomGrid() {
     );
   };
 
-  const togglePause = () => {
-    setIsPaused((paused) => !paused);
+  const togglePlay = () => {
+    if (isPlaying) {
+      setIsPaused(true);
+      announce(pausedMessage);
+      return;
+    }
+    setIsPaused(false);
+    if (isFocused) announce(playingMessage);
+    stageRef.current
+      ?.querySelector<HTMLElement>('[tabindex="0"]')
+      ?.focus({ preventScroll: true });
   };
 
   const toggleFullscreen = async () => {
@@ -191,11 +207,15 @@ export function DoomGrid() {
     ? null
     : !hasFrame
       ? "Loading Freedoom…"
-      : isPaused
-        ? "Paused. Arrows move between pixels, Shift or a drag selects them; P plays again."
-        : isFocused
-          ? null
-          : "Click the screen or tab to it to play.";
+      : needsKeyboard
+        ? keyboardMessage
+        : isPaused
+          ? isFocused
+            ? pausedMessage
+            : "Paused. Press Play to carry on."
+          : isFocused
+            ? null
+            : "Paused. Press Play or select the screen to play.";
 
   return (
     <Shell
@@ -263,7 +283,7 @@ export function DoomGrid() {
                     key={choice}
                     value={String(choice)}
                     label={resolutionLabel(choice)}
-                    className="group flex cursor-pointer justify-between gap-4 rounded-[10px] px-3 py-2 font-mono text-sm leading-5 text-secondary-foreground select-none data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-foreground data-selected:font-semibold data-selected:text-background"
+                    className="group flex cursor-pointer justify-between gap-4 rounded-control px-3 py-2 font-mono text-sm leading-5 text-secondary-foreground select-none data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-foreground data-selected:font-semibold data-selected:text-background"
                   >
                     <span>{resolutionLabel(choice)}</span>
                     <span
@@ -290,7 +310,7 @@ export function DoomGrid() {
             <span className="silk-label text-foreground">
               Doom screen · {resolutionLabel(columns)}
             </span>
-            {isPaused ? (
+            {hasFrame && !isPlaying ? (
               <span className="silk-label flex items-center gap-2 text-accent">
                 <span className="size-2 rounded-full bg-accent" />
                 Paused
@@ -318,6 +338,7 @@ export function DoomGrid() {
                 controller={controller}
                 describe={describe}
                 read={read}
+                isPaused={isPaused}
               />
             )}
             {showsGrid ? (
@@ -325,10 +346,7 @@ export function DoomGrid() {
             ) : null}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 pt-1.5">
-            <p
-              aria-live="polite"
-              className="min-h-5 min-w-0 flex-1 font-ui text-sm leading-5 text-secondary-foreground"
-            >
+            <p className="min-h-5 min-w-0 flex-1 font-ui text-sm leading-5 text-secondary-foreground">
               {status}
             </p>
             <section
@@ -348,15 +366,16 @@ export function DoomGrid() {
                 }}
               />
               <Button
-                onClick={togglePause}
-                className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={togglePlay}
+                className="flex items-center gap-2 rounded-control bg-accent px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
               >
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 10 12"
                   className="h-3 w-2.5"
                 >
-                  {isPaused ? (
+                  {!isPlaying ? (
                     <polygon points="0,0 10,6 0,12" fill="currentColor" />
                   ) : (
                     <path
@@ -365,12 +384,12 @@ export function DoomGrid() {
                     />
                   )}
                 </svg>
-                {isPaused ? "Play" : "Pause"}
+                {isPlaying ? "Pause" : "Play"}
               </Button>
               {fullscreen.isEnabled ? (
                 <Button
                   onClick={toggleFullscreen}
-                  className="silk-glass flex items-center gap-2 rounded-full px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-foreground hover:bg-white/10"
+                  className="silk-glass flex items-center gap-2 rounded-control px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-foreground hover:bg-white/10"
                 >
                   <svg
                     aria-hidden="true"
@@ -401,6 +420,14 @@ export function DoomGrid() {
   );
 }
 
+const playingLabel =
+  "Playing. Arrow keys move, F fires, E uses, P pauses, Tab leaves the screen.";
+const playingMessage = "Playing.";
+const keyboardMessage =
+  "Doom needs a keyboard. Without one you can watch and change the resolution.";
+const pausedMessage =
+  "Paused. Arrows move between pixels, Shift or a drag selects them; P plays again.";
+
 function gridLinesLabel(
   whilePlaying: number | undefined,
   whilePaused: number | undefined,
@@ -418,6 +445,7 @@ interface PixelGridProps {
   controller: ReturnType<typeof createPixelGridController>;
   describe: (cell: GridCell) => string;
   read: (cell: GridCell) => string;
+  isPaused: boolean;
 }
 
 const PixelGrid = React.memo(function PixelGrid({
@@ -426,6 +454,7 @@ const PixelGrid = React.memo(function PixelGrid({
   controller,
   describe,
   read,
+  isPaused,
 }: PixelGridProps) {
   const [shown, setShown] = React.useState({ current: 0, previous: 0 });
   const rowIndexes = [...new Set([shown.previous, shown.current])].toSorted(
@@ -444,6 +473,7 @@ const PixelGrid = React.memo(function PixelGrid({
       controller={controller}
       describe={describe}
       read={read}
+      isPaused={isPaused}
       reveal={reveal}
       aria-label={`Doom screen, ${resolutionLabel(columns)}`}
       style={
@@ -470,7 +500,7 @@ const PixelGrid = React.memo(function PixelGrid({
               id={pixelKey(row, col)}
               row={row}
               col={col}
-              className="outline-none group-data-paused:focus-visible:relative group-data-paused:focus-visible:z-10 group-data-paused:focus-visible:shadow-[0_0_12px_var(--color-primary)] group-data-paused:focus-visible:outline-[2.5px] group-data-paused:focus-visible:outline-offset-1 group-data-paused:focus-visible:outline-primary group-data-paused:focus-visible:outline-solid"
+              className="outline-none group-data-paused:focus-visible:relative group-data-paused:focus-visible:z-10 group-data-paused:focus-visible:after:pointer-events-none group-data-paused:focus-visible:after:absolute group-data-paused:focus-visible:after:top-1/2 group-data-paused:focus-visible:after:left-1/2 group-data-paused:focus-visible:after:size-[max(16px,calc(100%+8px))] group-data-paused:focus-visible:after:-translate-1/2 group-data-paused:focus-visible:after:rounded-sm group-data-paused:focus-visible:after:border-2 group-data-paused:focus-visible:after:border-white group-data-paused:focus-visible:after:shadow-[0_0_0_2px_black,inset_0_0_0_2px_black] group-data-paused:focus-visible:after:content-['']"
             />
           ))}
         </PixelGridRow>
@@ -489,7 +519,7 @@ function Cost({ stats, buildMs }: CostProps) {
   return (
     <section aria-label="Cost" className="mt-auto flex flex-col gap-2">
       <h3 className="silk-label">Cost</h3>
-      <dl className="grid grid-cols-2 gap-px overflow-clip rounded-[14px] bg-white/6">
+      <dl className="grid grid-cols-2 gap-px overflow-clip rounded-control bg-white/6">
         <Stat
           label="Engine"
           value={stats ? `${Math.round(stats.engineFps)} fps` : empty}

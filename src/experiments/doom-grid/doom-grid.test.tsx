@@ -44,11 +44,21 @@ beforeAll(() => {
   );
 });
 
+function stubPointer(isFine: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(any-pointer: fine)" ? isFine : false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+
 let sent: DoomRequest[] = [];
 let reply: (response: DoomResponse) => void = () => {};
 
 beforeEach(() => {
   sent = [];
+  stubPointer(true);
   globalThis.Worker = class {
     postMessage(message: DoomRequest) {
       sent.push(message);
@@ -155,7 +165,7 @@ it("plays from the keyboard while the screen has focus, and pauses on P", () => 
   fireEvent.keyDown(cell, { key: "ArrowRight", code: "ArrowRight" });
   expect(keys()).toHaveLength(before);
   expect(document.activeElement?.getAttribute("aria-label")).toBe(
-    "#000000, row 1, column 2",
+    "black, row 1, column 2, #000000",
   );
 });
 
@@ -168,6 +178,66 @@ it("lets go of held keys and pauses when focus leaves the screen", () => {
   act(() => screen.getByRole("button", { name: "Pause" }).focus());
   expect(keys().at(-1)).toEqual({ type: "key", isPressed: false, key: 0xad });
   expect(sent.at(-1)).toEqual({ type: "pause", isPaused: true });
+});
+
+it("shows the same paused state on the screen, the button and the hint", () => {
+  render(<DoomGrid />);
+  act(() =>
+    reply({
+      type: "frame",
+      buffer: new ArrayBuffer(320 * 200 * 4),
+      columns: 320,
+      rows: 200,
+      engineFrame: 1,
+    }),
+  );
+  expect(sent).toContainEqual({ type: "pause", isPaused: true });
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+  expect(
+    screen.getByText("Paused. Press Play or select the screen to play."),
+  ).toBeTruthy();
+
+  act(() => screen.getByRole("button", { name: "Play" }).click());
+  const cell = screen.getAllByRole("gridcell")[0];
+  expect(document.activeElement).toBe(cell);
+  expect(sent.at(-1)).toEqual({ type: "pause", isPaused: false });
+  expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+
+  const pause = screen.getByRole("button", { name: "Pause" });
+  expect(fireEvent.mouseDown(pause)).toBe(false);
+  act(() => pause.click());
+  expect(document.activeElement).toBe(cell);
+  expect(sent.at(-1)).toEqual({ type: "pause", isPaused: true });
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+  expect(
+    screen.getByText(
+      "Paused. Arrows move between pixels, Shift or a drag selects them; P plays again.",
+    ),
+  ).toBeTruthy();
+});
+
+it("says the game needs a keyboard on touch until a key is pressed", () => {
+  stubPointer(false);
+  render(<DoomGrid />);
+  act(() =>
+    reply({
+      type: "frame",
+      buffer: new ArrayBuffer(320 * 200 * 4),
+      columns: 320,
+      rows: 200,
+      engineFrame: 1,
+    }),
+  );
+  expect(
+    screen.getByText(
+      "Doom needs a keyboard. Without one you can watch and change the resolution.",
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText(/Press Play/)).toBeNull();
+
+  fireEvent.keyDown(window, { key: "Shift", code: "ShiftLeft" });
+  expect(screen.queryByText(/needs a keyboard/)).toBeNull();
+  expect(screen.getByText(/Press Play/)).toBeTruthy();
 });
 
 it("rebuilds the grid at a new resolution", async () => {
@@ -383,7 +453,40 @@ it("reads out the color of the pixel under a paused cell", async () => {
   fireEvent.keyDown(cell, { key: "p", code: "KeyP" });
   fireEvent.keyDown(cell, { key: "ArrowRight", code: "ArrowRight" });
   expect(document.activeElement?.getAttribute("aria-label")).toBe(
-    "#102030, row 1, column 2",
+    "dark blue, row 1, column 2, #102030",
+  );
+});
+
+it("names the screen's cell for playing and announces only a chosen pause", async () => {
+  render(<DoomGrid />);
+  await sendFrame(0, 1);
+  const cell = screen.getAllByRole("gridcell")[0];
+  if (!cell) throw new Error("No cells.");
+  expect(cell.getAttribute("aria-label")).toBe(
+    "Playing. Arrow keys move, F fires, E uses, P pauses, Tab leaves the screen.",
+  );
+  const spoken = () =>
+    [...document.querySelectorAll("[aria-live]")]
+      .map((region) => region.textContent)
+      .join(" ");
+  for (const region of document.querySelectorAll("[aria-live]")) {
+    region.textContent = "";
+  }
+  act(() => cell.focus());
+  act(() => screen.getByRole("button", { name: "Pause" }).focus());
+  expect(screen.getByText(/Press Play or select the screen/)).toBeTruthy();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  expect(spoken()).not.toContain("Paused");
+
+  act(() => cell.focus());
+  fireEvent.keyDown(cell, { key: "p", code: "KeyP" });
+  expect(cell.getAttribute("aria-label")).toBe(
+    "black, row 1, column 1, #000000",
+  );
+  await vi.waitFor(() =>
+    expect(spoken()).toContain(
+      "Paused. Arrows move between pixels, Shift or a drag selects them; P plays again.",
+    ),
   );
 });
 
@@ -402,7 +505,7 @@ it("mounts a row as arrows reach it and keeps the one focus left", async () => {
   fireEvent.keyDown(cell, { key: "ArrowDown", code: "ArrowDown" });
   await vi.waitFor(() =>
     expect(document.activeElement?.getAttribute("aria-label")).toBe(
-      "#000000, row 2, column 1",
+      "black, row 2, column 1, #000000",
     ),
   );
   expect(rowIndexes()).toEqual(["1", "2"]);
@@ -411,7 +514,7 @@ it("mounts a row as arrows reach it and keeps the one focus left", async () => {
   fireEvent.keyDown(next, { key: "PageDown", code: "PageDown" });
   await vi.waitFor(() =>
     expect(document.activeElement?.getAttribute("aria-label")).toBe(
-      "#000000, row 10, column 1",
+      "black, row 10, column 1, #000000",
     ),
   );
   expect(rowIndexes()).toEqual(["2", "10"]);
@@ -423,11 +526,7 @@ it("focuses the pixel under a press on a row that isn't mounted", async () => {
   grid.getBoundingClientRect = () =>
     ({ top: 0, left: 0, width: 1600, height: 1000 }) as DOMRect;
   fireEvent.pointerDown(grid, { clientX: 805, clientY: 455 });
-  await vi.waitFor(() =>
-    expect(document.activeElement?.getAttribute("aria-label")).toBe(
-      "#000000, row 92, column 162",
-    ),
-  );
+  await vi.waitFor(() => expect(document.activeElement?.id).toBe("91:161"));
 });
 
 function rangeBox() {
@@ -511,7 +610,7 @@ it("drags a range across rows that aren't mounted", async () => {
   fireEvent.pointerDown(grid, { clientX: 805, clientY: 455, button: 0 });
   await vi.waitFor(() =>
     expect(document.activeElement?.getAttribute("aria-label")).toBe(
-      "#000000, row 92, column 162",
+      "black, row 92, column 162, #000000",
     ),
   );
   fireEvent.pointerMove(window, { clientX: 905, clientY: 655 });
@@ -523,6 +622,6 @@ it("drags a range across rows that aren't mounted", async () => {
   expect(style.height).toBe("20.5%");
   expect(style.width).toBe(`${(21 * 100) / 320}%`);
   expect(document.activeElement?.getAttribute("aria-label")).toBe(
-    "#000000, row 92, column 162",
+    "black, row 92, column 162, #000000",
   );
 });

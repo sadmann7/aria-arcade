@@ -7,7 +7,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { type Cell, createGame, type Game, HEIGHT, type Kind } from "./game";
 import { MenuTetris } from "./menu-tetris";
 
-const said = vi.hoisted(() => [] as string[]);
+const said: string[] = [];
 const tones: number[] = [];
 
 class FakeAudioContext {
@@ -36,11 +36,6 @@ class FakeAudioContext {
   }
 }
 
-vi.mock("@ui-sdk/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@ui-sdk/core")>()),
-  announce: (text: string) => said.push(text),
-}));
-
 declare global {
   var __UI_SDK_STRICT__: boolean | undefined;
 }
@@ -68,7 +63,10 @@ beforeAll(() => {
   );
 });
 
+let stopListening = () => {};
+
 afterEach(() => {
+  stopListening();
   cleanup();
   said.length = 0;
   tones.length = 0;
@@ -141,9 +139,20 @@ async function flush() {
   await act(() => settle());
 }
 
+function listen() {
+  const region = screen.getByRole("status");
+  const observer = new MutationObserver(() => {
+    const text = region.textContent?.trim();
+    if (text) said.push(text);
+  });
+  observer.observe(region, { childList: true, characterData: true });
+  return () => observer.disconnect();
+}
+
 async function setup(game: Game) {
   const user = userEvent.setup();
   render(<MenuTetris initialGame={game} seed={1} />);
+  stopListening = listen();
   await flush();
   act(() => board().focus());
   await flush();
@@ -173,20 +182,30 @@ describe("MenuTetris", () => {
   test("Tab switches to clearing and Escape switches back to steering", async () => {
     const user = await setup(armedBottom());
     expect(board().dataset.mode).toBe("steer");
-    expect(screen.getByText("1 armed row. Tab to clear.")).not.toBeNull();
+    expect(screen.getByText("Row full!")).not.toBeNull();
+    expect(
+      screen.getByText(/^Full rows don't vanish on their own here\. Press Tab/),
+    ).not.toBeNull();
 
     await user.tab();
     await flush();
     expect(board().dataset.mode).toBe("clear");
     expect(focusedCell()).toBe("Bold, row 1, column 1, visited");
-    expect(
-      screen.getByText("Clearing. The piece waits. Escape to steer."),
-    ).not.toBeNull();
+    expect(screen.getByText(/1 of 10 done\./)).not.toBeNull();
 
     await user.keyboard("{Escape}");
     await flush();
     expect(document.activeElement).toBe(board());
     expect(board().dataset.mode).toBe("steer");
+  });
+
+  test("the button under a full row's explanation starts clearing it", async () => {
+    const user = await setup(armedBottom());
+    await user.click(screen.getByRole("button", { name: "Clear the row" }));
+    await flush();
+    expect(board().dataset.mode).toBe("clear");
+    expect(focusedCell()).toMatch(/row 1, column 1/);
+    expect(screen.queryByRole("button", { name: "Clear the row" })).toBeNull();
   });
 
   test("the clear rows button moves focus into the armed row", async () => {
@@ -223,7 +242,7 @@ describe("MenuTetris", () => {
     await user.keyboard("{ArrowRight}{ArrowRight}");
     await flush();
     expect(focusedCell()).toBe("Flag, row 1, column 9, visited");
-    expect(screen.queryByText("1 armed row. Tab to clear.")).toBeNull();
+    expect(screen.getByText(/9 of 10 done\./)).not.toBeNull();
 
     await user.keyboard("{ArrowRight}");
     await flush();
@@ -321,7 +340,7 @@ describe("MenuTetris", () => {
         ],
       ]),
     );
-    expect(screen.getByText("2 armed rows. Tab to clear.")).not.toBeNull();
+    expect(screen.getByText("2 full rows")).not.toBeNull();
 
     await user.tab();
     await user.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
@@ -484,6 +503,49 @@ describe("MenuTetris", () => {
     await user.click(screen.getByRole("button", { name: "Play again" }));
     await flush();
     expect(screen.queryByText("Game over")).toBeNull();
+  });
+
+  test("P says when the game pauses and plays again", async () => {
+    const user = await setup(withPieces([]));
+    await user.keyboard("p");
+    await flush();
+    expect(screen.getByRole("status").textContent).toBe(
+      "Paused. Press P to play again.",
+    );
+    await user.keyboard("p");
+    await flush();
+    expect(screen.getByRole("status").textContent).toBe("Resumed.");
+  });
+
+  test("a move is described at once, with no empty update first", async () => {
+    const user = await setup(withPieces([]));
+    await user.keyboard("{ArrowLeft}");
+    await flush();
+    expect(said.at(-1)).toBe("Lands on columns 3 to 5, row 1.");
+    expect(said).not.toContain("");
+  });
+
+  test("R reads how full the lowest rows are", async () => {
+    const game = armedBottom();
+    const user = await setup({
+      ...game,
+      cells: game.cells.filter((cell) => cell.id !== "1-0"),
+    });
+    await user.keyboard("r");
+    await flush();
+    expect(screen.getByRole("status").textContent).toBe(
+      "The stack is 2 rows tall. Row 1: 9 of 10, open at column 1. Row 2: 2 of 10.",
+    );
+  });
+
+  test("clearing says how many cells of the row are done", async () => {
+    const user = await setup(armedBottom());
+    await user.tab();
+    await user.keyboard("{ArrowRight}");
+    await flush();
+    expect(screen.getByRole("status").textContent).toBe(
+      "2 of 10 cells in row 1.",
+    );
   });
 
   test("moves make sounds until the sound toggle or M mutes them", async () => {

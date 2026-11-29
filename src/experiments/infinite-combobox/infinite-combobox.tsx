@@ -19,6 +19,7 @@ import {
   createComboboxController,
 } from "@ui-sdk/react/combobox";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import { BOTTOM, type Door, getDoors } from "./doors";
 import { Shell } from "./shell";
@@ -26,7 +27,7 @@ import { Shell } from "./shell";
 interface Step {
   door: Door;
   opener: ComboboxController;
-  anchor: HTMLElement | null;
+  controller: ComboboxController;
   isTouch: boolean;
 }
 
@@ -34,15 +35,18 @@ type OnChoose = (
   depth: number,
   door: Door,
   opener: ComboboxController,
-  anchor: HTMLElement | null,
   source: ChangeSource,
 ) => void;
 
+type OnClimb = (from: number, step: Step, shouldFocus: boolean) => void;
+
+const PAGE = 4;
+
 const contentClass =
-  "group grid w-[min(16rem,calc(100vw-1rem))] gap-2 rounded-card border border-t-4 border-white/10 border-t-(--layer-color) bg-[#1d1a24] p-2.5 font-ui text-sm leading-[18px] text-foreground shadow-[0_20px_48px_#000000b3] transition-[opacity,scale] duration-150 origin-(--transform-origin) rotate-(--layer-tilt) data-top:border-t-primary data-top:shadow-[0_20px_48px_#000000b3,0_0_48px_color-mix(in_srgb,var(--color-primary)_25%,transparent)] data-bottom:ring-2 data-bottom:ring-primary data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none";
+  "group grid w-[min(16rem,calc(100vw-1rem))] gap-2 rounded-card border border-t-4 border-white/10 border-t-(--layer-color) bg-[#1d1a24] p-2.5 font-ui text-sm leading-[18px] text-foreground shadow-[0_20px_48px_#000000b3] transition-[opacity,scale] duration-150 origin-(--transform-origin) rotate-(--layer-tilt) data-top:border-t-primary data-top:shadow-[0_20px_48px_#000000b3,0_0_48px_color-mix(in_srgb,var(--color-primary)_25%,transparent)] data-bottom:ring-2 data-bottom:ring-primary data-stacked:shadow-[-6px_-6px_0_-1px_#1d1a24,-6px_-6px_0_0_#ffffff1a,-12px_-12px_0_-1px_#1d1a24,-12px_-12px_0_0_#ffffff12,0_20px_48px_#000000b3] data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none";
 
 const itemClass =
-  "flex cursor-pointer items-center justify-between gap-3 rounded-[10px] px-2.5 py-[7px] text-secondary-foreground select-none max-sm:min-h-10 data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-white/8 data-selected:font-semibold data-selected:text-foreground group-data-top:data-highlighted:bg-primary group-data-top:data-highlighted:font-semibold group-data-top:data-highlighted:text-primary-foreground";
+  "flex cursor-pointer items-center justify-between gap-3 rounded-control px-2.5 py-[7px] text-secondary-foreground select-none max-sm:min-h-10 data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-white/8 data-selected:font-semibold data-selected:text-foreground group-data-top:data-highlighted:bg-primary group-data-top:data-highlighted:font-semibold group-data-top:data-highlighted:text-primary-foreground";
 
 const inputClass =
   "h-9 w-full min-w-0 rounded-control border-[1.5px] border-input bg-background px-2.5 text-base text-foreground outline-none placeholder:text-faint-foreground focus-visible:border-primary sm:text-sm";
@@ -67,6 +71,18 @@ function layerStyle(depth: number) {
   } as React.CSSProperties;
 }
 
+const slotStyles = Array.from(
+  { length: PAGE },
+  (_, slot): React.CSSProperties => ({
+    left: `max(0px, calc(${slot} * (100% - 16rem) / ${PAGE - 1}))`,
+    top: `max(0px, calc(${slot} * (100% - 22rem) / ${PAGE - 1}))`,
+  }),
+);
+
+function getPage(depth: number) {
+  return Math.floor((depth - 2) / PAGE);
+}
+
 function isTouch(event: MouseEvent) {
   return "pointerType" in event && event.pointerType === "touch";
 }
@@ -74,10 +90,9 @@ function isTouch(event: MouseEvent) {
 interface DoorListProps {
   depth: number;
   doors: Door[];
-  elements: Map<string, HTMLElement>;
 }
 
-function DoorList({ depth, doors, elements }: DoorListProps) {
+function DoorList({ depth, doors }: DoorListProps) {
   return (
     <ComboboxList className="grid max-h-64 gap-0.5 overflow-y-auto overscroll-contain">
       {doors.map((door) => (
@@ -85,13 +100,6 @@ function DoorList({ depth, doors, elements }: DoorListProps) {
           key={door.value}
           value={door.value}
           label={door.label}
-          ref={(node: HTMLDivElement | null) => {
-            if (!node) return;
-            elements.set(door.value, node);
-            return () => {
-              elements.delete(door.value);
-            };
-          }}
           className={itemClass}
         >
           {door.label}
@@ -110,15 +118,14 @@ function DoorList({ depth, doors, elements }: DoorListProps) {
 }
 
 function useLayer(
+  controller: ComboboxController,
   depth: number,
   doors: Door[],
   isTop: boolean,
   onChoose: OnChoose,
 ) {
-  const [controller] = React.useState(() => createComboboxController());
   const [query, setQuery] = React.useState("");
   const [quip, setQuip] = React.useState<string | null>(null);
-  const [elements] = React.useState(() => new Map<string, HTMLElement>());
 
   function onValueChange(
     value: string | null,
@@ -132,13 +139,7 @@ function useLayer(
       announce(door.quip);
       if (details.source !== "touch") controller.focus();
     }
-    onChoose(
-      depth,
-      door,
-      controller,
-      elements.get(door.value) ?? null,
-      details.source,
-    );
+    onChoose(depth, door, controller, details.source);
   }
 
   function onQueryChange(
@@ -153,7 +154,7 @@ function useLayer(
     setQuery(next);
   }
 
-  return { controller, elements, query, quip, onValueChange, onQueryChange };
+  return { query, quip, onValueChange, onQueryChange };
 }
 
 interface SurfaceProps {
@@ -172,11 +173,12 @@ const Surface = React.memo(function Surface({
   onChoose,
 }: SurfaceProps) {
   const doors = getDoors(1, "surface");
-  const layer = useLayer(1, doors, isTop, onChoose);
+  const [controller] = React.useState(() => createComboboxController());
+  const layer = useLayer(controller, 1, doors, isTop, onChoose);
 
   return (
     <Combobox
-      controller={layer.controller}
+      controller={controller}
       open={isOpen}
       onOpenChange={(open, details) => {
         if (!open && (!isTop || details.reason === "item-press")) {
@@ -197,11 +199,13 @@ const Surface = React.memo(function Surface({
         </ComboboxLabel>
         <div className="flex gap-2">
           <ComboboxInput
+            tabIndex={isTop ? undefined : -1}
             placeholder="Pick a door…"
             className="h-10 w-full min-w-0 rounded-control border-[1.5px] border-input bg-background px-3 text-base leading-5 text-foreground outline-none placeholder:text-faint-foreground focus-visible:border-primary sm:text-[15px]"
           />
           <ComboboxTrigger
             aria-label="Show doors"
+            tabIndex={isTop ? undefined : -1}
             className="grid size-10 shrink-0 place-items-center rounded-control border-[1.5px] border-input bg-card text-xs text-foreground hover:border-foreground data-open:border-primary data-open:text-primary"
           >
             <span aria-hidden="true">▾</span>
@@ -220,7 +224,7 @@ const Surface = React.memo(function Surface({
         <ComboboxEmpty className="px-3 py-2 text-muted-foreground empty:hidden">
           No doors match.
         </ComboboxEmpty>
-        <DoorList depth={1} doors={doors} elements={layer.elements} />
+        <DoorList depth={1} doors={doors} />
         {layer.quip ? (
           <p className="px-2.5 pb-1 text-muted-foreground">{layer.quip}</p>
         ) : null}
@@ -235,7 +239,7 @@ interface LayerProps {
   isTop: boolean;
   chosen: string | null;
   onChoose: OnChoose;
-  onClimb: (depth: number) => void;
+  onClimb: OnClimb;
 }
 
 const Layer = React.memo(function Layer({
@@ -247,19 +251,16 @@ const Layer = React.memo(function Layer({
   onClimb,
 }: LayerProps) {
   const doors = getDoors(depth, step.door.label);
-  const layer = useLayer(depth, doors, isTop, onChoose);
+  const layer = useLayer(step.controller, depth, doors, isTop, onChoose);
+  const slot = (depth - 2) % PAGE;
 
   function climb(shouldFocus: boolean) {
-    if (shouldFocus) {
-      step.opener.focus();
-      step.opener.highlight(step.door.value);
-    }
-    onClimb(depth);
+    onClimb(depth, step, shouldFocus);
   }
 
   return (
     <Combobox
-      controller={layer.controller}
+      controller={step.controller}
       open
       onOpenChange={(open, details) => {
         if (open) return;
@@ -273,14 +274,14 @@ const Layer = React.memo(function Layer({
       presentation="popover"
     >
       <ComboboxContent
-        anchor={step.anchor}
-        side="right"
+        anchor={`[data-cascade-slot="${slot}"]`}
+        side="bottom"
         align="start"
-        sideOffset={4}
-        alignOffset={-8}
+        sideOffset={0}
         collisionPadding={8}
         data-top={isTop ? "" : undefined}
         data-bottom={depth === BOTTOM ? "" : undefined}
+        data-stacked={slot === 0 && depth > 2 ? "" : undefined}
         className={contentClass}
         style={layerStyle(depth)}
       >
@@ -294,21 +295,23 @@ const Layer = React.memo(function Layer({
           </ComboboxLabel>
           <Button
             aria-label={`Climb up to layer ${depth - 1}`}
+            tabIndex={isTop ? undefined : -1}
             onClick={(event) => climb(!isTouch(event.nativeEvent))}
-            className="relative grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-input text-[13px] leading-4 text-foreground before:absolute before:-inset-1.5 hover:border-foreground"
+            className="relative grid size-7 shrink-0 place-items-center rounded-control border-[1.5px] border-input text-[13px] leading-4 text-foreground before:absolute before:-inset-1.5 hover:border-foreground"
           >
             <span aria-hidden="true">↑</span>
           </Button>
         </div>
         <ComboboxInput
-          autoFocus={!step.isTouch}
+          autoFocus={isTop && !step.isTouch}
+          tabIndex={isTop ? undefined : -1}
           placeholder="Search doors…"
           className={inputClass}
         />
         <ComboboxEmpty className="px-3 py-2 text-muted-foreground empty:hidden">
           No doors match.
         </ComboboxEmpty>
-        <DoorList depth={depth} doors={doors} elements={layer.elements} />
+        <DoorList depth={depth} doors={doors} />
         {layer.quip ? (
           <p className="px-2.5 pb-1 text-muted-foreground">{layer.quip}</p>
         ) : null}
@@ -318,7 +321,7 @@ const Layer = React.memo(function Layer({
 });
 
 const backOutClass =
-  "flex h-11 w-full items-center justify-between gap-2.5 rounded-full bg-foreground pr-2 pl-4 text-background";
+  "flex h-11 w-full items-center justify-between gap-2.5 rounded-control bg-foreground pr-2 pl-4 text-background";
 
 function BackOutLabel() {
   return (
@@ -340,7 +343,7 @@ function BackOutLabel() {
       </span>
       <kbd
         aria-hidden="true"
-        className="grid h-7 place-items-center rounded-full bg-background/8 px-2.5 font-ui text-xs leading-4 font-semibold text-background/65"
+        className="grid h-7 place-items-center rounded-control bg-background/8 px-2.5 font-ui text-xs leading-4 font-semibold text-background/65"
       >
         Esc
       </kbd>
@@ -390,38 +393,43 @@ export function InfiniteCombobox() {
     prepareAnnouncements(document);
   }, []);
   const isBottom = depth === BOTTOM;
+  const pageStart = depth > 1 ? getPage(depth) * PAGE : 0;
 
   const onSurfaceOpenChange = React.useCallback((open: boolean) => {
     setIsSurfaceOpen(open);
     if (open) setRecord((current) => Math.max(current, 1));
   }, []);
 
-  const onChoose = React.useCallback<OnChoose>(
-    (from, door, opener, anchor, source) => {
-      setChain((current) => {
-        const kept = current.slice(0, from - 1);
-        if (door.quip !== null) return kept;
-        return [...kept, { door, opener, anchor, isTouch: source === "touch" }];
-      });
-      if (door.quip === null) {
-        setRecord((current) => Math.max(current, from + 1));
-      }
-    },
-    [],
-  );
+  const onChoose = React.useCallback<OnChoose>((from, door, opener, source) => {
+    setChain((current) => {
+      const kept = current.slice(0, from - 1);
+      if (door.quip !== null) return kept;
+      return [
+        ...kept,
+        {
+          door,
+          opener,
+          controller: createComboboxController(),
+          isTouch: source === "touch",
+        },
+      ];
+    });
+    if (door.quip === null) {
+      setRecord((current) => Math.max(current, from + 1));
+    }
+  }, []);
 
-  const onClimb = React.useCallback((from: number) => {
-    setChain((current) => current.slice(0, from - 2));
+  const onClimb = React.useCallback<OnClimb>((from, step, shouldFocus) => {
+    flushSync(() => setChain((current) => current.slice(0, from - 2)));
+    if (shouldFocus) {
+      step.opener.focus();
+      step.opener.highlight(step.door.value);
+    }
   }, []);
 
   function onBackOut(event: React.MouseEvent) {
     const step = chain.at(-1);
-    if (!step) return;
-    if (!isTouch(event.nativeEvent)) {
-      step.opener.focus();
-      step.opener.highlight(step.door.value);
-    }
-    setChain(chain.slice(0, -1));
+    if (step) onClimb(depth, step, !isTouch(event.nativeEvent));
   }
 
   return (
@@ -429,7 +437,7 @@ export function InfiniteCombobox() {
       title="Infinite Combobox"
       subtitle={`${BOTTOM} layers down. Escape climbs up one at a time.`}
       hints={hints}
-      stageClassName="relative min-h-[28rem] overflow-clip rounded-card"
+      stageClassName="@container relative min-h-[32rem] overflow-clip rounded-card"
       stats={[
         {
           label: "Depth",
@@ -449,7 +457,7 @@ export function InfiniteCombobox() {
       actions={
         <>
           {isBottom ? (
-            <p className="rounded-full bg-primary px-4 py-3 font-ui text-sm leading-[18px] font-semibold text-primary-foreground motion-safe:animate-pulse">
+            <p className="rounded-control bg-primary px-4 py-3 font-ui text-sm leading-[18px] font-semibold text-primary-foreground motion-safe:animate-pulse">
               You hit the bottom!
             </p>
           ) : null}
@@ -505,13 +513,26 @@ export function InfiniteCombobox() {
           onChoose={onChoose}
         />
       </div>
-      {chain.map((step, index) => (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-7 top-30 @3xl:top-7 @3xl:left-[300px]"
+      >
+        {slotStyles.map((style, slot) => (
+          <div
+            key={slot}
+            data-cascade-slot={slot}
+            className="absolute size-0"
+            style={style}
+          />
+        ))}
+      </div>
+      {chain.slice(pageStart).map((step, index) => (
         <Layer
-          key={`${index + 1}-${step.door.value}`}
-          depth={index + 2}
+          key={`${pageStart + index + 1}-${step.door.value}`}
+          depth={pageStart + index + 2}
           step={step}
-          isTop={index === chain.length - 1}
-          chosen={chain[index + 1]?.door.value ?? null}
+          isTop={pageStart + index === chain.length - 1}
+          chosen={chain[pageStart + index + 1]?.door.value ?? null}
           onChoose={onChoose}
           onClimb={onClimb}
         />

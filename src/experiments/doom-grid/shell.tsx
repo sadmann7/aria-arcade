@@ -57,34 +57,25 @@ export function Shell({
 
   return (
     <main className="relative isolate flex min-h-dvh flex-col gap-[18px] overflow-x-clip px-4 pt-5 pb-6 sm:px-7 lg:h-dvh lg:min-h-[44rem]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-56 -left-40 -z-10 h-[560px] w-[760px] max-w-full rounded-full bg-primary/16 blur-[160px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 bottom-0 -z-10 h-[480px] w-[640px] max-w-full rounded-full bg-accent/10 blur-[160px]"
-      />
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 items-center gap-3.5">
           <Link
             href="/"
             aria-label="All experiments"
-            className="silk-glass grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-white/10"
+            className="silk-glass grid size-11 shrink-0 place-items-center text-foreground hover:border-primary/60 hover:bg-foreground/10"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]">
               <path
                 d="M15 6l-6 6 6 6"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeWidth="2"
+                strokeLinecap="square"
               />
             </svg>
           </Link>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h1 className="font-ui text-[19px] leading-[22px] font-semibold tracking-[-0.01em]">
+            <h1 className="font-display text-[22px] leading-7 tracking-[-0.03em]">
               {title}
             </h1>
             <p className="font-ui text-[13px] leading-4 text-muted-foreground">
@@ -93,12 +84,12 @@ export function Shell({
           </div>
         </div>
         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">
-          <dl className="silk-glass flex min-h-11 max-w-full flex-wrap items-center gap-y-1 rounded-[22px] px-1.5 py-2 sm:flex-nowrap sm:rounded-full sm:py-0">
+          <dl className="silk-glass flex min-h-11 max-w-full flex-wrap items-center gap-y-1 rounded-control px-1.5 py-2 sm:flex-nowrap sm:py-0">
             {stats.map(({ label, value, isAccent }) => (
               <div
                 key={label}
                 data-accent={isAccent ? "" : undefined}
-                className="group flex shrink-0 items-baseline gap-2 px-3 whitespace-nowrap not-first:border-l not-first:border-white/10 sm:px-4"
+                className="group flex shrink-0 items-baseline gap-2 px-3 whitespace-nowrap not-first:border-l not-first:border-border sm:px-4"
               >
                 <dt className="font-ui text-xs leading-4 font-medium text-muted-foreground group-data-accent:text-primary">
                   {label}
@@ -112,7 +103,7 @@ export function Shell({
           {actions}
           <span
             aria-hidden="true"
-            className="mx-1.5 h-5 w-px bg-white/10 max-sm:hidden"
+            className="mx-1.5 h-5 w-px bg-border max-sm:hidden"
           />
           <Clock />
         </div>
@@ -133,7 +124,7 @@ export function Shell({
           </div>
           <CollapsiblePanel className="silk-glass flex w-full shrink-0 flex-col gap-3.5 rounded-sheet p-[18px] lg:w-80 lg:overflow-y-auto">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-ui text-base leading-5 font-semibold">
+              <h2 className="font-display text-lg leading-6 tracking-[-0.02em]">
                 {drawer.title}
               </h2>
               <button
@@ -141,7 +132,7 @@ export function Shell({
                 type="button"
                 aria-label={`Close ${drawer.title.toLowerCase()}`}
                 onClick={() => controller.close()}
-                className="grid size-[30px] shrink-0 place-items-center rounded-full bg-white/7 text-foreground hover:bg-white/14"
+                className="grid size-[30px] shrink-0 place-items-center rounded-control bg-foreground/7 text-foreground hover:bg-foreground/14"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3">
                   <path
@@ -160,7 +151,7 @@ export function Shell({
         <footer className="flex flex-wrap items-center justify-between gap-3">
           <ul
             aria-label="Key hints"
-            className="silk-glass flex min-h-13 flex-wrap items-center gap-x-[22px] gap-y-2 rounded-[26px] py-3 pr-4.5 pl-3 shadow-[inset_0_1px_0_#ffffff12,0_12px_32px_#00000066]"
+            className="silk-glass flex min-h-13 flex-wrap items-center gap-x-[22px] gap-y-2 rounded-sheet py-3 pr-4.5 pl-3 shadow-[inset_0_1px_0_#ffffff12,0_12px_32px_#00000066]"
           >
             {hints.map(({ key, caps, hint }) => (
               <li key={key} className="flex items-center gap-2.5">
@@ -180,10 +171,10 @@ export function Shell({
           </ul>
           <div className="flex items-center gap-2.5">
             {footerEnd}
-            <CollapsibleTrigger className="silk-glass group flex h-13 items-center gap-2.5 rounded-full pr-5 pl-2.5 font-ui text-sm leading-[18px] font-medium whitespace-nowrap text-foreground hover:bg-white/10 data-open:bg-foreground data-open:font-semibold data-open:text-background">
+            <CollapsibleTrigger className="silk-glass group flex h-13 items-center gap-2.5 rounded-control pr-5 pl-2.5 font-ui text-sm leading-[18px] font-medium whitespace-nowrap text-foreground hover:bg-foreground/10 data-open:bg-foreground data-open:font-semibold data-open:text-background">
               <span
                 aria-hidden="true"
-                className="flex gap-[3px] rounded-full bg-white/5 p-2 group-data-open:bg-background/8"
+                className="flex gap-[3px] rounded-key bg-foreground/5 p-2 group-data-open:bg-background/8"
               >
                 {drawer.swatches.map((swatch) => (
                   <span
