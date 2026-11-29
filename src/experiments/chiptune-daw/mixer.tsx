@@ -102,7 +102,10 @@ export function Mixer({
         >
           <div className="flex flex-col gap-1">
             <SelectLabel className="silk-label">Pattern preset</SelectLabel>
-            <SelectTrigger className="flex min-w-40 items-center justify-between gap-2 rounded-control border border-border bg-card px-3 py-1.5 font-ui text-xs font-medium text-foreground hover:bg-white/10">
+            <SelectTrigger
+              data-agent-confirm="Replaces the whole step pattern, tempo and waveform with the chosen preset."
+              className="flex min-w-40 items-center justify-between gap-2 rounded-control border border-border bg-card px-3 py-1.5 font-ui text-xs font-medium text-foreground hover:bg-white/10"
+            >
               <SelectValue />
               <span aria-hidden="true" className="text-muted-foreground">
                 ▾

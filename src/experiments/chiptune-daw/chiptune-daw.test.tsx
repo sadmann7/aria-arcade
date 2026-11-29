@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createAgent } from "@ui-sdk/react/agent";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
+import { getDawAgent } from "./agent";
 import { ChiptuneDaw } from "./chiptune-daw";
 
 declare global {
@@ -17,7 +17,7 @@ vi.mock("@ui-sdk/core", async (importOriginal) => ({
   announce: (text: string) => said.push(text),
 }));
 
-const agent = createAgent();
+const agent = getDawAgent();
 
 beforeAll(() => {
   globalThis.__UI_SDK_STRICT__ = true;
@@ -43,11 +43,13 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   said.length = 0;
 });
 
 describe("ChiptuneDaw", () => {
   test("exposes every control with a name and lets an agent jam directly", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<ChiptuneDaw />);
 
     const components = agent
@@ -94,6 +96,9 @@ describe("ChiptuneDaw", () => {
       ],
     });
     expect(result.ok, result.error?.message).toBe(true);
+    expect(confirm.mock.calls).toEqual([
+      ["Replaces the kick steps you programmed."],
+    ]);
     expect(screen.getByText("152 BPM")).toBeDefined();
     expect(screen.getByText("1–8")).toBeDefined();
     expect(
@@ -152,6 +157,7 @@ describe("ChiptuneDaw", () => {
   });
 
   test("reports a jam's changes to agents and drops the stale preset name", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<ChiptuneDaw />);
     const presetTrigger = screen.getByRole("combobox", {
       name: "Pattern preset",
@@ -167,5 +173,82 @@ describe("ChiptuneDaw", () => {
       expect.arrayContaining(["Tempo BPM", "Snare steps"]),
     );
     expect(presetTrigger.textContent).toContain("Custom pattern");
+  });
+
+  test("asks a person before an agent starts sound or overwrites the pattern", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<ChiptuneDaw />);
+    const playToggle = screen.getByRole("button", { name: "Play" });
+
+    for (const step of [
+      { ref: "Play", action: "setPressed", args: [true] },
+      { ref: "Pattern preset", action: "setValue", args: ["Empty Grid"] },
+      { ref: "Jam boss rush", action: "press" },
+      { ref: "Kick steps", action: "setValue", args: [[]] },
+    ]) {
+      const result = await agent.act({ steps: [step] });
+      expect(result.ok, step.ref).toBe(false);
+      expect(result.error?.message).toMatch(/The person said no/);
+    }
+    expect(confirm.mock.calls.map(([text]) => text)).toEqual([
+      "Starts playing sound.",
+      "Replaces the whole step pattern, tempo and waveform with the chosen preset.",
+      "Replaces the tempo, waveform and steps with the boss rush jam.",
+      "Replaces the kick steps you programmed.",
+    ]);
+    expect(playToggle.getAttribute("aria-pressed")).toBe("false");
+    expect(
+      screen
+        .getByRole("button", { name: "Kick 1" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    confirm.mockReturnValue(true);
+    const result = await agent.act({
+      steps: [{ ref: "Tempo BPM", action: "setValue", args: [140] }],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(4);
+  });
+
+  test("names WebMCP in the footer only when the browser has it", () => {
+    render(<ChiptuneDaw />);
+    expect(screen.getByText("window.chiptuneAgent ready")).toBeDefined();
+  });
+
+  test("asks once when the browser's agent overwrites steps through WebMCP", async () => {
+    const tools = new Map<
+      string,
+      { execute: (input: unknown) => Promise<{ ok: boolean }> }
+    >();
+    Object.assign(document, {
+      modelContext: {
+        registerTool: (tool: {
+          name: string;
+          execute: (input: unknown) => Promise<{ ok: boolean }>;
+        }) => {
+          tools.set(tool.name, tool);
+          return Promise.resolve();
+        },
+      },
+    });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      render(<ChiptuneDaw />);
+      expect(
+        screen.getByText("WebMCP & window.chiptuneAgent ready"),
+      ).toBeDefined();
+
+      const result = await tools.get("act")?.execute({
+        steps: [{ ref: "Jam acid funk", action: "press" }],
+      });
+      expect(result?.ok).toBe(true);
+      expect(confirm.mock.calls).toEqual([
+        ["Replaces the tempo, waveform and steps with the acid funk jam."],
+      ]);
+      expect(screen.getByText("118 BPM")).toBeDefined();
+    } finally {
+      Reflect.deleteProperty(document, "modelContext");
+    }
   });
 });
