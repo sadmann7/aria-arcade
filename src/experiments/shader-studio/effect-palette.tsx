@@ -1,5 +1,6 @@
 "use client";
 
+import { announce } from "@ui-sdk/core";
 import {
   Command,
   CommandEmpty,
@@ -10,6 +11,7 @@ import {
   CommandList,
   CommandPage,
   createCommandController,
+  type ListAnnouncement,
 } from "@ui-sdk/react/command";
 import {
   Dialog,
@@ -34,6 +36,26 @@ const PAGE_LINKS = [
   { value: "open-effects", page: "effects", label: "Insert filter effect…" },
   { value: "open-textures", page: "textures", label: "Switch source texture…" },
 ];
+
+const PAGE_TITLES: Record<string, { title: string; count: number }> = {
+  presets: { title: "Shader presets", count: SHADER_PRESETS.length },
+  effects: { title: "Filter effects", count: SNIPPET_TRIGGERS.length },
+  textures: { title: "Source textures", count: TEXTURE_ASSETS.length },
+};
+
+export function describePage(pages: string[]) {
+  const page = pages.at(-1);
+  const entry = page ? PAGE_TITLES[page] : undefined;
+  if (!entry) return `All commands, ${PAGE_LINKS.length} pages`;
+  return `${entry.title}, ${entry.count} commands. Backspace goes back.`;
+}
+
+function describeResults(change: ListAnnouncement) {
+  if (change.type !== "results" || change.loading || change.count === 0) {
+    return null;
+  }
+  return change.count === 1 ? "1 result" : `${change.count} results`;
+}
 
 interface EffectPaletteProps {
   onApplyPreset: (preset: ShaderPreset) => void;
@@ -104,7 +126,11 @@ export function EffectPalette({
         <Command
           controller={controller}
           pages={pages}
-          onPagesChange={setPages}
+          onPagesChange={(next) => {
+            setPages(next);
+            announce(describePage(next));
+          }}
+          announcement={describeResults}
           onAction={handleAction}
           className="flex flex-col gap-2"
         >
