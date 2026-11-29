@@ -158,6 +158,26 @@ describe("MotionEditor", () => {
     expect(screen.getAllByText("Linear").length).toBe(before + 3);
   });
 
+  test("shows the live scene, new layers included, in the camera viewport", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<MotionEditor />);
+    const cameraLayers = () =>
+      container.querySelectorAll("[data-slot=image-cropper-viewport] svg > g");
+    expect(cameraLayers()).toHaveLength(3);
+    const frameAtReveal = cameraLayers()[1]?.innerHTML;
+
+    await user.click(screen.getByRole("button", { name: "Go Peak" }));
+    expect(cameraLayers()[1]?.innerHTML).not.toBe(frameAtReveal);
+
+    await user.click(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Add Starburst layer" }),
+    );
+    expect(cameraLayers()).toHaveLength(4);
+  });
+
   test("leaves Space to a focused button", async () => {
     const user = userEvent.setup();
     render(<MotionEditor />);
