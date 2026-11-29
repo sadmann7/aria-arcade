@@ -20,6 +20,8 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = function () {};
   Element.prototype.checkVisibility = () => true;
   Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
   document.elementFromPoint = () => null;
   document.elementsFromPoint = () => [];
   globalThis.ResizeObserver = class {
@@ -67,7 +69,7 @@ describe("TraceWorkbench", () => {
       "Stream logs",
       "Errors only",
       "Emit error burst",
-      "Chip status:5xx",
+      "Add status:5xx filter",
     ]) {
       expect(labels, `${expectedLabel} is missing from snapshot`).toContain(
         expectedLabel,
@@ -95,7 +97,9 @@ describe("TraceWorkbench", () => {
     render(<TraceWorkbench />);
 
     expect(screen.getByText("auth.verifySession")).toBeDefined();
-    await user.click(screen.getByRole("button", { name: "Chip status:5xx" }));
+    await user.click(
+      screen.getByRole("button", { name: "Add status:5xx filter" }),
+    );
 
     expect(screen.queryByText("auth.verifySession")).toBeNull();
     expect(screen.getByText("stripe.charges.create (attempt 1)")).toBeDefined();
@@ -124,6 +128,42 @@ describe("TraceWorkbench", () => {
     });
     expect(result.ok, result.error?.message).toBe(true);
     expect(screen.queryByText("attr:payment.provider")).toBeNull();
+  });
+
+  test("drops service chips the HAR capture doesn't have", async () => {
+    const user = userEvent.setup();
+    render(<TraceWorkbench />);
+    await user.click(screen.getByRole("textbox", { name: "Trace query" }));
+    await user.keyboard("@pay");
+    await user.click(
+      await screen.findByRole("option", { name: "service:payments" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Add status:5xx filter" }),
+    );
+    const query = screen.getByRole("textbox", { name: "Trace query" });
+    expect(query.textContent).toContain("service:payments");
+
+    await user.click(screen.getByRole("radio", { name: "HAR capture" }));
+    expect(query.textContent).not.toContain("service:payments");
+    expect(query.textContent).toContain("status:5xx");
+    expect(
+      screen.getByRole("heading", { name: "GET /api/recommendations" }),
+    ).toBeDefined();
+  });
+
+  test("shows no payload when the query matches no span", async () => {
+    const user = userEvent.setup();
+    render(<TraceWorkbench />);
+    await user.click(screen.getByRole("radio", { name: "HAR capture" }));
+    await user.click(screen.getByRole("textbox", { name: "Trace query" }));
+    await user.keyboard("zzz");
+
+    expect(
+      screen.getByText("No spans match the active query chips."),
+    ).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "GET /studio" })).toBeNull();
+    expect(screen.getByText("No span matches the query.")).toBeDefined();
   });
 
   test("announces how many spans the query matches", async () => {
