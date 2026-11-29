@@ -22,6 +22,7 @@ import {
 import * as React from "react";
 
 import {
+  presetConfirm,
   SHADER_PRESETS,
   type ShaderPreset,
   SNIPPET_TRIGGERS,
@@ -159,6 +160,7 @@ export function EffectPalette({
                 <CommandItem
                   key={preset.id}
                   value={`preset:${preset.id}`}
+                  data-agent-confirm={presetConfirm(preset)}
                   className="rounded-control px-2.5 py-2 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
                 >
                   {preset.label}
