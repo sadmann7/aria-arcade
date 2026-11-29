@@ -194,7 +194,9 @@ describe("MotionEditor", () => {
 
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const spanResult = await motionAgent.act({
-      steps: [{ ref: "Apply Linearcubic-bezier(0, 0, 1, 1)", action: "press" }],
+      steps: [
+        { ref: "Apply Linear cubic-bezier(0, 0, 1, 1)", action: "press" },
+      ],
     });
     expect(spanResult.ok, spanResult.error?.message).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
@@ -203,7 +205,7 @@ describe("MotionEditor", () => {
       steps: [
         { ref: "Keyframe tracks", action: "setValue", args: ["layer-prism"] },
         {
-          ref: "Apply Smooth Stepcubic-bezier(0.45, 0, 0.55, 1)",
+          ref: "Apply Smooth Step cubic-bezier(0.45, 0, 0.55, 1)",
           action: "press",
         },
       ],
@@ -256,6 +258,24 @@ describe("MotionEditor", () => {
   test("names only window.motionAgent without WebMCP", () => {
     render(<MotionEditor />);
     expect(screen.getByText("window.motionAgent ready")).toBeDefined();
+  });
+
+  test("starts the shelf on its first curve with spaced button names", async () => {
+    const user = userEvent.setup();
+    render(<MotionEditor />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
+    const first = screen.getByRole("button", {
+      name: "Apply Linear cubic-bezier(0, 0, 1, 1)",
+    });
+    expect(document.activeElement).toBe(first);
+    expect(
+      screen.getByRole("button", {
+        name: "Apply Spring Bounce spring(1, 140, 14)",
+      }),
+    ).toBeDefined();
   });
 
   test("leaves Space to a focused button", async () => {
