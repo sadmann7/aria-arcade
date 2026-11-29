@@ -148,7 +148,7 @@ const rootClass =
   "pointer-events-none grid grid-cols-subgrid grid-rows-subgrid";
 
 const itemClass =
-  "pointer-events-auto relative grid min-w-0 place-items-center border border-background bg-(--piece) text-xs leading-none font-bold text-background/80 shadow-[inset_0_-3px_0_color-mix(in_srgb,var(--color-background)_25%,transparent)] outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-primary data-armed:border-[1.5px] data-armed:border-foreground data-armed:not-data-visited:motion-safe:animate-pulse data-visited:border data-visited:border-[color-mix(in_srgb,var(--piece)_50%,transparent)] data-visited:bg-[color-mix(in_srgb,var(--color-muted)_80%,var(--color-card))] data-visited:text-[13px] data-visited:text-(--piece) data-visited:shadow-none";
+  "pointer-events-auto relative grid min-w-0 place-items-center border border-background bg-(--piece) text-xs leading-none font-bold text-background/80 shadow-[inset_0_-3px_0_color-mix(in_srgb,var(--color-background)_25%,transparent)] outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-background focus-visible:ring-3 focus-visible:ring-ring data-armed:border-[1.5px] data-armed:border-foreground data-armed:not-data-visited:motion-safe:animate-pulse data-visited:border data-visited:border-[color-mix(in_srgb,var(--piece)_50%,transparent)] data-visited:bg-[color-mix(in_srgb,var(--color-muted)_80%,var(--color-card))] data-visited:text-[13px] data-visited:text-(--piece) data-visited:shadow-none";
 
 interface PieceWidgetProps {
   piece: PieceView;
