@@ -18,7 +18,7 @@ export function spoken(date: string) {
   return dateFormat.format(new Date(`${date}T00:00:00Z`));
 }
 
-const CRASHES: Record<Crash, string> = {
+export const CRASHES: Record<Crash, string> = {
   edge: "Ran off the calendar.",
   self: "Ran into your own day.",
   meeting: "Ran into a meeting.",

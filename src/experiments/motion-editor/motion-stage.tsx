@@ -82,6 +82,37 @@ function renderSvgShape(shape: LayerShape, color: string) {
   }
 }
 
+export function MotionScene({
+  layers,
+  timeMs,
+  hasOnionSkin,
+}: Pick<MotionStageProps, "layers" | "timeMs" | "hasOnionSkin">) {
+  return layers.map((layer) => {
+    const current = evaluateLayerAt(layer, timeMs);
+    const ghost = hasOnionSkin
+      ? evaluateLayerAt(layer, Math.max(0, timeMs - 240))
+      : null;
+    return (
+      <g key={layer.value}>
+        {ghost && (
+          <g
+            transform={`translate(${320 + ghost.translateX}, 180) rotate(${ghost.rotateDeg}) scale(${ghost.scale})`}
+            opacity={ghost.opacity * 0.24}
+          >
+            {renderSvgShape(layer.shape, layer.color)}
+          </g>
+        )}
+        <g
+          transform={`translate(${320 + current.translateX}, 180) rotate(${current.rotateDeg}) scale(${current.scale})`}
+          opacity={current.opacity}
+        >
+          {renderSvgShape(layer.shape, layer.color)}
+        </g>
+      </g>
+    );
+  });
+}
+
 export function MotionStage({
   layers,
   timeMs,
@@ -97,30 +128,11 @@ export function MotionStage({
         className="size-full max-h-full"
       >
         <rect width="640" height="360" fill="#120f1a" />
-        {layers.map((layer) => {
-          const current = evaluateLayerAt(layer, timeMs);
-          const ghost = hasOnionSkin
-            ? evaluateLayerAt(layer, Math.max(0, timeMs - 240))
-            : null;
-          return (
-            <g key={layer.value}>
-              {ghost && (
-                <g
-                  transform={`translate(${320 + ghost.translateX}, 180) rotate(${ghost.rotateDeg}) scale(${ghost.scale})`}
-                  opacity={ghost.opacity * 0.24}
-                >
-                  {renderSvgShape(layer.shape, layer.color)}
-                </g>
-              )}
-              <g
-                transform={`translate(${320 + current.translateX}, 180) rotate(${current.rotateDeg}) scale(${current.scale})`}
-                opacity={current.opacity}
-              >
-                {renderSvgShape(layer.shape, layer.color)}
-              </g>
-            </g>
-          );
-        })}
+        <MotionScene
+          layers={layers}
+          timeMs={timeMs}
+          hasOnionSkin={hasOnionSkin}
+        />
       </svg>
       <span className="pointer-events-none absolute right-2.5 bottom-2 rounded-control bg-background/85 px-2.5 py-0.5 font-mono text-[10px] text-secondary-foreground">
         viewBox=&quot;{viewBox}&quot;
