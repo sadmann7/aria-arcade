@@ -85,6 +85,18 @@ function findTrackLabel(layers: MotionLayer[], trackId: string | null) {
   return "the selected track";
 }
 
+function findTrackEasing(
+  layers: MotionLayer[],
+  trackId: string | null,
+): EasingId {
+  for (const layer of layers) {
+    if (layer.value === trackId) return layer.easing;
+    const span = layer.spans.find((item) => item.value === trackId);
+    if (span) return span.easing;
+  }
+  return "linear";
+}
+
 function layerEasingConfirm(layers: MotionLayer[], trackId: string | null) {
   const layer = layers.find((item) => item.value === trackId);
   return layer
@@ -508,6 +520,12 @@ export function MotionEditor() {
               onTimeChange={setTimeMs}
               selectedTiming={selectedTiming}
               onTimingChange={updateSelectedTiming}
+              selectedEasing={findTrackEasing(
+                layers,
+                selectedTrackId ?? "span-prism-slide",
+              )}
+              onEasingChange={applyEasingPreset}
+              easingConfirm={layerEasingConfirm(layers, selectedTrackId)}
               expanded={expandedLayers}
               onExpandedChange={setExpandedLayers}
               selected={selectedTrackId}

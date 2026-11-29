@@ -11,6 +11,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/react/drawer";
+import * as React from "react";
 
 import { ASSET_TEMPLATES, EASING_PRESETS, type EasingId } from "./motion";
 
@@ -33,6 +34,8 @@ export function EasingShelf({
   onApplyEasing,
   onAddLayer,
 }: EasingShelfProps) {
+  const firstEasingRef = React.useRef<HTMLButtonElement>(null);
+
   return (
     <Drawer
       side="bottom"
@@ -47,6 +50,7 @@ export function EasingShelf({
       <DrawerBackdrop className="fixed inset-0 z-40 bg-black/55 backdrop-blur-xs" />
       <DrawerContent
         keepMounted
+        initialFocus={() => firstEasingRef.current}
         className="silk-popup fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[82dvh] w-full max-w-4xl flex-col gap-4 rounded-t-stage p-5 text-foreground"
       >
         <DrawerHandle
@@ -72,9 +76,10 @@ export function EasingShelf({
           <div className="flex flex-col gap-2">
             <h3 className="silk-label">Easing curves</h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {EASING_PRESETS.map((preset) => (
+              {EASING_PRESETS.map((preset, index) => (
                 <Button
                   key={preset.id}
+                  ref={index === 0 ? firstEasingRef : undefined}
                   data-agent-confirm={easingConfirm}
                   onClick={() => onApplyEasing(preset.id)}
                   className="flex items-center gap-3 rounded-control border border-border bg-background/70 p-2.5 text-left hover:border-primary/60 hover:bg-white/6"
@@ -95,7 +100,7 @@ export function EasingShelf({
                   <div className="min-w-0">
                     <span className="block font-ui text-xs font-semibold text-foreground">
                       Apply {preset.label}
-                    </span>
+                    </span>{" "}
                     <span className="block truncate font-mono text-[10px] text-muted-foreground">
                       {preset.formula}
                     </span>

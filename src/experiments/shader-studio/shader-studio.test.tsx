@@ -134,6 +134,16 @@ describe("ShaderStudio", () => {
     }
   });
 
+  test("shows the palette shortcut the same way in the header and footer", () => {
+    render(<ShaderStudio />);
+
+    const header = screen.getByRole("button", { name: /Effect palette/ });
+    const hints = screen.getByRole("list", { name: "Keyboard hints" });
+    const footerCap = hints.querySelector("kbd [aria-hidden]")?.textContent;
+    expect(footerCap).toBeTruthy();
+    expect(header.textContent).toContain(footerCap);
+  });
+
   test("refuses an agent's pass list that isn't a list of passes", async () => {
     render(<ShaderStudio />);
 

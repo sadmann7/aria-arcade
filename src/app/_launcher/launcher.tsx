@@ -51,6 +51,30 @@ export function Launcher({ experiments }: LauncherProps) {
     };
   }, []);
 
+  React.useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.target !== document.body ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return;
+      const cards = shelfRef.current?.querySelectorAll<HTMLElement>("a[href]");
+      if (!cards?.length) return;
+      const step = browseSteps[event.key];
+      if (step === undefined) return;
+      event.preventDefault();
+      const card = cards[(activeIndex + step + cards.length) % cards.length];
+      if (step === 0) card?.click();
+      else card?.focus();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [activeIndex]);
+
   function onPage(direction: 1 | -1) {
     const shelf = shelfRef.current;
     if (!shelf) return;
@@ -194,6 +218,12 @@ export function Launcher({ experiments }: LauncherProps) {
   );
 }
 
+const browseSteps: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  Enter: 0,
+};
+
 const cartridgeShape =
   "[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,0_100%)]";
 
@@ -212,8 +242,12 @@ function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
       aria-describedby={`launcher-${experiment.slug}`}
       data-active={isActive ? "" : undefined}
       onFocus={onActivate}
-      className={`group relative flex h-[272px] w-[196px] shrink-0 snap-start bg-input outline-none hover:bg-primary/60 data-active:-translate-y-4 data-active:bg-primary data-active:focus-visible:bg-ring motion-safe:transition-[translate,background-color] motion-safe:duration-200 ${cartridgeShape}`}
+      className="group relative flex h-[272px] w-[196px] shrink-0 snap-start outline-none after:absolute after:inset-x-0 after:-bottom-3 after:h-[3px] after:bg-ring after:opacity-0 focus-visible:after:opacity-100 data-active:-translate-y-4 motion-safe:transition-[translate] motion-safe:duration-200"
     >
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 bg-input group-hover:bg-primary/60 group-focus-visible:bg-ring group-data-active:bg-primary group-data-active:group-focus-visible:bg-ring motion-safe:transition-[background-color] motion-safe:duration-200 ${cartridgeShape}`}
+      />
       <span
         className={`absolute inset-px flex flex-col gap-3 bg-card px-3.5 py-3 group-focus-visible:inset-[2px] ${cartridgeShape}`}
       >
