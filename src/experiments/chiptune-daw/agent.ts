@@ -91,6 +91,13 @@ export function getDawAgent() {
   return sharedAgent;
 }
 
+let jamAgent: ReturnType<typeof createAgent> | null = null;
+
+export function getJamAgent() {
+  jamAgent ??= createAgent();
+  return jamAgent;
+}
+
 export function registerDawWebMcp() {
   const agent = getDawAgent();
   Object.assign(window, { chiptuneAgent: agent });

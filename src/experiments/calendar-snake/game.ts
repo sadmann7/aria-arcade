@@ -111,6 +111,12 @@ export function turn(game: Game, direction: Direction): Game {
   return { ...game, queue: [...game.queue, direction] };
 }
 
+export function step(game: Game, direction: Direction): Game {
+  if (game.status !== "playing") return game;
+  if (direction === OPPOSITE[game.direction]) return game;
+  return tick({ ...game, direction, queue: [] });
+}
+
 export function nextHead(game: Game) {
   const direction = game.queue[0] ?? game.direction;
   const head = game.snake[0];
