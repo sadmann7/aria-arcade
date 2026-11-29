@@ -14,6 +14,11 @@ import {
   CalendarWeeks,
   createCalendarController,
 } from "@ui-sdk/react/calendar";
+import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import Link from "next/link";
 import * as React from "react";
@@ -24,6 +29,7 @@ import {
   type Game,
   MONTHS,
   speedOf,
+  step,
   tick,
   turn,
 } from "./game";
@@ -51,6 +57,18 @@ const PAD: { direction: Direction; label: string; glyph: string }[] = [
   { direction: "right", label: "A day later", glyph: "→" },
 ];
 
+type Pace = "fast" | "slow" | "step";
+
+const PACES: { value: Pace; label: string; description: string }[] = [
+  { value: "fast", label: "Fast", description: "Speeds up as it eats." },
+  { value: "slow", label: "Slow", description: "A third of the speed." },
+  {
+    value: "step",
+    label: "Step",
+    description: "Moves one day each time you press an arrow.",
+  },
+];
+
 const NAVIGATION = new Set(["Home", "End", "PageUp", "PageDown", "Enter", " "]);
 
 const monthFormat = new Intl.DateTimeFormat("en-US", {
@@ -71,6 +89,17 @@ function monthName(offset: number, month: string) {
 
 function shortDate(date: string) {
   return shortFormat.format(new Date(`${date}T00:00:00Z`));
+}
+
+const dayFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+function dayLabel(date: string) {
+  return dayFormat.format(new Date(`${date}T00:00:00Z`));
 }
 
 const buttonClass =
@@ -101,6 +130,7 @@ export function CalendarSnake({
   );
   const [pausedBy, setPausedBy] = React.useState<"user" | "blur" | null>(null);
   const [best, setBest] = React.useState(0);
+  const [pace, setPace] = React.useState<Pace>("fast");
   const boardRef = React.useRef<HTMLDivElement>(null);
 
   const isPlaying = game?.status === "playing";
@@ -109,22 +139,29 @@ export function CalendarSnake({
   const month = game ? game.first.slice(0, 7) : undefined;
   const score = game?.score ?? 0;
   const speed = game ? speedOf(game) : 0;
+  const isTicking = isRunning && pace !== "step";
+  const delay = pace === "slow" ? speed * 3 : speed;
 
   React.useEffect(() => {
     prepareAnnouncements(document);
   }, []);
 
-  React.useEffect(() => {
-    if (!isRunning) return;
-    const timer = setInterval(() => {
-      session.apply(tick);
+  const move = React.useCallback(
+    (update: (current: Game) => Game) => {
+      session.apply(update);
       const after = session.get();
       if (after?.status === "over") {
         setBest((current) => Math.max(current, after.score));
       }
-    }, speed);
+    },
+    [session],
+  );
+
+  React.useEffect(() => {
+    if (!isTicking) return;
+    const timer = setInterval(() => move(tick), delay);
     return () => clearInterval(timer);
-  }, [isRunning, speed, session]);
+  }, [isTicking, delay, move]);
 
   React.useEffect(() => {
     if (!isRunning || !head) return;
@@ -154,7 +191,11 @@ export function CalendarSnake({
   function steer(direction: Direction) {
     if (!isPlaying || pausedBy === "user") return;
     if (pausedBy === "blur") setPausedBy(null);
-    session.apply((current) => turn(current, direction));
+    if (pace === "step") {
+      move((current) => step(current, direction));
+    } else {
+      session.apply((current) => turn(current, direction));
+    }
   }
 
   function togglePause() {
@@ -242,10 +283,34 @@ export function CalendarSnake({
         <p className="max-w-[62ch] text-sm text-pretty text-muted-foreground sm:text-base">
           The snake is the focused date and its body is the selection. Left and
           Right move a day, Up and Down a week. Eat the cakes, dodge the
-          meetings, and stay inside the quarter.
+          meetings, and stay inside the quarter. Pick Step to move only when you
+          press an arrow, at your own pace.
         </p>
       </header>
       <div className="grid gap-4">
+        <Field className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <FieldLabel className="text-muted-foreground">Speed</FieldLabel>
+          <SegmentedControl
+            value={pace}
+            onValueChange={(value) => {
+              if (value) setPace(value);
+            }}
+            className="inline-flex rounded-lg border border-border bg-muted p-0.5"
+          >
+            {PACES.map((option) => (
+              <SegmentedControlItem
+                key={option.value}
+                value={option.value}
+                className="h-8 rounded-md px-3 font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:bg-primary data-checked:text-primary-foreground"
+              >
+                {option.label}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+          <FieldDescription className="text-muted-foreground">
+            {PACES.find((option) => option.value === pace)?.description}
+          </FieldDescription>
+        </Field>
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground tabular-nums">
           <p aria-live="off">{status}</p>
           <dl className="flex gap-4">
@@ -311,6 +376,7 @@ export function CalendarSnake({
                       {(cell) => (
                         <CalendarDay
                           value={cell.date}
+                          aria-label={game ? dayLabel(cell.date) : undefined}
                           data-head={cell.date === head ? "" : undefined}
                           data-cake={cell.date === game?.cake ? "" : undefined}
                           className="relative h-9 rounded-md text-center text-sm text-muted-foreground tabular-nums outline-none select-none focus-visible:ring-2 focus-visible:ring-ring data-head:bg-primary data-head:ring-2 data-head:ring-ring data-head:ring-offset-1 data-head:ring-offset-card data-selected:bg-primary/70 data-selected:font-semibold data-selected:text-primary-foreground data-today:underline data-today:underline-offset-4 data-unavailable:bg-amber-400/20 data-unavailable:text-amber-200 data-unavailable:line-through data-unavailable:decoration-amber-400 data-unavailable:decoration-2 sm:h-10"
