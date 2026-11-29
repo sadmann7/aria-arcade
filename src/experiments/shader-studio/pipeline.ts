@@ -31,8 +31,10 @@ export interface ShaderPreset {
 
 export interface CompiledShader {
   filterCss: string;
+  textureSrc: string;
   uv: { u0: number; v0: number; u1: number; v1: number };
   activeDirectives: string[];
+  hasColorGrade: boolean;
   hasScanlines: boolean;
   hasVignette: boolean;
   hasNoise: boolean;
@@ -110,6 +112,12 @@ export const UNIFORM_TRIGGERS = [
   },
   { value: "u_contrast", label: "u_contrast", keywords: ["grade"] },
 ];
+
+export const PASS_DIRECTIVES: Record<string, string> = {
+  "/scanlines": "pass-scanlines",
+  "/vignette": "pass-vignette",
+  "/chromatic": "pass-chromatic",
+};
 
 export const SNIPPET_TRIGGERS = [
   { value: "noise", label: "noise", keywords: ["grain", "film"] },
@@ -195,13 +203,35 @@ export function getTextureAsset(id: TextureId): TextureAsset {
   );
 }
 
+function orientTexture(texture: TextureAsset, crop: ImageCrop) {
+  const { width, height } = texture;
+  const turns = ((((crop.rotation ?? 0) / 90) % 4) + 4) % 4;
+  const isSideways = turns % 2 === 1;
+  const shownWidth = isSideways ? height : width;
+  const shownHeight = isSideways ? width : height;
+  if (turns === 0 && !crop.flipX && !crop.flipY) {
+    return { src: texture.src, width, height };
+  }
+  const rotate = [
+    "",
+    `translate(${height} 0) rotate(90)`,
+    `translate(${width} ${height}) rotate(180)`,
+    `translate(0 ${width}) rotate(270)`,
+  ][turns];
+  const flip = [
+    crop.flipX ? `translate(${shownWidth} 0) scale(-1 1)` : "",
+    crop.flipY ? `translate(0 ${shownHeight}) scale(1 -1)` : "",
+  ].join(" ");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${shownWidth}" height="${shownHeight}"><image href="${texture.src}" width="${width}" height="${height}" transform="${flip} ${rotate}"/></svg>`;
+  return { src: encodeSvg(svg), width: shownWidth, height: shownHeight };
+}
+
 export function compileShaderPipeline(
   uniforms: ShaderUniforms,
   enabledPasses: string[],
   code: string,
   crop: ImageCrop | null,
-  textureWidth: number,
-  textureHeight: number,
+  texture: TextureAsset,
 ): CompiledShader {
   const passSet = new Set(enabledPasses);
   const lowerCode = code.toLowerCase();
@@ -228,22 +258,21 @@ export function compileShaderPipeline(
     activeDirectives.push("/sepia");
   }
 
-  const hasScanlines =
-    passSet.has("pass-scanlines") || lowerCode.includes("/scanlines");
-  const hasVignette =
-    passSet.has("pass-vignette") || lowerCode.includes("/vignette");
+  const hasColorGrade = passSet.has("pass-duotone");
+  const hasScanlines = passSet.has("pass-scanlines");
+  const hasVignette = passSet.has("pass-vignette");
   const hasNoise = lowerCode.includes("/noise");
-  const hasChromatic =
-    passSet.has("pass-chromatic") || lowerCode.includes("/chromatic");
+  const hasChromatic = passSet.has("pass-chromatic");
 
   if (hasScanlines) activeDirectives.push("/scanlines");
   if (hasVignette) activeDirectives.push("/vignette");
   if (hasNoise) activeDirectives.push("/noise");
   if (hasChromatic) activeDirectives.push("/chromatic");
 
-  const safeW = Math.max(1, textureWidth);
-  const safeH = Math.max(1, textureHeight);
   const activeCrop = crop ?? DEFAULT_CROP;
+  const shown = orientTexture(texture, activeCrop);
+  const safeW = Math.max(1, shown.width);
+  const safeH = Math.max(1, shown.height);
   const u0 = Number(Math.max(0, Math.min(1, activeCrop.x / safeW)).toFixed(3));
   const v0 = Number(Math.max(0, Math.min(1, activeCrop.y / safeH)).toFixed(3));
   const u1 = Number(
@@ -261,8 +290,10 @@ export function compileShaderPipeline(
 
   return {
     filterCss: filters.join(" "),
+    textureSrc: shown.src,
     uv: { u0, v0, u1, v1 },
     activeDirectives,
+    hasColorGrade,
     hasScanlines,
     hasVignette,
     hasNoise,

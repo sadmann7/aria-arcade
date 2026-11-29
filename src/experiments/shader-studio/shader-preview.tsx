@@ -1,36 +1,41 @@
 import type { CompiledShader, ShaderUniforms } from "./pipeline";
 
 interface ShaderPreviewProps {
-  src: string;
   compiled: CompiledShader;
   uniforms: ShaderUniforms;
 }
 
-export function ShaderPreview({ src, compiled, uniforms }: ShaderPreviewProps) {
-  const scaleX = 1 / Math.max(0.15, compiled.uv.u1 - compiled.uv.u0);
-  const scaleY = 1 / Math.max(0.15, compiled.uv.v1 - compiled.uv.v0);
+function samplePosition(start: number, size: number) {
+  return size >= 1 ? 0 : (start / (1 - size)) * 100;
+}
+
+export function ShaderPreview({ compiled, uniforms }: ShaderPreviewProps) {
+  const { u0, u1, v0, v1 } = compiled.uv;
+  const width = Math.max(0.01, u1 - u0);
+  const height = Math.max(0.01, v1 - v0);
 
   return (
     <div className="relative min-h-[180px] flex-1 overflow-hidden rounded-card border border-border bg-background">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-cover bg-no-repeat transition-[filter,transform] duration-150"
+        className="absolute inset-0 bg-no-repeat transition-[filter] duration-150"
         style={{
-          backgroundImage: `url("${src}")`,
-          backgroundPosition: `${compiled.uv.u0 * 100}% ${compiled.uv.v0 * 100}%`,
-          transform: `scale(${scaleX.toFixed(2)}, ${scaleY.toFixed(2)})`,
-          transformOrigin: "top left",
+          backgroundImage: `url("${compiled.textureSrc}")`,
+          backgroundSize: `${100 / width}% ${100 / height}%`,
+          backgroundPosition: `${samplePosition(u0, width)}% ${samplePosition(v0, height)}%`,
           filter: compiled.filterCss,
         }}
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 mix-blend-color"
-        style={{
-          backgroundImage: `linear-gradient(135deg, ${uniforms.primaryColor}, ${uniforms.accentColor})`,
-          opacity: uniforms.intensity / 120,
-        }}
-      />
+      {compiled.hasColorGrade && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 mix-blend-color"
+          style={{
+            backgroundImage: `linear-gradient(135deg, ${uniforms.primaryColor}, ${uniforms.accentColor})`,
+            opacity: uniforms.intensity / 120,
+          }}
+        />
+      )}
       {compiled.hasChromatic && (
         <div
           aria-hidden="true"

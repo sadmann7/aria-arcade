@@ -76,6 +76,16 @@ export function UniformsRack({
           fillClassName="bg-primary"
         />
         <UniformSlider
+          label="Bloom radius"
+          value={uniforms.blurPx}
+          onValueChange={(blurPx) => onUniformsChange({ blurPx })}
+          min={0}
+          max={8}
+          step={1}
+          format={(value) => `${value}px`}
+          fillClassName="bg-sky-400"
+        />
+        <UniformSlider
           label="Contrast curve"
           value={uniforms.contrastPct}
           onValueChange={(contrastPct) => onUniformsChange({ contrastPct })}

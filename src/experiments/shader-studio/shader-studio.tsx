@@ -38,6 +38,7 @@ import {
   TriggerMenuInput,
   TriggerMenuItem,
   TriggerMenuList,
+  TriggerMenuStatus,
 } from "@ui-sdk/react/trigger-menu";
 import Link from "next/link";
 import * as React from "react";
@@ -48,6 +49,7 @@ import {
   compileShaderPipeline,
   DEFAULT_CROP,
   getTextureAsset,
+  PASS_DIRECTIVES,
   PASS_TREE,
   SHADER_PRESETS,
   type ShaderPreset,
@@ -150,8 +152,7 @@ export function ShaderStudio() {
     enabledPasses,
     code,
     crop,
-    texture.width,
-    texture.height,
+    texture,
   );
 
   function report(message: string) {
@@ -168,7 +169,16 @@ export function ShaderStudio() {
     report(`Applied preset ${preset.label}`);
   }
 
+  function enablePassFor(directive: string) {
+    const pass = PASS_DIRECTIVES[directive];
+    if (!pass) return;
+    setEnabledPasses((current) =>
+      current.includes(pass) ? current : [...current, pass],
+    );
+  }
+
   function appendDirective(snippet: string) {
+    enablePassFor(snippet);
     setCode((current) => {
       const next = current.includes(snippet)
         ? current
@@ -370,18 +380,15 @@ export function ShaderStudio() {
               </div>
             </div>
 
-            <ShaderPreview
-              src={texture.src}
-              compiled={compiled}
-              uniforms={uniforms}
-            />
+            <ShaderPreview compiled={compiled} uniforms={uniforms} />
 
             <div className="flex flex-col gap-1.5">
               <TriggerMenu
                 triggers={EDITOR_TRIGGERS}
-                onSelect={(value, details) =>
-                  setLastAction(`Inserted ${details.trigger}${value}`)
-                }
+                onSelect={(value, details) => {
+                  enablePassFor(`${details.trigger}${value}`);
+                  setLastAction(`Inserted ${details.trigger}${value}`);
+                }}
               >
                 <Field className="flex flex-col gap-1">
                   <div className="flex items-center justify-between">
@@ -404,6 +411,9 @@ export function ShaderStudio() {
                     }
                   />
                 </Field>
+                <div className="sr-only">
+                  <TriggerMenuStatus />
+                </div>
                 <TriggerMenuContent className="silk-popup z-50 min-w-44 p-1">
                   <TriggerMenuEmpty className="px-2 py-1.5 font-mono text-xs text-muted-foreground">
                     No matching symbol
