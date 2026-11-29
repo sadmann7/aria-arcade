@@ -167,7 +167,9 @@ describe("TraceWorkbench", () => {
   test("asks a person before an agent clears the query", async () => {
     const user = userEvent.setup();
     render(<TraceWorkbench />);
-    await user.click(screen.getByRole("button", { name: "Chip status:5xx" }));
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) status:5xx/i }),
+    );
 
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const refused = await getTraceAgent().act({
