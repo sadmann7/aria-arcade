@@ -1,6 +1,5 @@
 "use client";
 
-import { announce, prepareAnnouncements } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import * as React from "react";
@@ -26,7 +25,7 @@ import {
   unvisitedArmed,
   WIDTH,
 } from "./game";
-import { createSession, landingOf } from "./session";
+import { createSession, landingOf, stackReport } from "./session";
 import { Shell } from "./shell";
 import { createSound } from "./sound";
 import { type PieceView, PieceWidget, WIDGETS } from "./widgets";
@@ -34,7 +33,7 @@ import { type PieceView, PieceWidget, WIDGETS } from "./widgets";
 type Mode = "steer" | "clear";
 type Action = "left" | "right" | "down" | "drop" | "cw" | "ccw";
 
-const KEYS: Record<string, Action | "pause" | "mute"> = {
+const KEYS: Record<string, Action | "pause" | "mute" | "rows"> = {
   ArrowLeft: "left",
   ArrowRight: "right",
   ArrowDown: "down",
@@ -48,6 +47,8 @@ const KEYS: Record<string, Action | "pause" | "mute"> = {
   P: "pause",
   m: "mute",
   M: "mute",
+  r: "rows",
+  R: "rows",
 };
 
 const UPDATES: Record<Action, (game: Game) => Game> = {
@@ -94,6 +95,7 @@ const hints = [
   { key: "Up arrow, X or Z", caps: ["↑", "X", "Z"], hint: "Rotate" },
   { key: "P", caps: ["P"], hint: "Pause" },
   { key: "M", caps: ["M"], hint: "Mute" },
+  { key: "R", caps: ["R"], hint: "Read rows" },
   { key: "Tab", caps: ["Tab"], hint: "Clear rows" },
   { key: "Escape", caps: ["Esc"], hint: "Steer" },
 ];
@@ -129,6 +131,11 @@ function fallingView(game: Game): PieceView | null {
   };
 }
 
+function speak(region: HTMLElement | null, text: string) {
+  if (!region) return;
+  region.textContent = region.textContent === text ? `${text}\u00a0` : text;
+}
+
 function nextView(kind: Kind): PieceView {
   const points = shapeOf(kind, 0);
   const top = Math.min(...points.map((point) => point.row));
@@ -151,12 +158,13 @@ interface MenuTetrisProps {
 }
 
 export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
+  const liveRef = React.useRef<HTMLParagraphElement>(null);
   const [sound] = React.useState(createSound);
   const [session] = React.useState(() =>
     createSession({
       game: initialGame ?? createGame(seed ?? 1),
       names: NAMES,
-      say: (text) => announce(text),
+      say: (text) => speak(liveRef.current, text),
       play: sound.play,
     }),
   );
@@ -190,7 +198,6 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
   const ghost = isStarted ? ghostOf(game) : null;
 
   React.useEffect(() => {
-    prepareAnnouncements(document);
     return () => {
       session.stop();
       sound.close();
@@ -246,8 +253,11 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
         session.say(
           `${NAMES[fresh.falling.kind]}. ${landingOf(fresh)}`,
           "piece",
+          true,
         );
       }
+    } else if (pausedBy) {
+      session.say("Resumed.", "pause", true);
     }
     setPausedBy(null);
     setMode("steer");
@@ -265,17 +275,19 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
   }
 
   function onPauseButton() {
-    if (pausedBy) {
-      setPausedBy(null);
-      boardRef.current?.focus();
-    } else {
-      togglePause();
-    }
+    togglePause();
+    if (pausedBy) boardRef.current?.focus();
   }
 
   function togglePause() {
     if (!isStarted || isOver) return;
-    setPausedBy((current) => (current ? null : "user"));
+    if (pausedBy) {
+      setPausedBy(null);
+      session.say("Resumed.", "pause", true);
+    } else {
+      setPausedBy("user");
+      session.say("Paused. Press P to play again.", "pause", true);
+    }
   }
 
   function enterClearing() {
@@ -306,6 +318,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
     event.preventDefault();
     if (action === "pause") togglePause();
     else if (action === "mute") sound.setMuted(!sound.isMuted());
+    else if (action === "rows") session.say(stackReport(game), "stack");
     else steer(action);
   }
 
@@ -627,6 +640,13 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
           </div>
         </div>
       </div>
+      <p
+        ref={liveRef}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      />
       <div id="menu-tetris-help" hidden>
         <p>Keys</p>
         <ul>
@@ -634,6 +654,9 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
             Left and Right move, Down drops a row, Space drops all the way.
           </li>
           <li>Up or X rotates right, Z rotates left, P pauses, M mutes.</li>
+          <li>
+            R reads how full the lowest rows are and which columns are open.
+          </li>
           <li>
             Tab leaves the board for the stack. Arrow through every cell of an
             armed row to clear it. The piece waits while you clear.

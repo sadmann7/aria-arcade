@@ -55,4 +55,23 @@ describe("createAnnouncer", () => {
     vi.runAllTimers();
     expect(said).toEqual(["A"]);
   });
+
+  test("passing hints are said at once instead of waiting their turn", () => {
+    const said: string[] = [];
+    const announcer = createAnnouncer({ say: (text) => said.push(text) });
+    announcer.push("Column 1", "landing", true);
+    announcer.push("Column 2", "landing", true);
+    expect(said).toEqual(["Column 1", "Column 2"]);
+  });
+
+  test("a passing hint waits for a held message to be heard", () => {
+    const said: string[] = [];
+    const announcer = createAnnouncer({ say: (text) => said.push(text) });
+    announcer.push("Row 1 is full.");
+    announcer.push("Column 1", "landing", true);
+    announcer.push("Column 2", "landing", true);
+    expect(said).toEqual(["Row 1 is full."]);
+    vi.advanceTimersByTime(900);
+    expect(said).toEqual(["Row 1 is full.", "Column 2"]);
+  });
 });
