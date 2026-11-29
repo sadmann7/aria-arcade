@@ -5,6 +5,7 @@ import {
 } from "@ui-sdk/react/agent";
 
 let agent: ReturnType<typeof createAgent> | null = null;
+let browserAgent: ReturnType<typeof createAgent> | null = null;
 let shownSpans: ReadonlySet<string> = new Set();
 
 function isUnknownSpan(
@@ -22,28 +23,29 @@ export function setTraceSpans(values: string[]) {
   shownSpans = new Set(values);
 }
 
-// A WebMCP step passes through both allows, so a person answers it once.
-const approvedSteps = new WeakSet<AgentAction>();
+function askPerson(step: Pick<AgentAction, "confirm">) {
+  return step.confirm ? window.confirm(step.confirm) : true;
+}
 
-function askPerson(step: AgentAction) {
-  if (!step.confirm || approvedSteps.has(step)) return true;
-  const isApproved = window.confirm(step.confirm);
-  if (isApproved) approvedSteps.add(step);
-  return isApproved;
+function allowKnownSpans(step: AgentAction) {
+  return !isUnknownSpan(step, shownSpans);
 }
 
 export function hasWebMcp() {
-  const registry = (document as { modelContext?: { registerTool?: unknown } })
-    .modelContext;
-  return typeof registry?.registerTool === "function";
+  const context =
+    (document as { modelContext?: { registerTool?: unknown } }).modelContext ??
+    (navigator as { modelContext?: { registerTool?: unknown } }).modelContext;
+  return typeof context?.registerTool === "function";
 }
 
 export function registerTraceAgent() {
   agent ??= createAgent({
-    allow: (step) => !isUnknownSpan(step, shownSpans) && askPerson(step),
+    allow: (step) => allowKnownSpans(step) && askPerson(step),
   });
   Object.assign(window, { traceAgent: agent });
-  const unregister = registerTools(agent, { allow: askPerson });
+  // registerTools asks after the bridge's allow, so one bridge would ask twice.
+  browserAgent ??= createAgent({ allow: allowKnownSpans });
+  const unregister = registerTools(browserAgent, { allow: askPerson });
   return () => {
     unregister();
     Reflect.deleteProperty(window, "traceAgent");
