@@ -34,7 +34,7 @@ import {
   tick,
   turn,
 } from "./game";
-import { createSession } from "./session";
+import { CRASHES, createSession } from "./session";
 
 const KEYS: Record<string, Direction> = {
   ArrowLeft: "left",
@@ -383,7 +383,7 @@ export function CalendarSnake({
                           aria-label={game ? dayLabel(cell.date) : undefined}
                           data-head={cell.date === head ? "" : undefined}
                           data-cake={cell.date === game?.cake ? "" : undefined}
-                          className="relative h-9 rounded-md text-center text-sm text-muted-foreground tabular-nums outline-none select-none focus-visible:ring-2 focus-visible:ring-ring data-head:bg-primary data-head:ring-2 data-head:ring-ring data-head:ring-offset-1 data-head:ring-offset-card data-selected:bg-primary/70 data-selected:font-semibold data-selected:text-primary-foreground data-today:underline data-today:underline-offset-4 data-unavailable:bg-amber-400/20 data-unavailable:text-amber-200 data-unavailable:line-through data-unavailable:decoration-amber-400 data-unavailable:decoration-2 sm:h-10"
+                          className="relative h-9 rounded-md text-center text-sm text-muted-foreground tabular-nums outline-none select-none focus-visible:ring-2 focus-visible:ring-ring data-head:bg-primary data-head:ring-2 data-head:ring-ring data-head:ring-offset-1 data-head:ring-offset-card data-selected:bg-primary/70 data-selected:font-semibold data-selected:text-primary-foreground data-today:underline data-today:underline-offset-4 data-unavailable:bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--color-destructive)_35%,transparent)_0_3px,transparent_3px_7px)] data-unavailable:font-semibold data-unavailable:text-destructive data-unavailable:ring-1 data-unavailable:ring-destructive/60 data-unavailable:ring-inset sm:h-10"
                         >
                           {(state) =>
                             cell.date === game?.cake ? (
@@ -410,9 +410,16 @@ export function CalendarSnake({
                     : "Paused"}
               </p>
               {game?.status === "over" ? (
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  {score} eaten · {game.snake.length} days long
-                </p>
+                <>
+                  {game.crash ? (
+                    <p className="text-base text-destructive">
+                      {CRASHES[game.crash]}
+                    </p>
+                  ) : null}
+                  <p className="text-sm text-muted-foreground tabular-nums">
+                    {score} eaten · {game.snake.length} days long
+                  </p>
+                </>
               ) : null}
               <Button className={primaryClass} onClick={start}>
                 {!game
@@ -424,6 +431,19 @@ export function CalendarSnake({
             </div>
           ) : null}
         </div>
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+          <li className="flex items-center gap-2">
+            <span aria-hidden="true">🎂</span>
+            Cake: eat it to grow
+          </li>
+          <li className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-4 rounded-sm bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--color-destructive)_35%,transparent)_0_3px,transparent_3px_7px)] ring-1 ring-destructive/60 ring-inset"
+            />
+            Meeting: run into one and it&apos;s over
+          </li>
+        </ul>
         <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 bg-background/90 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:p-0">
           <Toolbar
             aria-label="Steering pad"
