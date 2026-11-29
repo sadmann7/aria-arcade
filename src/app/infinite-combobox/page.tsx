@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { InfiniteCombobox } from "@/experiments/infinite-combobox/infinite-combobox";
+import { InfiniteCombobox } from "@/components/infinite-combobox/infinite-combobox";
 
 export const metadata: Metadata = {
   title: "Infinite combobox",

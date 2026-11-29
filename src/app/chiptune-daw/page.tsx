@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ChiptuneDaw } from "@/experiments/chiptune-daw/chiptune-daw";
+import { ChiptuneDaw } from "@/components/chiptune-daw/chiptune-daw";
 
 export const metadata: Metadata = {
   title: "Chiptune DAW",

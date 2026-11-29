@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { MotionEditor } from "@/experiments/motion-editor/motion-editor";
+import { MotionEditor } from "@/components/motion-editor/motion-editor";
 
 export const metadata: Metadata = {
   title: "Motion Editor",

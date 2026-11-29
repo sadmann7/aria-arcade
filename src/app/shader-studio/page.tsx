@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ShaderStudio } from "@/experiments/shader-studio/shader-studio";
+import { ShaderStudio } from "@/components/shader-studio/shader-studio";
 
 export const metadata: Metadata = {
   title: "Shader Studio",

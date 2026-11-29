@@ -1,6 +1,5 @@
-import { experiments } from "@/experiments";
-
-import { Launcher } from "./_launcher/launcher";
+import { Launcher } from "@/components/launcher";
+import { experiments } from "@/lib/experiments";
 
 const firstSlug = "doom-grid";
 
