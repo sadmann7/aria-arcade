@@ -39,6 +39,7 @@ import { SettingSwitch } from "./setting-switch";
 import { Shell } from "./shell";
 import { type DoomFrame, useDoom } from "./use-doom";
 import { useFullscreen } from "./use-fullscreen";
+import { useNeedsKeyboard } from "./use-needs-keyboard";
 
 export function DoomGrid() {
   const [columns, setColumns] = React.useState<number>(defaultColumns);
@@ -52,6 +53,7 @@ export function DoomGrid() {
   const stageRef = React.useRef<HTMLDivElement>(null);
   const screenRef = React.useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen(screenRef);
+  const needsKeyboard = useNeedsKeyboard();
   const buildStart = React.useRef(0);
   const [painter] = React.useState(() =>
     createPainter({ controller, onStats: setStats }),
@@ -199,13 +201,15 @@ export function DoomGrid() {
     ? null
     : !hasFrame
       ? "Loading Freedoom…"
-      : isPaused
-        ? isFocused
-          ? pausedMessage
-          : "Paused. Press Play to carry on."
-        : isFocused
-          ? null
-          : "Paused. Press Play or select the screen to play.";
+      : needsKeyboard
+        ? keyboardMessage
+        : isPaused
+          ? isFocused
+            ? pausedMessage
+            : "Paused. Press Play to carry on."
+          : isFocused
+            ? null
+            : "Paused. Press Play or select the screen to play.";
 
   return (
     <Shell
@@ -412,6 +416,8 @@ export function DoomGrid() {
 const playingLabel =
   "Playing. Arrow keys move, F fires, E uses, P pauses, Tab leaves the screen.";
 const playingMessage = "Playing.";
+const keyboardMessage =
+  "Doom needs a keyboard. Without one you can watch and change the resolution.";
 const pausedMessage = "Paused. Arrow keys move between pixels; P plays again.";
 
 function gridLinesLabel(
