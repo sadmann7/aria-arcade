@@ -14,7 +14,7 @@ export interface LayerScroll {
   y: number;
 }
 
-type ScrollOf = (layer: number) => LayerScroll;
+type ScrollOf = (layer: number, line: number) => LayerScroll;
 
 function mapAddress(base: number, size: number, tileX: number, tileY: number) {
   const isWide = (size & 1) === 1;
@@ -44,13 +44,13 @@ function isWordRow(line: string) {
 }
 
 function isNoiseRow(line: string) {
-  const marks = line.replaceAll(" ", "");
+  const marks = line.replace(/[\s•]/g, "");
   if (marks.length < 4) return false;
   const odd = marks.replace(/[A-Za-z0-9.,:!?'"()$%/-]/g, "").length;
   return odd / marks.length > 0.5;
 }
 
-function readLayer(read16: Read16, layer: number, scroll: LayerScroll) {
+function readLayer(read16: Read16, layer: number, scrollOf: ScrollOf) {
   const control = read16(backgroundControl + layer * 2);
   const isEightBit = (control >> 7) & 1;
   if (isEightBit) return null;
@@ -59,7 +59,9 @@ function readLayer(read16: Read16, layer: number, scroll: LayerScroll) {
   const lines: string[] = [];
   for (let row = 0; row < visibleRows; row += 1) {
     let line = "";
-    const tileY = (row * 8 + 4 + scroll.y) >> 3;
+    const scanline = row * 8 + 4;
+    const scroll = scrollOf(layer, scanline);
+    const tileY = (scanline + scroll.y) >> 3;
     for (let col = 0; col < visibleColumns; col += 1) {
       const tileX = (col * 8 + 4 + scroll.x) >> 3;
       line += charFor(read16(mapAddress(base, size, tileX, tileY)) & 0x3ff);
@@ -89,7 +91,7 @@ export function readScreenText(read16: Read16, scrollOf: ScrollOf) {
   const layers: string[][] = [];
   for (let layer = 0; layer < textLayers; layer += 1) {
     if (!((display >> (8 + layer)) & 1)) continue;
-    const lines = readLayer(read16, layer, scrollOf(layer));
+    const lines = readLayer(read16, layer, scrollOf);
     if (lines) layers.push(lines);
   }
   const merged = Array.from({ length: visibleRows }, (_, row) => {

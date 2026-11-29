@@ -110,6 +110,11 @@ it("draws a new city's map in 256 colors and reads its status bar", () => {
     if (greenValue > red * 1.5) green += 1;
   }
   expect(green / (screenWidth * screenHeight)).toBeGreaterThan(0.5);
+
+  press(gba, "A");
+  const popup = readScreenText(gba.read16, gba.scrollOf);
+  expect(popup).toMatch(/Field|Forest|Water/);
+  expect(popup).not.toContain("Funds");
 }, 60_000);
 
 it("refuses a file that isn't a GBA game", () => {

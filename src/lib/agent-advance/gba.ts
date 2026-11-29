@@ -57,6 +57,7 @@ interface Video extends Part {
     vram: unknown;
     oam: unknown;
     bg: { x: number; y: number }[];
+    drawScanline: (line: number) => void;
   };
 }
 
@@ -149,6 +150,20 @@ export function createGba(bios: ArrayBuffer, rom: ArrayBuffer) {
   if (!mmu.loadRom(rom, true)) throw new Error("That file isn't a GBA game.");
 
   let frame = 0;
+  const lineScroll = new Int32Array(screenHeight * 4 * 2);
+  const renderPath = video.renderPath;
+  const drawScanline = renderPath.drawScanline.bind(renderPath);
+  // Games change scroll between lines, such as a status bar under a map.
+  renderPath.drawScanline = (line: number) => {
+    if (line < screenHeight) {
+      for (let layer = 0; layer < 4; layer += 1) {
+        const bg = renderPath.bg[layer];
+        lineScroll[(line * 4 + layer) * 2] = bg?.x ?? 0;
+        lineScroll[(line * 4 + layer) * 2 + 1] = bg?.y ?? 0;
+      }
+    }
+    drawScanline(line);
+  };
   const hasSeenFrame = () => seenFrame;
 
   return {
@@ -169,9 +184,9 @@ export function createGba(bios: ArrayBuffer, rom: ArrayBuffer) {
       return canvas.pixelData?.data ?? new Uint8Array(0);
     },
     read16: (address: number) => mmu.loadU16(address),
-    scrollOf: (layer: number) => {
-      const { x = 0, y = 0 } = video.renderPath.bg[layer] ?? {};
-      return { x, y };
+    scrollOf: (layer: number, line: number) => {
+      const index = (Math.min(line, screenHeight - 1) * 4 + layer) * 2;
+      return { x: lineScroll[index] ?? 0, y: lineScroll[index + 1] ?? 0 };
     },
   };
 }
