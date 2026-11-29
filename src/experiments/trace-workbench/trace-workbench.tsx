@@ -313,6 +313,7 @@ export function TraceWorkbench() {
 
       <div className="silk-stage flex min-h-0 flex-1 flex-col overflow-hidden rounded-stage p-3">
         <Resizable
+          aria-label="Workbench layout"
           orientation="vertical"
           defaultLayout={[66, 34]}
           className="flex min-h-0 flex-1 flex-col gap-2"
@@ -323,6 +324,7 @@ export function TraceWorkbench() {
             className="flex min-h-0 flex-col overflow-hidden"
           >
             <Resizable
+              aria-label="Spans and payload"
               defaultLayout={[62, 38]}
               className="flex min-h-0 flex-1 gap-2"
             >
