@@ -125,13 +125,19 @@ describe("TraceWorkbench", () => {
     render(<TraceWorkbench />);
     const spanStatus = screen.getByText("Showing all 9 spans");
 
-    await user.click(screen.getByRole("button", { name: "Chip status:5xx" }));
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) status:5xx/i }),
+    );
     await waitFor(() =>
       expect(spanStatus.textContent).toBe("3 of 9 spans match"),
     );
 
-    await user.click(screen.getByRole("button", { name: "Chip service:api" }));
-    await user.click(screen.getByRole("button", { name: "Chip >200ms" }));
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) service:api/i }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) >200ms/i }),
+    );
     await user.click(screen.getByRole("textbox", { name: "Trace query" }));
     await user.keyboard(" zzz");
     await waitFor(() =>
