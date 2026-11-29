@@ -131,6 +131,99 @@ export const previews: Record<string, Preview> = {
       </svg>
     ),
   },
+  "linux-grid": {
+    surface: "#121614",
+    isOutlined: true,
+    behavior: "Grid · Dialogs · Canvas",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect
+          x="3"
+          y="4"
+          width="62"
+          height="48"
+          fill={ink}
+          stroke={emerald}
+          strokeWidth="2"
+        />
+        <rect x="3" y="4" width="62" height="10" fill={emerald} />
+        <rect x="8" y="19" width="24" height="4" fill={amber} />
+        <rect
+          x="8"
+          y="27"
+          width="44"
+          height="4"
+          fill="#ede4d3"
+          fillOpacity="0.85"
+        />
+        <rect
+          x="18"
+          y="25"
+          width="28"
+          height="16"
+          fill={emerald}
+          fillOpacity="0.28"
+          stroke={emerald}
+          strokeWidth="1.5"
+        />
+        <rect x="8" y="35" width="38" height="4" fill={emerald} />
+        <rect x="8" y="43" width="16" height="4" fill={amber} />
+        <rect
+          x="69"
+          y="4"
+          width="32"
+          height="72"
+          fill={ink}
+          stroke={amber}
+          strokeWidth="2"
+        />
+        <rect x="69" y="4" width="32" height="10" fill={amber} />
+        <rect
+          x="74"
+          y="20"
+          width="22"
+          height="4"
+          fill="#ede4d3"
+          fillOpacity="0.8"
+        />
+        <rect
+          x="74"
+          y="29"
+          width="22"
+          height="14"
+          fill={emerald}
+          fillOpacity="0.3"
+        />
+        <rect
+          x="74"
+          y="49"
+          width="22"
+          height="10"
+          fill="#ede4d3"
+          fillOpacity="0.18"
+        />
+        <rect x="74" y="64" width="14" height="6" fill={amber} />
+        <rect
+          x="3"
+          y="56"
+          width="62"
+          height="20"
+          fill={ink}
+          stroke={sky}
+          strokeWidth="2"
+        />
+        <rect x="8" y="62" width="42" height="3" fill={sky} />
+        <rect
+          x="8"
+          y="69"
+          width="32"
+          height="3"
+          fill="#ede4d3"
+          fillOpacity="0.5"
+        />
+      </svg>
+    ),
+  },
   "chiptune-daw": {
     surface: emerald,
     behavior: "Waterfall · Toggles · Agent",

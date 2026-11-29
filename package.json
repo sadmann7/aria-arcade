@@ -14,6 +14,7 @@
     "lint": "oxlint --deny-warnings .",
     "lint:fix": "oxlint --fix .",
     "setup:engine": "node src/lib/doom-grid/engine/build.mjs",
+    "setup:linux": "node src/lib/linux-grid/engine/setup.mjs",
     "start": "next start",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit"

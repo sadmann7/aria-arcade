@@ -30,6 +30,12 @@ export const experiments: Experiment[] = [
       "Every option opens another combobox, 400 layers deep. Escape climbs back up one at a time.",
   },
   {
+    slug: "linux-grid",
+    title: "Linux Grid",
+    description:
+      "Boot real x86 Linux in a virtualized ARIA grid. Drag-select kernel output with cellsToText and tile movable Dialog windows on an infinite canvas.",
+  },
+  {
     slug: "menu-tetris",
     title: "Menu Tetris",
     description:

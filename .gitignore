@@ -10,7 +10,8 @@ next-env.d.ts
 .DS_Store
 .vercel
 
-# Doom engine builds and downloads, written by pnpm setup:engine
+# Doom and Linux engine builds and downloads, written by setup scripts
 /.cache/
 /public/doom-grid/engine/
+/public/linux-grid/engine/
 /.playwright-mcp/
