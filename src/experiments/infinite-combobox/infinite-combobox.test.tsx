@@ -244,4 +244,50 @@ describe("InfiniteCombobox", () => {
     expect(document.activeElement).toBe(layer(5));
     expect(highlighted(5)).toContain(doors[4]);
   });
+
+  test("Escape closes the open drawer before it climbs a layer", async () => {
+    const user = await openSurface();
+    await descend(user, 2);
+    await user.click(screen.getByRole("button", { name: "How it works" }));
+    await flush();
+    const backOut = screen.getByRole("button", { name: "Back out of layer 3" });
+    backOut.focus();
+
+    await user.keyboard("{Escape}");
+    await flush();
+    expect(screen.getByRole("button", { name: "How it works" })).toHaveProperty(
+      "ariaExpanded",
+      "false",
+    );
+    expect(layer(3)).not.toBeNull();
+    expect(document.activeElement).toBe(backOut);
+
+    await user.keyboard("{Escape}");
+    await flush();
+    expect(layer(3)).toBeNull();
+  });
+
+  test("Tab stays on the top layer instead of wandering through older ones", async () => {
+    const user = await openSurface();
+    await descend(user, 2);
+    expect(document.activeElement).toBe(layer(3));
+
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "How it works" }),
+    );
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Climb up to layer 2" }),
+    );
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Back out of layer 3" }),
+    );
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(
+      screen.getByRole("link", { name: "All experiments" }),
+    );
+  });
 });

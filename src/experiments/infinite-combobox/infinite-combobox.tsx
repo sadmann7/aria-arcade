@@ -199,11 +199,13 @@ const Surface = React.memo(function Surface({
         </ComboboxLabel>
         <div className="flex gap-2">
           <ComboboxInput
+            tabIndex={isTop ? undefined : -1}
             placeholder="Pick a door…"
             className="h-10 w-full min-w-0 rounded-control border-[1.5px] border-input bg-background px-3 text-base leading-5 text-foreground outline-none placeholder:text-faint-foreground focus-visible:border-primary sm:text-[15px]"
           />
           <ComboboxTrigger
             aria-label="Show doors"
+            tabIndex={isTop ? undefined : -1}
             className="grid size-10 shrink-0 place-items-center rounded-control border-[1.5px] border-input bg-card text-xs text-foreground hover:border-foreground data-open:border-primary data-open:text-primary"
           >
             <span aria-hidden="true">▾</span>
@@ -293,6 +295,7 @@ const Layer = React.memo(function Layer({
           </ComboboxLabel>
           <Button
             aria-label={`Climb up to layer ${depth - 1}`}
+            tabIndex={isTop ? undefined : -1}
             onClick={(event) => climb(!isTouch(event.nativeEvent))}
             className="relative grid size-7 shrink-0 place-items-center rounded-control border-[1.5px] border-input text-[13px] leading-4 text-foreground before:absolute before:-inset-1.5 hover:border-foreground"
           >
@@ -301,6 +304,7 @@ const Layer = React.memo(function Layer({
         </div>
         <ComboboxInput
           autoFocus={isTop && !step.isTouch}
+          tabIndex={isTop ? undefined : -1}
           placeholder="Search doors…"
           className={inputClass}
         />
