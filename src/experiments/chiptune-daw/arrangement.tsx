@@ -9,6 +9,7 @@ import {
   WaterfallBar,
   WaterfallCell,
   WaterfallColumnHeader,
+  type WaterfallData,
   WaterfallHeaderRow,
   WaterfallIndicator,
   WaterfallMark,
@@ -18,6 +19,15 @@ import {
 import * as React from "react";
 
 import { buildArrangement, type TrackPattern } from "./engine";
+
+function findLabel(items: WaterfallData, value: string): string | undefined {
+  for (const item of items) {
+    if (item.value === value) return item.label;
+    const nested = item.children ? findLabel(item.children, value) : undefined;
+    if (nested) return nested;
+  }
+  return undefined;
+}
 
 interface ArrangementProps {
   pattern: TrackPattern;
@@ -42,8 +52,9 @@ export function Arrangement({
 
   const arrangement = buildArrangement(pattern, bpm, loopBounds);
   const visibleRows = visibleWaterfallRows(arrangement.items, expanded);
-  const selectedLabel = visibleRows.find(({ item }) => item.value === selected)
-    ?.item.label;
+  const selectedLabel = selected
+    ? findLabel(arrangement.items, selected)
+    : undefined;
 
   return (
     <>

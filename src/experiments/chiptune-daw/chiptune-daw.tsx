@@ -56,7 +56,11 @@ const INITIAL_METERS: MeterLevels = {
 };
 
 function isSpaceTarget(element: Element | null) {
-  return element?.closest("button, a, [role]") != null;
+  return (
+    element?.closest(
+      "button, [role=row], [role=gridcell], [role=option], [role=radio], [role=checkbox], [role=switch]",
+    ) != null
+  );
 }
 
 export function ChiptuneDaw() {
