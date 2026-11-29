@@ -118,11 +118,11 @@ export function Shell({
         }}
         className="contents"
       >
-        <div className="silk-stage flex flex-1 flex-col gap-6 rounded-stage p-4 sm:p-6 lg:min-h-0 lg:flex-row">
+        <div className="silk-stage relative flex flex-1 flex-col gap-6 rounded-stage p-4 sm:p-6 lg:min-h-0 lg:flex-row">
           <div className={`flex min-w-0 flex-1 ${stageClassName ?? ""}`}>
             {children}
           </div>
-          <CollapsiblePanel className="silk-glass flex w-full shrink-0 flex-col gap-3.5 rounded-sheet p-[18px] lg:w-80 lg:overflow-y-auto">
+          <CollapsiblePanel className="silk-glass flex w-full shrink-0 flex-col gap-3.5 rounded-sheet p-[18px] lg:absolute lg:inset-y-6 lg:right-6 lg:z-10 lg:w-80 lg:overflow-y-auto lg:bg-card lg:shadow-[0_24px_60px_#00000099]">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-lg leading-6 tracking-[-0.02em]">
                 {drawer.title}
