@@ -80,6 +80,21 @@ describe("calendar snake", () => {
     expect(document.activeElement).toBe(day("2026-11-17"));
   });
 
+  test("points the head at a turn as soon as it is pressed", async () => {
+    const user = await play();
+    const heading = () =>
+      day("2026-11-10")
+        .querySelector("[data-heading]")
+        ?.getAttribute("data-heading");
+    expect(heading()).toBe("right");
+    await user.keyboard("{ArrowDown}");
+    expect(heading()).toBe("down");
+    expect(selected()).toEqual(["2026-11-08", "2026-11-09", "2026-11-10"]);
+    expect(
+      screen.getByRole("gridcell", { name: "Tuesday, November 10, 2026" }),
+    ).toBe(day("2026-11-10"));
+  });
+
   test("ignores the calendar's other keys", async () => {
     const user = await play();
     await user.keyboard("{PageDown}{End}{Enter}");

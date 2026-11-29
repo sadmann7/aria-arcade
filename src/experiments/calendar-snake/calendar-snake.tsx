@@ -44,6 +44,13 @@ const KEYS: Record<string, Direction> = {
   S: "down",
 };
 
+const HEADING: Record<Direction, { glyph: string; className: string }> = {
+  left: { glyph: "◂", className: "top-1/2 left-0.5 -translate-y-1/2" },
+  right: { glyph: "▸", className: "top-1/2 right-0.5 -translate-y-1/2" },
+  up: { glyph: "▴", className: "top-0 left-1/2 -translate-x-1/2" },
+  down: { glyph: "▾", className: "bottom-0 left-1/2 -translate-x-1/2" },
+};
+
 const PAD: { direction: Direction; label: string; glyph: string }[] = [
   { direction: "left", label: "A day earlier", glyph: "←" },
   { direction: "up", label: "A week earlier", glyph: "↑" },
@@ -106,6 +113,7 @@ export function CalendarSnake({
   const isPlaying = game?.status === "playing";
   const isRunning = isPlaying && pausedBy === null;
   const head = game?.snake[0] ?? null;
+  const heading = isPlaying ? (game.queue.at(-1) ?? game.direction) : null;
   const month = game ? game.first.slice(0, 7) : undefined;
   const score = game?.score ?? 0;
   const speed = game ? speedOf(game) : 0;
@@ -318,6 +326,17 @@ export function CalendarSnake({
                           {(state) =>
                             cell.date === game?.cake ? (
                               <span aria-hidden="true">🎂</span>
+                            ) : cell.date === head && heading ? (
+                              <>
+                                {state.label}
+                                <span
+                                  aria-hidden="true"
+                                  data-heading={heading}
+                                  className={`pointer-events-none absolute text-xs leading-none ${HEADING[heading].className}`}
+                                >
+                                  {HEADING[heading].glyph}
+                                </span>
+                              </>
                             ) : (
                               state.label
                             )
