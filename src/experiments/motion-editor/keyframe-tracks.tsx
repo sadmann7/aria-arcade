@@ -43,6 +43,11 @@ interface KeyframeTracksProps {
   onExpandedChange: (expanded: string[]) => void;
   selected: string | null;
   onSelectedChange: (value: string | null) => void;
+  revealed: string | null;
+}
+
+function scrollIntoNearest(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: "nearest" });
 }
 
 export function KeyframeTracks({
@@ -55,6 +60,7 @@ export function KeyframeTracks({
   onExpandedChange,
   selected,
   onSelectedChange,
+  revealed,
 }: KeyframeTracksProps) {
   const [controller] = React.useState(createWaterfallController);
   const model = layersToWaterfall(layers);
@@ -182,6 +188,7 @@ export function KeyframeTracks({
             return (
               <WaterfallRow
                 key={item.value}
+                ref={item.value === revealed ? scrollIntoNearest : undefined}
                 value={item.value}
                 className="group col-span-3 grid grid-cols-subgrid"
               >

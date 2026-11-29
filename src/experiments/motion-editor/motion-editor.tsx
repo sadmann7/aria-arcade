@@ -114,6 +114,7 @@ export function MotionEditor() {
     "span-prism-slide",
   );
   const [isShelfOpen, setIsShelfOpen] = React.useState(false);
+  const [addedTrackId, setAddedTrackId] = React.useState<string | null>(null);
   const [statusMessage, setStatusMessage] = React.useState(
     "Select a track bar or open the easing and asset shelf.",
   );
@@ -285,6 +286,8 @@ export function MotionEditor() {
     setLayers((current) => [...current, newLayer]);
     setExpandedLayers((current) => [...current, layerId]);
     setSelectedTrackId(spanId);
+    setAddedTrackId(spanId);
+    setIsShelfOpen(false);
     report(`Added ${newLayer.label} to scene and keyframe tracks`);
   }
 
@@ -508,6 +511,7 @@ export function MotionEditor() {
               expanded={expandedLayers}
               onExpandedChange={setExpandedLayers}
               selected={selectedTrackId}
+              revealed={addedTrackId}
               onSelectedChange={setSelectedTrackId}
             />
           </ResizablePanel>
