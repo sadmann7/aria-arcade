@@ -3,7 +3,7 @@
 import "@/styles/globals.css";
 import { Geist, Geist_Mono } from "next/font/google";
 
-import { Fallback, fallbackButtonClassName } from "./_fallback/fallback";
+import { Fallback, fallbackButtonClassName } from "@/components/fallback";
 
 const geist = Geist({
   subsets: ["latin"],

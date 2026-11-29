@@ -4,7 +4,7 @@
 
 Interfaces you can play with: deep browser tools, agent-native demos and toys.
 
-Each experiment is one route in a single Next.js app, with its own folder in `src/experiments`.
+Each experiment is one route in a single Next.js app, with its own folders in `src/components`, `src/hooks` and `src/lib`.
 
 ```shell
 pnpm install
@@ -19,7 +19,7 @@ Doom grid runs the [Woof](https://github.com/fabiangreffrath/woof) engine, built
 pnpm setup:engine
 ```
 
-It needs [Emscripten](https://emscripten.org) on your `PATH` (CI uses 7.0.0), git, curl and unzip. It compiles a pinned Woof commit once per experiment, with the patches in its `src/experiments/<slug>/engine` folder, downloads a checksummed Freedoom release, and writes both to `public/<slug>/engine`. Run it again after changing anything in an engine folder.
+It needs [Emscripten](https://emscripten.org) on your `PATH` (CI uses 7.0.0), git, curl and unzip. It compiles a pinned Woof commit once per experiment, with the patches in its `src/lib/<slug>/engine` folder, downloads a checksummed Freedoom release, and writes both to `public/<slug>/engine`. Run it again after changing anything in an engine folder.
 
 ## License
 

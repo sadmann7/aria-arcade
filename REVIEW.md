@@ -9,11 +9,11 @@ UI Combo is a set of standalone experiments, so a mistake rarely breaks more tha
 
 ## What to look for
 
-- **Experiment boundaries.** An experiment imports only from its own folder, UI SDK, React and Next.js. An import from another experiment, or a new shared module outside the root layout and `globals.css`, is a finding.
-- **License boundaries.** GPL or other non-MIT code and data stay in `src/experiments/<slug>` and `public/<slug>`, with a `LICENSE` file beside them. Doom data must be Freedoom, never an id Software IWAD.
+- **Experiment boundaries.** An experiment imports only from its own `<slug>` folders in `src/components`, `src/hooks` and `src/lib`, UI SDK, React and Next.js. An import from another experiment's folders, or a new shared module outside the root layout, the shell in `src/components` and `globals.css`, is a finding.
+- **License boundaries.** GPL or other non-MIT code and data stay in their own folder inside `src/lib/<slug>`, such as `src/lib/doom-grid/engine`, and in `public/<slug>`, with a `LICENSE` file beside them. Doom data must be Freedoom, never an id Software IWAD.
 - **Keyboard and screen reader play.** The mechanics are ARIA behaviors, so every move must work from the keyboard and announce what changed. A mouse-only path, a lost focus or a role used against its pattern is a bug, even when the toy is meant to misbehave on purpose.
 - **Escape hatches.** Toys that trap focus, move popups or fight the user must still let the user leave: Escape, a reachable link back to the gallery, and no trap that survives navigating away.
-- **Gallery and routes agree.** Each entry in `src/experiments/index.ts` has a route at `src/app/<slug>`, and each route has an entry.
+- **Gallery and routes agree.** Each entry in `src/lib/experiments.ts` has a route at `src/app/<slug>`, and each route has an entry.
 - **Cleanup.** Timers, animation frames, workers and listeners an experiment starts stop when its route unmounts.
 
 ## Skip

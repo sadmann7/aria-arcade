@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Fallback } from "./_fallback/fallback";
+import { Fallback } from "@/components/fallback";
 
 export const metadata: Metadata = {
   title: "Page not found",

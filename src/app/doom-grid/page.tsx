@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { DoomGrid } from "@/experiments/doom-grid/doom-grid";
+import { DoomGrid } from "@/components/doom-grid/doom-grid";
 
 export const metadata: Metadata = {
   title: "Doom grid",
