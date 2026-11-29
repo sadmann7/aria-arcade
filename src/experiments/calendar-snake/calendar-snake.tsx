@@ -23,6 +23,7 @@ import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import Link from "next/link";
 import * as React from "react";
 
+import { createBestScore } from "./best";
 import {
   createGame,
   type Direction,
@@ -136,7 +137,12 @@ export function CalendarSnake({
     session.get,
   );
   const [pausedBy, setPausedBy] = React.useState<"user" | "blur" | null>(null);
-  const [best, setBest] = React.useState(0);
+  const [bestScore] = React.useState(createBestScore);
+  const best = React.useSyncExternalStore(
+    bestScore.subscribe,
+    bestScore.get,
+    bestScore.getServer,
+  );
   const [pace, setPace] = React.useState<Pace>("fast");
   const boardRef = React.useRef<HTMLDivElement>(null);
 
@@ -158,11 +164,9 @@ export function CalendarSnake({
     (update: (current: Game) => Game) => {
       session.apply(update);
       const after = session.get();
-      if (after?.status === "over") {
-        setBest((current) => Math.max(current, after.score));
-      }
+      if (after?.status === "over") bestScore.record(after.score);
     },
-    [session],
+    [session, bestScore],
   );
 
   React.useEffect(() => {
