@@ -101,8 +101,18 @@ describe("calendar snake", () => {
     await play({ ...createGame("2026-11", 7), meetings: ["2026-11-11"] });
     await step();
     expect(screen.getByText("Game over", { selector: "p" })).toBeDefined();
+    expect(screen.getByText("Ran into a meeting.")).toBeDefined();
     expect(said.at(-1)).toBe("Ran into a meeting. Game over. 0 eaten.");
     expect(screen.getByRole("button", { name: "Play again" })).toBeDefined();
+  });
+
+  test("says why the game ended when it runs off the calendar", async () => {
+    await play({
+      ...createGame("2026-11", 7),
+      snake: ["2027-01-31", "2027-01-30", "2027-01-29"],
+    });
+    await step();
+    expect(screen.getByText("Ran off the calendar.")).toBeDefined();
   });
 
   test("pauses with P and resumes", async () => {
