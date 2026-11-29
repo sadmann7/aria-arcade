@@ -179,6 +179,19 @@ export function getPreset(id: PresetId) {
   return PRESETS.find((preset) => preset.value === id) ?? PRESETS[0];
 }
 
+export function findPresetByPattern(pattern: TrackPattern) {
+  return PRESETS.find((preset) =>
+    TRACKS.every((track) => {
+      const steps = new Set(pattern[track.id]);
+      const presetSteps = preset.pattern[track.id];
+      return (
+        steps.size === presetSteps.length &&
+        presetSteps.every((step) => steps.has(step))
+      );
+    }),
+  );
+}
+
 export function stepDurationMs(bpm: number) {
   return Math.round(60_000 / Math.max(40, bpm) / 4);
 }

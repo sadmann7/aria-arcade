@@ -20,7 +20,7 @@ import { Toggle } from "@ui-sdk/react/toggle";
 import Link from "next/link";
 import * as React from "react";
 
-import { registerMotionAgent } from "./agent";
+import { hasWebMcp, registerMotionAgent } from "./agent";
 import { CameraPanel } from "./camera-panel";
 import { type AssetTemplate, EasingShelf } from "./easing-shelf";
 import { KeyframeTracks } from "./keyframe-tracks";
@@ -85,6 +85,17 @@ function findTrackLabel(layers: MotionLayer[], trackId: string | null) {
   return "the selected track";
 }
 
+function layerEasingConfirm(layers: MotionLayer[], trackId: string | null) {
+  const layer = layers.find((item) => item.value === trackId);
+  return layer
+    ? `Replaces the easing on every span in ${layer.label}`
+    : undefined;
+}
+
+function subscribeToNothing() {
+  return () => {};
+}
+
 export function MotionEditor() {
   const [layers, setLayers] = React.useState<MotionLayer[]>(INITIAL_LAYERS);
   const [timeMs, setTimeMs] = React.useState(800);
@@ -103,6 +114,7 @@ export function MotionEditor() {
     "span-prism-slide",
   );
   const [isShelfOpen, setIsShelfOpen] = React.useState(false);
+  const [addedTrackId, setAddedTrackId] = React.useState<string | null>(null);
   const [statusMessage, setStatusMessage] = React.useState(
     "Select a track bar or open the easing and asset shelf.",
   );
@@ -116,6 +128,11 @@ export function MotionEditor() {
       unregister();
     };
   }, []);
+  const isWebMcpReady = React.useSyncExternalStore(
+    subscribeToNothing,
+    hasWebMcp,
+    () => false,
+  );
 
   const advance = React.useEffectEvent((stepMs: number) => {
     const next = timeMs + Math.round(stepMs * Number(speed));
@@ -269,6 +286,8 @@ export function MotionEditor() {
     setLayers((current) => [...current, newLayer]);
     setExpandedLayers((current) => [...current, layerId]);
     setSelectedTrackId(spanId);
+    setAddedTrackId(spanId);
+    setIsShelfOpen(false);
     report(`Added ${newLayer.label} to scene and keyframe tracks`);
   }
 
@@ -353,6 +372,7 @@ export function MotionEditor() {
             isOpen={isShelfOpen}
             onOpenChange={setIsShelfOpen}
             selectedTrackLabel={findTrackLabel(layers, selectedTrackId)}
+            easingConfirm={layerEasingConfirm(layers, selectedTrackId)}
             onApplyEasing={applyEasingPreset}
             onAddLayer={addSvgLayer}
           />
@@ -378,7 +398,7 @@ export function MotionEditor() {
         <Resizable
           aria-label="Motion editor layout"
           orientation="vertical"
-          defaultLayout={[54, 46]}
+          defaultLayout={[52, 48]}
           className="flex min-h-0 flex-1 flex-col gap-2"
         >
           <ResizablePanel
@@ -459,6 +479,7 @@ export function MotionEditor() {
                 <CameraPanel
                   crop={cameraCrop}
                   onCropChange={setCameraCrop}
+                  layers={layers}
                   timeMs={timeMs}
                   onJumpToScene={jumpToScene}
                 />
@@ -490,6 +511,7 @@ export function MotionEditor() {
               expanded={expandedLayers}
               onExpandedChange={setExpandedLayers}
               selected={selectedTrackId}
+              revealed={addedTrackId}
               onSelectedChange={setSelectedTrackId}
             />
           </ResizablePanel>
@@ -514,7 +536,9 @@ export function MotionEditor() {
           ))}
         </ul>
         <span className="font-mono text-xs text-muted-foreground">
-          WebMCP &amp; window.motionAgent active
+          {isWebMcpReady
+            ? "WebMCP & window.motionAgent ready"
+            : "window.motionAgent ready"}
         </span>
       </footer>
     </main>
