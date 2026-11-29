@@ -9,11 +9,19 @@ const {
   Row: PixelGridRow,
   Canvas: PixelGridCanvas,
   Cell: PixelGridCell,
+  Range: PixelGridRange,
 } = createParts(pixelGrid, {
   root: "div",
   canvas: "canvas",
+  range: "div",
   row: "div",
   cell: "div",
 });
 
-export { PixelGridCanvas, PixelGridCell, PixelGridRoot, PixelGridRow };
+export {
+  PixelGridCanvas,
+  PixelGridCell,
+  PixelGridRange,
+  PixelGridRoot,
+  PixelGridRow,
+};
