@@ -443,7 +443,7 @@ export function MotionEditor() {
 
               <ResizableHandle
                 aria-label="Resize camera viewport"
-                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-control bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
               >
                 <span
                   aria-hidden="true"

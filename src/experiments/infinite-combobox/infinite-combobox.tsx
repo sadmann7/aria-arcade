@@ -483,7 +483,7 @@ export function InfiniteCombobox() {
             <div aria-hidden="true" className="flex flex-col gap-2 pt-1">
               <div className="flex h-2 overflow-clip rounded-full bg-white/8">
                 <div
-                  className="rounded-control bg-accent"
+                  className="rounded-full bg-accent"
                   style={{ width: `${(depth / BOTTOM) * 100}%` }}
                 />
               </div>

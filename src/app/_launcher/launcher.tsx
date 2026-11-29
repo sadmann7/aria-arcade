@@ -1,4 +1,8 @@
+"use client";
+
+import { Toolbar, ToolbarLink } from "@ui-sdk/react/toolbar";
 import Link from "next/link";
+import * as React from "react";
 
 import type { Experiment } from "@/experiments";
 
@@ -9,9 +13,16 @@ interface LauncherProps {
 }
 
 export function Launcher({ experiments }: LauncherProps) {
+  const [activeSlug, setActiveSlug] = React.useState(experiments[0]?.slug);
+  const activeIndex = Math.max(
+    0,
+    experiments.findIndex((experiment) => experiment.slug === activeSlug),
+  );
+  const active = experiments[activeIndex];
+
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 pt-6 pb-10 sm:gap-18 sm:px-8 sm:pt-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 pt-6 pb-10 sm:gap-16 sm:px-8 sm:pt-8">
         <header className="flex items-center justify-between gap-6 border-b border-border pb-5">
           <p className="flex items-center gap-3 font-display text-[28px] leading-[30px] tracking-[0.01em]">
             <Mark className="size-[30px] shrink-0" />
@@ -33,7 +44,7 @@ export function Launcher({ experiments }: LauncherProps) {
           </nav>
         </header>
 
-        <main className="flex flex-col gap-14 sm:gap-18">
+        <main className="flex flex-col gap-12 sm:gap-14">
           <section
             aria-labelledby="launcher-title"
             className="flex max-w-[1040px] flex-col gap-5"
@@ -58,7 +69,7 @@ export function Launcher({ experiments }: LauncherProps) {
 
           <section
             aria-labelledby="launcher-experiments"
-            className="flex flex-col gap-7"
+            className="flex flex-col gap-6"
           >
             <div className="flex items-center gap-5">
               <h2
@@ -68,19 +79,42 @@ export function Launcher({ experiments }: LauncherProps) {
                 Experiments
               </h2>
               <span className="font-mono text-[13px] leading-[18px] text-muted-foreground tabular-nums">
-                {experiments.length}
+                {experiments.length > 0
+                  ? `${activeIndex + 1} / ${experiments.length}`
+                  : 0}
               </span>
               <span aria-hidden="true" className="h-px flex-1 bg-border" />
-              <Lozenge className="size-2.5 shrink-0 text-primary" />
+              <span
+                aria-hidden="true"
+                className="font-mono text-xs leading-4 tracking-[0.14em] text-muted-foreground uppercase max-sm:hidden"
+              >
+                ← → to browse · Enter to play
+              </span>
             </div>
-            {experiments.length > 0 ? (
-              <ul className="grid gap-6 md:grid-cols-2">
-                {experiments.map((experiment) => (
-                  <li key={experiment.slug} className="flex">
-                    <ExperimentCard experiment={experiment} />
-                  </li>
-                ))}
-              </ul>
+            {experiments.length > 0 && active ? (
+              <>
+                <Toolbar
+                  aria-label="Experiments"
+                  className="-mx-4 flex scroll-px-4 [scrollbar-width:thin] [scrollbar-color:var(--color-muted)_transparent] items-end gap-6 overflow-x-auto px-4 pt-6 pb-4 sm:-mx-2 sm:scroll-px-2 sm:px-2"
+                >
+                  {experiments.map((experiment) => (
+                    <Cartridge
+                      key={experiment.slug}
+                      experiment={experiment}
+                      isActive={experiment.slug === active.slug}
+                      onActivate={() => setActiveSlug(experiment.slug)}
+                    />
+                  ))}
+                </Toolbar>
+                <div hidden>
+                  {experiments.map((experiment) => (
+                    <p key={experiment.slug} id={`launcher-${experiment.slug}`}>
+                      {experiment.description}
+                    </p>
+                  ))}
+                </div>
+                <Detail experiment={active} />
+              </>
             ) : (
               <p className="font-ui text-base text-muted-foreground">
                 No experiments yet.
@@ -105,46 +139,93 @@ export function Launcher({ experiments }: LauncherProps) {
   );
 }
 
-function ExperimentCard({ experiment }: { experiment: Experiment }) {
+const cartridgeShape =
+  "[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,0_100%)]";
+
+interface CartridgeProps {
+  experiment: Experiment;
+  isActive: boolean;
+  onActivate: () => void;
+}
+
+function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
-  const descriptionId = `launcher-${experiment.slug}`;
 
   return (
-    <article className="group relative flex w-full flex-col border border-border bg-card transition-colors hover:border-primary/60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
-      <div aria-hidden="true" className="flex p-3">
-        <div
-          className="flex aspect-[2/1] flex-1 items-center justify-center [filter:grayscale(1)_sepia(0.85)_brightness(0.88)_contrast(1.08)] transition-[filter] duration-300 group-hover:[filter:none] group-has-focus-visible:[filter:none] motion-reduce:transition-none [&>svg]:h-auto [&>svg]:w-[30%]"
-          style={{
-            backgroundColor: preview.surface,
-            boxShadow: preview.isOutlined
-              ? "inset 0 0 0 1px #ffffff1f"
-              : undefined,
-          }}
-        >
-          {preview.art}
-        </div>
-      </div>
-      <div className="flex flex-1 flex-col gap-2.5 px-6 pt-2 pb-6">
-        <h3 className="font-display text-[30px] leading-[34px]">
-          <Link
-            href={`/${experiment.slug}`}
-            aria-describedby={descriptionId}
-            className="outline-none after:absolute after:inset-0"
+    <ToolbarLink
+      render={<Link href={`/${experiment.slug}`} />}
+      aria-describedby={`launcher-${experiment.slug}`}
+      data-active={isActive ? "" : undefined}
+      onFocus={onActivate}
+      className={`group relative flex h-[272px] w-[196px] shrink-0 bg-input outline-none hover:-translate-y-2 hover:bg-primary/60 data-active:-translate-y-4 data-active:bg-primary data-active:focus-visible:bg-ring motion-safe:transition-[translate,background-color] motion-safe:duration-200 ${cartridgeShape}`}
+    >
+      <span
+        className={`absolute inset-px flex flex-col gap-3 bg-card px-3.5 py-3 group-focus-visible:inset-[2px] ${cartridgeShape}`}
+      >
+        <span aria-hidden="true" className="flex w-11 flex-col gap-[3px]">
+          <span className="h-px bg-foreground/25" />
+          <span className="h-px bg-foreground/25" />
+          <span className="h-px bg-foreground/25" />
+        </span>
+        <span className="flex flex-col border border-primary/50 group-data-active:border-ring">
+          <span
+            aria-hidden="true"
+            className="flex h-28 items-center justify-center [filter:grayscale(1)_sepia(0.85)_brightness(0.88)_contrast(1.08)] group-data-active:[filter:none] motion-safe:transition-[filter] motion-safe:duration-300 [&>svg]:h-auto [&>svg]:w-[40%]"
+            style={{ backgroundColor: preview.surface }}
           >
-            {experiment.title}
-          </Link>
-        </h3>
-        <p
-          id={descriptionId}
-          className="font-ui text-[15px] leading-[23px] text-secondary-foreground"
-        >
-          {experiment.description}
-        </p>
-        <p className="mt-auto pt-2.5 font-mono text-xs leading-4 tracking-[0.14em] text-primary uppercase">
+            {preview.art}
+          </span>
+          <span className="flex flex-col gap-1 bg-background px-2.5 pt-2.5 pb-[11px]">
+            <span className="font-display text-[22px] leading-[22px]">
+              {experiment.title}
+            </span>
+            <span
+              aria-hidden="true"
+              className="truncate font-mono text-[9px] leading-3 tracking-[0.14em] text-primary uppercase"
+            >
+              {preview.behavior.split(" · ")[0]}
+            </span>
+          </span>
+        </span>
+        <span aria-hidden="true" className="mt-auto flex gap-1 px-1.5">
+          {Array.from({ length: 8 }, (_, pin) => (
+            <span key={pin} className="h-2.5 flex-1 bg-primary/35" />
+          ))}
+        </span>
+      </span>
+    </ToolbarLink>
+  );
+}
+
+function Detail({ experiment }: { experiment: Experiment }) {
+  const preview = previews[experiment.slug] ?? fallbackPreview;
+
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-t border-border pt-7">
+      <div className="flex max-w-[640px] flex-col gap-3">
+        <p className="font-mono text-xs leading-4 tracking-[0.14em] text-primary uppercase">
           {preview.behavior}
         </p>
+        <h3 className="font-display text-[40px] leading-[42px] sm:text-5xl sm:leading-[48px]">
+          {experiment.title}
+        </h3>
+        <p className="font-ui text-[17px] leading-[26px] text-secondary-foreground">
+          {experiment.description}
+        </p>
       </div>
-    </article>
+      <Link
+        href={`/${experiment.slug}`}
+        className="flex h-11 items-center gap-2.5 bg-primary px-[18px] font-ui text-sm leading-[18px] font-semibold text-primary-foreground hover:bg-ring"
+      >
+        Play <span className="sr-only">{experiment.title}</span>
+        <kbd
+          aria-hidden="true"
+          className="border border-primary-foreground/35 px-1.5 py-0.5 font-mono text-[11px] leading-[14px] font-normal"
+        >
+          Enter
+        </kbd>
+      </Link>
+    </div>
   );
 }
 
@@ -206,14 +287,6 @@ function Mark({ className }: { className?: string }) {
           />
         ))}
       </g>
-    </svg>
-  );
-}
-
-function Lozenge({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 10 10" className={className}>
-      <path d="M5 0l5 5-5 5-5-5z" fill="currentColor" />
     </svg>
   );
 }
