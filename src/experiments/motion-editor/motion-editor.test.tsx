@@ -225,6 +225,10 @@ describe("MotionEditor", () => {
       screen.getByText("Added Starburst 1 to scene and keyframe tracks"),
     ).toBeDefined();
     expect(screen.getByText("Starburst 1")).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
   });
 
   test("jumps playhead to a scene marker and responds to scoped shortcuts", async () => {
@@ -240,6 +244,26 @@ describe("MotionEditor", () => {
       "Jumped to scene Peak (2.8s)",
       "Playhead at 0 seconds",
     ]);
+  });
+
+  test("shows the live scene, new layers included, in the camera viewport", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<MotionEditor />);
+    const cameraLayers = () =>
+      container.querySelectorAll("[data-slot=image-cropper-viewport] svg > g");
+    expect(cameraLayers()).toHaveLength(3);
+    const frameAtReveal = cameraLayers()[1]?.innerHTML;
+
+    await user.click(screen.getByRole("button", { name: "Go Peak" }));
+    expect(cameraLayers()[1]?.innerHTML).not.toBe(frameAtReveal);
+
+    await user.click(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Add Starburst layer" }),
+    );
+    expect(cameraLayers()).toHaveLength(4);
   });
 
   test("applies a layer's easing to every span in it", async () => {
@@ -258,6 +282,21 @@ describe("MotionEditor", () => {
     );
     await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
     expect(screen.getAllByText("Linear").length).toBe(before + 3);
+  });
+
+  test("runs the playhead through every track row", async () => {
+    const user = userEvent.setup();
+    render(<MotionEditor />);
+
+    await user.click(screen.getByRole("button", { name: "Go Peak" }));
+    const bars = screen
+      .getAllByRole("gridcell")
+      .filter((cell) => cell.getAttribute("data-slot") === "waterfall-bar");
+    expect(bars).toHaveLength(8);
+    for (const bar of bars) {
+      const line = bar.querySelector<HTMLElement>("span:last-child");
+      expect(line?.style.insetInlineStart).toBe("70%");
+    }
   });
 
   test("leaves Space to a focused button", async () => {
