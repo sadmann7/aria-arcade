@@ -21,7 +21,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { registerMotionAgent } from "./agent";
-import { CameraPanel, type SceneMarker } from "./camera-panel";
+import { CameraPanel } from "./camera-panel";
 import { type AssetTemplate, EasingShelf } from "./easing-shelf";
 import { KeyframeTracks } from "./keyframe-tracks";
 import {
@@ -31,6 +31,7 @@ import {
   getEasing,
   INITIAL_LAYERS,
   type MotionLayer,
+  type SceneMarker,
   TOTAL_DURATION_MS,
 } from "./motion";
 import { MotionStage } from "./motion-stage";
@@ -73,6 +74,15 @@ function findSelectedTiming(
     }
   }
   return [400, 2200];
+}
+
+function findTrackLabel(layers: MotionLayer[], trackId: string | null) {
+  for (const layer of layers) {
+    if (layer.value === trackId) return layer.label;
+    const span = layer.spans.find((item) => item.value === trackId);
+    if (span) return span.label;
+  }
+  return "the selected track";
 }
 
 export function MotionEditor() {
@@ -125,6 +135,11 @@ export function MotionEditor() {
     return () => clearInterval(timer);
   }, [isPlaying]);
 
+  function setPlayback(next: boolean) {
+    if (next && timeMs >= TOTAL_DURATION_MS) setTimeMs(0);
+    setIsPlaying(next);
+  }
+
   function report(message: string) {
     setStatusMessage(message);
     announce(message);
@@ -133,7 +148,7 @@ export function MotionEditor() {
   useShortcut(
     "space",
     () => {
-      setIsPlaying(!isPlaying);
+      setPlayback(!isPlaying);
       announce(isPlaying ? "Paused" : "Playing");
     },
     {
@@ -170,7 +185,17 @@ export function MotionEditor() {
     setLayers((current) =>
       current.map((layer) => {
         if (layer.value === selectedTrackId) {
-          return { ...layer, start, duration };
+          const ratio = duration / layer.duration;
+          return {
+            ...layer,
+            start,
+            duration,
+            spans: layer.spans.map((span) => ({
+              ...span,
+              start: Math.round(start + (span.start - layer.start) * ratio),
+              duration: Math.round(span.duration * ratio),
+            })),
+          };
         }
         return {
           ...layer,
@@ -187,15 +212,22 @@ export function MotionEditor() {
   function applyEasingPreset(easingId: EasingId) {
     const targetId = selectedTrackId ?? "span-prism-slide";
     setLayers((current) =>
-      current.map((layer) => ({
-        ...layer,
-        easing: layer.value === targetId ? easingId : layer.easing,
-        spans: layer.spans.map((span) =>
-          span.value === targetId ? { ...span, easing: easingId } : span,
-        ),
-      })),
+      current.map((layer) => {
+        const isLayer = layer.value === targetId;
+        return {
+          ...layer,
+          easing: isLayer ? easingId : layer.easing,
+          spans: layer.spans.map((span) =>
+            isLayer || span.value === targetId
+              ? { ...span, easing: easingId }
+              : span,
+          ),
+        };
+      }),
     );
-    report(`Applied ${getEasing(easingId).label} easing to ${targetId}`);
+    report(
+      `Applied ${getEasing(easingId).label} easing to ${findTrackLabel(layers, targetId)}`,
+    );
   }
 
   function addSvgLayer(template: AssetTemplate) {
@@ -271,7 +303,7 @@ export function MotionEditor() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Toggle
             pressed={isPlaying}
-            onPressedChange={setIsPlaying}
+            onPressedChange={setPlayback}
             className="silk-glass rounded-full px-4 py-2 font-ui text-xs font-semibold text-foreground hover:bg-white/10 data-pressed:bg-primary data-pressed:text-primary-foreground"
           >
             Play
@@ -313,7 +345,7 @@ export function MotionEditor() {
           <EasingShelf
             isOpen={isShelfOpen}
             onOpenChange={setIsShelfOpen}
-            selectedTrackId={selectedTrackId}
+            selectedTrackLabel={findTrackLabel(layers, selectedTrackId)}
             onApplyEasing={applyEasingPreset}
             onAddLayer={addSvgLayer}
           />

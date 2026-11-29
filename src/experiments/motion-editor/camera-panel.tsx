@@ -22,7 +22,7 @@ import {
 } from "@ui-sdk/react/timeline";
 import * as React from "react";
 
-import { SCENE_MARKERS, STAGE_BACKDROP_SRC } from "./motion";
+import { SCENE_MARKERS, type SceneMarker, STAGE_BACKDROP_SRC } from "./motion";
 
 const CROP_HANDLES = ["nw", "ne", "se", "sw"] as const;
 const FIXED_FRAME_REASONS = new Set([
@@ -30,8 +30,6 @@ const FIXED_FRAME_REASONS = new Set([
   "rotate-press",
   "flip-press",
 ]);
-
-export type SceneMarker = (typeof SCENE_MARKERS)[number];
 
 interface CameraPanelProps {
   crop: ImageCrop;

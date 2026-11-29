@@ -19,7 +19,7 @@ export type AssetTemplate = (typeof ASSET_TEMPLATES)[number];
 interface EasingShelfProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  selectedTrackId: string | null;
+  selectedTrackLabel: string;
   onApplyEasing: (easingId: EasingId) => void;
   onAddLayer: (template: AssetTemplate) => void;
 }
@@ -27,7 +27,7 @@ interface EasingShelfProps {
 export function EasingShelf({
   isOpen,
   onOpenChange,
-  selectedTrackId,
+  selectedTrackLabel,
   onApplyEasing,
   onAddLayer,
 }: EasingShelfProps) {
@@ -57,8 +57,8 @@ export function EasingShelf({
               Easing and asset shelf
             </DrawerTitle>
             <DrawerDescription className="font-ui text-xs text-muted-foreground">
-              Apply a curve to {selectedTrackId ?? "the selected track"} or
-              insert a new animated SVG layer.
+              Apply a curve to {selectedTrackLabel} or insert a new animated SVG
+              layer.
             </DrawerDescription>
           </div>
           <DrawerClose className="rounded-full border border-border bg-white/5 px-3 py-1.5 font-ui text-xs font-medium text-foreground hover:bg-white/10">

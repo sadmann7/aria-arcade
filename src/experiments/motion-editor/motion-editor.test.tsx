@@ -113,7 +113,7 @@ describe("MotionEditor", () => {
     );
     await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
     expect(
-      screen.getByText("Applied Linear easing to span-prism-slide"),
+      screen.getByText("Applied Linear easing to Prism Slide X"),
     ).toBeDefined();
 
     await user.click(
@@ -138,6 +138,24 @@ describe("MotionEditor", () => {
       "Jumped to scene Peak (2.8s)",
       "Playhead at 0 seconds",
     ]);
+  });
+
+  test("applies a layer's easing to every span in it", async () => {
+    const user = userEvent.setup();
+    render(<MotionEditor />);
+
+    const result = await agent.act({
+      steps: [
+        { ref: "Keyframe tracks", action: "setValue", args: ["layer-prism"] },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    const before = screen.getAllByText("Linear").length;
+    await user.click(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
+    await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
+    expect(screen.getAllByText("Linear").length).toBe(before + 3);
   });
 
   test("leaves Space to a focused button", async () => {
