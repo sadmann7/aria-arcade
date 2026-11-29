@@ -36,6 +36,7 @@ import { createPixelGridController, pixelKey, rowKey } from "./pixel-grid";
 import {
   PixelGridCanvas,
   PixelGridCell,
+  PixelGridRange,
   PixelGridRoot,
   PixelGridRow,
 } from "./pixel-grid-parts";
@@ -159,6 +160,11 @@ export function DoomGrid() {
       return `${colorName(color)}, row ${row + 1}, column ${col + 1}, ${hexColor(color)}`;
     },
     [isPaused, painter],
+  );
+
+  const read = React.useCallback(
+    ({ row, col }: GridCell) => hexColor(painter.colorAt(row, col)),
+    [painter],
   );
 
   const changeColumns = (value: number) => {
@@ -332,6 +338,7 @@ export function DoomGrid() {
                 rows={rows}
                 controller={controller}
                 describe={describe}
+                read={read}
                 isPaused={isPaused}
               />
             )}
@@ -419,7 +426,8 @@ const playingLabel =
 const playingMessage = "Playing.";
 const keyboardMessage =
   "Doom needs a keyboard. Without one you can watch and change the resolution.";
-const pausedMessage = "Paused. Arrow keys move between pixels; P plays again.";
+const pausedMessage =
+  "Paused. Arrows move between pixels, Shift or a drag selects them; P plays again.";
 
 function gridLinesLabel(
   whilePlaying: number | undefined,
@@ -437,6 +445,7 @@ interface PixelGridProps {
   rows: number;
   controller: ReturnType<typeof createPixelGridController>;
   describe: (cell: GridCell) => string;
+  read: (cell: GridCell) => string;
   isPaused: boolean;
 }
 
@@ -445,6 +454,7 @@ const PixelGrid = React.memo(function PixelGrid({
   rows,
   controller,
   describe,
+  read,
   isPaused,
 }: PixelGridProps) {
   const [shown, setShown] = React.useState({ current: 0, previous: 0 });
@@ -463,6 +473,7 @@ const PixelGrid = React.memo(function PixelGrid({
       columns={columns}
       controller={controller}
       describe={describe}
+      read={read}
       isPaused={isPaused}
       reveal={reveal}
       aria-label={`Doom screen, ${resolutionLabel(columns)}`}
@@ -475,6 +486,7 @@ const PixelGrid = React.memo(function PixelGrid({
       className="relative isolate size-full"
     >
       <PixelGridCanvas className="pointer-events-none absolute inset-0 -z-10 size-full [image-rendering:pixelated]" />
+      <PixelGridRange className="pointer-events-none absolute z-20 hidden bg-primary/20 outline-2 -outline-offset-1 outline-primary outline-solid group-data-paused:block" />
       {rowIndexes.map((row) => (
         <PixelGridRow
           key={row}
