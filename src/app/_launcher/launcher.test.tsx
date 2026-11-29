@@ -23,7 +23,7 @@ afterEach(cleanup);
 
 function shelfLinks() {
   return within(
-    screen.getByRole("toolbar", { name: "Game shelf" }),
+    screen.getByRole("toolbar", { name: "Experiment shelf" }),
   ).getAllByRole("link");
 }
 
@@ -31,7 +31,7 @@ function featuredTitle() {
   return document.getElementById("launcher-featured")?.textContent;
 }
 
-it("puts every game on the shelf as a link to its page", () => {
+it("puts every experiment on the shelf as a link to its page", () => {
   render(<Launcher experiments={experiments} />);
   const links = shelfLinks();
   expect(links.map((link) => link.textContent?.trim())).toEqual(
@@ -48,7 +48,7 @@ it("puts every game on the shelf as a link to its page", () => {
   }
 });
 
-it("features the game the arrow keys land on", async () => {
+it("features the experiment the arrow keys land on", async () => {
   const user = userEvent.setup();
   render(<Launcher experiments={experiments} />);
   const [first, second] = experiments;

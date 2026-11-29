@@ -234,7 +234,7 @@ export function CalendarSnake({
           href="/"
           className="w-fit text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          ← Aria Arcade
+          ← UI Combo
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           Calendar Snake
