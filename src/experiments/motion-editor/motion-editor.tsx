@@ -20,7 +20,7 @@ import { Toggle } from "@ui-sdk/react/toggle";
 import Link from "next/link";
 import * as React from "react";
 
-import { registerMotionAgent } from "./agent";
+import { hasWebMcp, registerMotionAgent } from "./agent";
 import { CameraPanel } from "./camera-panel";
 import { type AssetTemplate, EasingShelf } from "./easing-shelf";
 import { KeyframeTracks } from "./keyframe-tracks";
@@ -85,6 +85,17 @@ function findTrackLabel(layers: MotionLayer[], trackId: string | null) {
   return "the selected track";
 }
 
+function layerEasingConfirm(layers: MotionLayer[], trackId: string | null) {
+  const layer = layers.find((item) => item.value === trackId);
+  return layer
+    ? `Replaces the easing on every span in ${layer.label}`
+    : undefined;
+}
+
+function subscribeToNothing() {
+  return () => {};
+}
+
 export function MotionEditor() {
   const [layers, setLayers] = React.useState<MotionLayer[]>(INITIAL_LAYERS);
   const [timeMs, setTimeMs] = React.useState(800);
@@ -116,6 +127,11 @@ export function MotionEditor() {
       unregister();
     };
   }, []);
+  const isWebMcpReady = React.useSyncExternalStore(
+    subscribeToNothing,
+    hasWebMcp,
+    () => false,
+  );
 
   const advance = React.useEffectEvent((stepMs: number) => {
     const next = timeMs + Math.round(stepMs * Number(speed));
@@ -353,6 +369,7 @@ export function MotionEditor() {
             isOpen={isShelfOpen}
             onOpenChange={setIsShelfOpen}
             selectedTrackLabel={findTrackLabel(layers, selectedTrackId)}
+            easingConfirm={layerEasingConfirm(layers, selectedTrackId)}
             onApplyEasing={applyEasingPreset}
             onAddLayer={addSvgLayer}
           />
@@ -514,7 +531,9 @@ export function MotionEditor() {
           ))}
         </ul>
         <span className="font-mono text-xs text-muted-foreground">
-          WebMCP &amp; window.motionAgent active
+          {isWebMcpReady
+            ? "WebMCP & window.motionAgent ready"
+            : "window.motionAgent ready"}
         </span>
       </footer>
     </main>

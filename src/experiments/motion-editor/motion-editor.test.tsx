@@ -158,6 +158,106 @@ describe("MotionEditor", () => {
     expect(screen.getAllByText("Linear").length).toBe(before + 3);
   });
 
+  test("asks a person before an agent adds a layer", async () => {
+    render(<MotionEditor />);
+    const motionAgent = (window as { motionAgent?: typeof agent }).motionAgent;
+    expect(motionAgent).toBeDefined();
+    if (!motionAgent) return;
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const refused = await motionAgent.act({
+      steps: [{ ref: "Add Starburst layer", action: "press" }],
+    });
+    expect(refused.ok).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(
+      "Adds a Starburst layer to your animation",
+    );
+    expect(screen.queryByText("Starburst 1")).toBeNull();
+
+    confirm.mockReturnValue(true);
+    const allowed = await motionAgent.act({
+      steps: [
+        { ref: "Playhead scrubber", action: "setValue", args: [1200] },
+        { ref: "Add Starburst layer", action: "press" },
+      ],
+    });
+    expect(allowed.ok, allowed.error?.message).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/^Starburst \d+$/)).toBeDefined();
+    confirm.mockRestore();
+  });
+
+  test("asks before an agent replaces every easing in a layer", async () => {
+    render(<MotionEditor />);
+    const motionAgent = (window as { motionAgent?: typeof agent }).motionAgent;
+    if (!motionAgent) throw new Error("window.motionAgent is missing");
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const spanResult = await motionAgent.act({
+      steps: [{ ref: "Apply Linearcubic-bezier(0, 0, 1, 1)", action: "press" }],
+    });
+    expect(spanResult.ok, spanResult.error?.message).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+
+    const layerResult = await motionAgent.act({
+      steps: [
+        { ref: "Keyframe tracks", action: "setValue", args: ["layer-prism"] },
+        {
+          ref: "Apply Smooth Stepcubic-bezier(0.45, 0, 0.55, 1)",
+          action: "press",
+        },
+      ],
+    });
+    expect(layerResult.ok).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(
+      "Replaces the easing on every span in Hero Prism",
+    );
+    confirm.mockRestore();
+  });
+
+  test("asks once when a WebMCP agent adds a layer", async () => {
+    const tools = new Map<
+      string,
+      { execute: (input: unknown) => Promise<{ ok: boolean }> }
+    >();
+    Object.assign(document, {
+      modelContext: {
+        registerTool: (tool: {
+          name: string;
+          execute: (input: unknown) => Promise<{ ok: boolean }>;
+        }) => {
+          tools.set(tool.name, tool);
+          return Promise.resolve();
+        },
+      },
+    });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      render(<MotionEditor />);
+      expect(
+        screen.getByText("WebMCP & window.motionAgent ready"),
+      ).toBeDefined();
+      const act = tools.get("act");
+      if (!act) throw new Error("act was not registered");
+      const result = await act.execute({
+        steps: [{ ref: "Add Beacon layer", action: "press" }],
+      });
+      expect(result.ok).toBe(true);
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(confirm).toHaveBeenCalledWith(
+        "Adds a Beacon layer to your animation",
+      );
+    } finally {
+      confirm.mockRestore();
+      Reflect.deleteProperty(document, "modelContext");
+    }
+  });
+
+  test("names only window.motionAgent without WebMCP", () => {
+    render(<MotionEditor />);
+    expect(screen.getByText("window.motionAgent ready")).toBeDefined();
+  });
+
   test("leaves Space to a focused button", async () => {
     const user = userEvent.setup();
     render(<MotionEditor />);
