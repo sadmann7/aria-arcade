@@ -195,6 +195,27 @@ export const previews: Record<string, Preview> = {
       </svg>
     ),
   },
+  "motion-editor": {
+    surface: "#f2f0f5",
+    behavior: "Waterfall · Timeline · Drawer",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <circle
+          cx="52"
+          cy="34"
+          r="24"
+          fill="none"
+          stroke={ink}
+          strokeWidth="3"
+          strokeDasharray="10 5"
+        />
+        <polygon points="52,16 68,44 36,44" fill={pink} />
+        <rect x="10" y="64" width="34" height="8" fill={ink} />
+        <rect x="48" y="64" width="46" height="8" fill={amber} />
+        <rect x="44" y="8" width="2" height="68" fill={violet} />
+      </svg>
+    ),
+  },
   "menu-tetris": {
     surface: pink,
     behavior: "Roving focus · Arrow keys",
