@@ -20,6 +20,7 @@ interface EasingShelfProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   selectedTrackLabel: string;
+  easingConfirm?: string;
   onApplyEasing: (easingId: EasingId) => void;
   onAddLayer: (template: AssetTemplate) => void;
 }
@@ -28,6 +29,7 @@ export function EasingShelf({
   isOpen,
   onOpenChange,
   selectedTrackLabel,
+  easingConfirm,
   onApplyEasing,
   onAddLayer,
 }: EasingShelfProps) {
@@ -73,6 +75,7 @@ export function EasingShelf({
               {EASING_PRESETS.map((preset) => (
                 <Button
                   key={preset.id}
+                  data-agent-confirm={easingConfirm}
                   onClick={() => onApplyEasing(preset.id)}
                   className="flex items-center gap-3 rounded-control border border-border bg-background/70 p-2.5 text-left hover:border-primary/60 hover:bg-white/6"
                 >
@@ -108,6 +111,7 @@ export function EasingShelf({
               {ASSET_TEMPLATES.map((asset) => (
                 <Button
                   key={asset.id}
+                  data-agent-confirm={`Adds a ${asset.label} layer to your animation`}
                   onClick={() => onAddLayer(asset)}
                   className="flex items-center gap-2.5 rounded-control border border-border bg-background/70 p-2.5 text-left hover:border-accent/60 hover:bg-white/6"
                 >
