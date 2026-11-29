@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { boardOf, createGame, type Game, tick, turn } from "./game";
+import { boardOf, createGame, type Game, step, tick, turn } from "./game";
 
 function at(game: Game, patch: Partial<Game>): Game {
   return { ...game, ...patch };
@@ -41,6 +41,15 @@ describe("calendar snake", () => {
     const first = tick(turned);
     expect(first.snake[0]).toBe("2026-11-17");
     expect(tick(first).snake[0]).toBe("2026-11-16");
+  });
+
+  test("steps once in the pressed direction", () => {
+    const quiet = at(game, { cake: "2027-01-31" });
+    expect(step(quiet, "right").snake[0]).toBe("2026-11-11");
+    expect(step(quiet, "down").snake[0]).toBe("2026-11-17");
+    expect(step(quiet, "down").direction).toBe("down");
+    expect(step(quiet, "left")).toBe(quiet);
+    expect(step(turn(quiet, "up"), "down").snake[0]).toBe("2026-11-17");
   });
 
   test("grows, books a meeting and moves the cake when it eats", () => {

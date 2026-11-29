@@ -101,6 +101,22 @@ export const PASS_TREE: TreeItemData[] = [
   },
 ];
 
+function collectPassValues(items: TreeItemData[]): string[] {
+  return items.flatMap((item) => [
+    item.value,
+    ...collectPassValues(item.children ?? []),
+  ]);
+}
+
+const PASS_VALUES = new Set(collectPassValues(PASS_TREE));
+
+export function isPassList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.every((pass) => typeof pass === "string" && PASS_VALUES.has(pass))
+  );
+}
+
 export const UNIFORM_TRIGGERS = [
   { value: "u_primary", label: "u_primary", keywords: ["color", "main"] },
   { value: "u_accent", label: "u_accent", keywords: ["color", "secondary"] },
@@ -180,6 +196,10 @@ export const SHADER_PRESETS: ShaderPreset[] = [
     code: "// Soft bloom grade\nmix(@u_primary, @u_accent, @u_intensity)\nsample(@u_uv_rect)\n/vignette\n/noise",
   },
 ];
+
+export function presetConfirm(preset: ShaderPreset) {
+  return `Replaces your texture, uniforms, passes and shader code with the ${preset.label} preset`;
+}
 
 export const DEFAULT_CROP: Required<ImageCrop> = {
   x: 64,
