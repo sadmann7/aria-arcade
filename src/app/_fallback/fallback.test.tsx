@@ -3,8 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 
-import ErrorPage from "../error";
-import NotFound from "../not-found";
+import ErrorPage from "@/app/error";
+import NotFound from "@/app/not-found";
 
 afterEach(cleanup);
 
