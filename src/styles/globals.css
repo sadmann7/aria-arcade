@@ -4,7 +4,9 @@
 
 @theme {
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-pirata-one), ui-serif, serif;
+  --font-display:
+    var(--font-big-shoulders), var(--font-geist), ui-sans-serif, sans-serif;
+  --font-display--font-variation-settings: "wght" 800;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 

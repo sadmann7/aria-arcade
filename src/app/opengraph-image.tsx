@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const alt =
-  "UI Combo: the brick-built U mark beside a blackletter wordmark, over the line “Experiments built with UI SDK”.";
+  "UI Combo: a gold cartridge mark beside the wordmark, over the line “A playground of UI experiments”.";
 export const size = { width: 2400, height: 1260 };
 export const contentType = "image/png";
 

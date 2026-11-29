@@ -1,12 +1,11 @@
 import "@/styles/globals.css";
 import type { Metadata, Viewport } from "next";
 
-import { Geist, Geist_Mono, Pirata_One } from "next/font/google";
+import { Big_Shoulders, Geist, Geist_Mono } from "next/font/google";
 
-const pirataOne = Pirata_One({
+const bigShoulders = Big_Shoulders({
   subsets: ["latin"],
-  weight: "400",
-  variable: "--font-pirata-one",
+  variable: "--font-big-shoulders",
 });
 
 const geist = Geist({
@@ -19,13 +18,14 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
-const fontVariables = [pirataOne, geist, geistMono]
+const fontVariables = [bigShoulders, geist, geistMono]
   .map((font) => font.variable)
   .join(" ");
 
 export const metadata: Metadata = {
   title: { default: "UI Combo", template: "%s · UI Combo" },
-  description: "A playground of experiments built with UI SDK.",
+  description:
+    "A playground of UI experiments: browser tools, agent demos and toys.",
   openGraph: { siteName: "UI Combo", type: "website" },
   twitter: { card: "summary_large_image" },
 };
