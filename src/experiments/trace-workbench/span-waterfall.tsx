@@ -101,7 +101,13 @@ export function SpanWaterfall({
             expanded={expanded}
             onExpandedChange={setExpanded}
             value={value}
-            onValueChange={onValueChange}
+            onValueChange={(next, details) => {
+              if (next !== null && !spanById.has(next)) {
+                details.cancel();
+                return;
+              }
+              onValueChange(next);
+            }}
             format={{
               style: "unit",
               unit: "millisecond",
