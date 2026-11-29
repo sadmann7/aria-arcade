@@ -48,6 +48,12 @@ export const experiments: Experiment[] = [
       "Compose procedural CSS filter shaders with 2D Color Pickers, sample UV regions with Image Cropper, toggle passes in a Tree, and edit with Trigger Menu and Command.",
   },
   {
+    slug: "time-loop",
+    title: "Time-Loop Ghost Co-op",
+    description:
+      "Cooperate with past selves replayed on real controls by agent.act(), edit Ghost spans on a Waterfall with Undo, and unlock four temporal puzzle vaults.",
+  },
+  {
     slug: "trace-workbench",
     title: "Trace Workbench",
     description:
