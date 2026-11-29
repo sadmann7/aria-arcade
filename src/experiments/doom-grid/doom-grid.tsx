@@ -179,6 +179,7 @@ export function DoomGrid() {
       return;
     }
     setIsPaused(false);
+    if (isFocused) announce(playingMessage);
     stageRef.current
       ?.querySelector<HTMLElement>('[tabindex="0"]')
       ?.focus({ preventScroll: true });
