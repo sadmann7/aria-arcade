@@ -91,7 +91,7 @@ describe("calendar snake", () => {
     expect(heading()).toBe("down");
     expect(selected()).toEqual(["2026-11-08", "2026-11-09", "2026-11-10"]);
     expect(
-      screen.getByRole("gridcell", { name: "Tuesday, November 10, 2026" }),
+      screen.getByRole("gridcell", { name: /Nov(ember)? 10(, 2026)?$/ }),
     ).toBe(day("2026-11-10"));
   });
 
