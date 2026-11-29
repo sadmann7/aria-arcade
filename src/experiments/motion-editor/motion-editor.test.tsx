@@ -123,6 +123,10 @@ describe("MotionEditor", () => {
       screen.getByText("Added Starburst 1 to scene and keyframe tracks"),
     ).toBeDefined();
     expect(screen.getByText("Starburst 1")).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
   });
 
   test("jumps playhead to a scene marker and responds to scoped shortcuts", async () => {
