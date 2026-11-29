@@ -42,6 +42,8 @@ export function Arrangement({
 
   const arrangement = buildArrangement(pattern, bpm, loopBounds);
   const visibleRows = visibleWaterfallRows(arrangement.items, expanded);
+  const selectedLabel = visibleRows.find(({ item }) => item.value === selected)
+    ?.item.label;
 
   return (
     <>
@@ -54,8 +56,8 @@ export function Arrangement({
             Arrangement timeline
           </h2>
           <p className="font-mono text-[11px] text-muted-foreground">
-            {selected
-              ? `Selected clip: ${selected}`
+            {selectedLabel
+              ? `Selected clip: ${selectedLabel}`
               : "Arrow through tracks & press Right to expand"}
           </p>
         </div>

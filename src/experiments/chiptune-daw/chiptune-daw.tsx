@@ -55,6 +55,10 @@ const INITIAL_METERS: MeterLevels = {
   synthBus: 0,
 };
 
+function isSpaceTarget(element: Element | null) {
+  return element?.closest("button, a, [role]") != null;
+}
+
 export function ChiptuneDaw() {
   const [presetId, setPresetId] = React.useState<PresetId>("arcade-boss");
   const [pattern, setPattern] = React.useState<TrackPattern>(
@@ -136,28 +140,52 @@ export function ChiptuneDaw() {
     return () => clearInterval(timer);
   }, [isPlaying, bpm]);
 
+  function setPlayback(next: boolean) {
+    if (next) engineRef.current?.start();
+    setIsPlaying(next);
+  }
+
   function rewindPlayhead() {
     stepCursorRef.current = loopBounds[0] - 1;
     setCurrentStep(loopBounds[0] - 1);
+    announce(`Rewound to step ${loopBounds[0]}`);
   }
 
-  useShortcut("space", () => setIsPlaying((playing) => !playing), {
-    scope: DAW_SCOPE,
-    description: "Toggle DAW playback",
-  });
+  function changeTempo(delta: number) {
+    const next = Math.min(180, Math.max(60, bpm + delta));
+    setBpm(next);
+    announce(`${next} BPM`);
+  }
+
+  useShortcut(
+    "space",
+    () => {
+      setPlayback(!isPlaying);
+      announce(isPlaying ? "Stopped" : "Playing");
+    },
+    {
+      scope: DAW_SCOPE,
+      description: "Toggle DAW playback",
+      when: () => !isSpaceTarget(document.activeElement),
+    },
+  );
   useShortcut("r", rewindPlayhead, {
     scope: DAW_SCOPE,
     description: "Rewind playhead to loop start",
   });
-  useShortcut("m", () => setIsMuted((muted) => !muted), {
-    scope: DAW_SCOPE,
-    description: "Toggle master mute",
-  });
-  useShortcut("[", () => setBpm((current) => Math.max(60, current - 4)), {
+  useShortcut(
+    "m",
+    () => {
+      setIsMuted(!isMuted);
+      announce(isMuted ? "Unmuted" : "Muted");
+    },
+    { scope: DAW_SCOPE, description: "Toggle master mute" },
+  );
+  useShortcut("[", () => changeTempo(-4), {
     scope: DAW_SCOPE,
     description: "Decrease tempo",
   });
-  useShortcut("]", () => setBpm((current) => Math.min(180, current + 4)), {
+  useShortcut("]", () => changeTempo(4), {
     scope: DAW_SCOPE,
     description: "Increase tempo",
   });
@@ -242,7 +270,7 @@ export function ChiptuneDaw() {
             <Toggle
               aria-keyshortcuts={playHint.ariaKeyshortcuts}
               pressed={isPlaying}
-              onPressedChange={setIsPlaying}
+              onPressedChange={setPlayback}
               className="rounded-full px-3.5 py-1.5 font-ui text-xs font-semibold text-foreground transition-colors hover:bg-white/10 data-pressed:bg-primary data-pressed:text-primary-foreground"
             >
               Play

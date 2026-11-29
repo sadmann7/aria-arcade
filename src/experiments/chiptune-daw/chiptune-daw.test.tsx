@@ -120,6 +120,23 @@ describe("ChiptuneDaw", () => {
     expect(screen.getByText("136 BPM")).toBeDefined();
   });
 
+  test("leaves Space to the focused button and announces transport shortcuts", async () => {
+    const user = userEvent.setup();
+    render(<ChiptuneDaw />);
+
+    const kick2 = screen.getByRole("button", { name: "Kick 2" });
+    kick2.focus();
+    await user.keyboard(" ");
+    expect(kick2.getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen.getByRole("button", { name: "Play" }).getAttribute("aria-pressed"),
+    ).toBe("false");
+
+    kick2.blur();
+    await user.keyboard("mm]]");
+    expect(said).toEqual(["Muted", "Unmuted", "136 BPM", "140 BPM"]);
+  });
+
   test("runs the in-page AI agent jam routine via createAgent", async () => {
     const user = userEvent.setup();
     render(<ChiptuneDaw />);

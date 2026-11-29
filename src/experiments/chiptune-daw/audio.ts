@@ -8,6 +8,7 @@ import {
 } from "./engine";
 
 export interface SynthEngine {
+  start: () => void;
   triggerStep: (
     stepIndex: number,
     pattern: TrackPattern,
@@ -71,6 +72,8 @@ export function createSynthEngine(): SynthEngine {
   let context: AudioContext | null = null;
   let masterGainNode: GainNode | null = null;
   let eqFilter: BiquadFilterNode | null = null;
+  let midBand: BiquadFilterNode | null = null;
+  let highBand: BiquadFilterNode | null = null;
   let analyser: AnalyserNode | null = null;
   let timeDomainData: Uint8Array<ArrayBuffer> | null = null;
   let noiseBuffer: AudioBuffer | null = null;
@@ -87,12 +90,21 @@ export function createSynthEngine(): SynthEngine {
         context = new AudioCtor();
         masterGainNode = context.createGain();
         eqFilter = context.createBiquadFilter();
-        eqFilter.type = "peaking";
+        eqFilter.type = "lowshelf";
+        eqFilter.gain.value = 4;
+        midBand = context.createBiquadFilter();
+        midBand.type = "peaking";
+        midBand.gain.value = 3;
+        highBand = context.createBiquadFilter();
+        highBand.type = "highshelf";
+        highBand.gain.value = 3;
         analyser = context.createAnalyser();
         analyser.fftSize = 256;
         timeDomainData = new Uint8Array(new ArrayBuffer(analyser.fftSize));
 
-        eqFilter.connect(masterGainNode);
+        eqFilter.connect(midBand);
+        midBand.connect(highBand);
+        highBand.connect(masterGainNode);
         masterGainNode.connect(analyser);
         analyser.connect(context.destination);
 
@@ -154,18 +166,15 @@ export function createSynthEngine(): SynthEngine {
     }
 
     const ctx = ensureContext();
-    if (!ctx || !masterGainNode || !eqFilter) {
+    if (!ctx || !masterGainNode || !eqFilter || !midBand || !highBand) {
       return levels;
     }
 
     const now = ctx.currentTime;
     masterGainNode.gain.setTargetAtTime(config.masterGain / 100, now, 0.01);
-    eqFilter.frequency.setTargetAtTime(config.eqBands[1], now, 0.01);
-    eqFilter.gain.setTargetAtTime(
-      ((config.eqBands[2] - config.eqBands[0]) / 8000) * 6,
-      now,
-      0.01,
-    );
+    eqFilter.frequency.setTargetAtTime(config.eqBands[0], now, 0.01);
+    midBand.frequency.setTargetAtTime(config.eqBands[1], now, 0.01);
+    highBand.frequency.setTargetAtTime(config.eqBands[2], now, 0.01);
 
     const stepId = `step-${stepIndex + 1}`;
     if (pattern.kick.includes(stepId)) {
@@ -227,11 +236,17 @@ export function createSynthEngine(): SynthEngine {
       context = null;
       masterGainNode = null;
       eqFilter = null;
+      midBand = null;
+      highBand = null;
       analyser = null;
       timeDomainData = null;
       noiseBuffer = null;
     }
   }
 
-  return { triggerStep, readMeters, dispose };
+  function start() {
+    ensureContext();
+  }
+
+  return { start, triggerStep, readMeters, dispose };
 }
