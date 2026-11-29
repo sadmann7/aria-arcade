@@ -89,6 +89,16 @@ describe("ShaderStudio", () => {
     expect(screen.getByText("Applied preset Cyber Circuit")).toBeDefined();
   });
 
+  test("marks a partly checked branch's checkbox as indeterminate", () => {
+    render(<ShaderStudio />);
+
+    const branch = screen.getByRole("treeitem", { name: /^Post Processing/ });
+    expect(branch.getAttribute("aria-checked")).toBe("mixed");
+    const checkbox = branch.querySelector('[data-slot="tree-checkbox"]');
+    expect(checkbox?.hasAttribute("data-indeterminate")).toBe(true);
+    expect(checkbox?.className).toContain("data-indeterminate:before:");
+  });
+
   test("opens multi-page Command palette and inserts an effect", async () => {
     const user = userEvent.setup();
     render(<ShaderStudio />);
