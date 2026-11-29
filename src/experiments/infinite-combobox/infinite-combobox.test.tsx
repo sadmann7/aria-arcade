@@ -72,6 +72,21 @@ async function choose(
   await flush();
 }
 
+async function descend(
+  user: ReturnType<typeof userEvent.setup>,
+  layers: number,
+) {
+  const doors: string[] = [];
+  let from = "surface";
+  for (let depth = 1; depth <= layers; depth++) {
+    const door = firstDeeperDoor(depth, from);
+    await choose(user, depth, door.label);
+    doors.push(door.label);
+    from = door.label;
+  }
+  return doors;
+}
+
 function highlighted(depth: number) {
   const input = layer(depth);
   const id = input?.getAttribute("aria-activedescendant");
@@ -205,5 +220,28 @@ describe("InfiniteCombobox", () => {
 
     await choose(user, 1, first.label);
     expect(layer(2)).not.toBeNull();
+  });
+
+  test("deep layers replace the cascade four at a time", async () => {
+    const user = await openSurface();
+    await descend(user, 5);
+
+    expect(layer(1)).not.toBeNull();
+    expect(layer(2)).toBeNull();
+    expect(layer(5)).toBeNull();
+    expect(layer(6)).not.toBeNull();
+    expect(screen.getAllByRole("listbox")).toHaveLength(2);
+  });
+
+  test("Escape across a page reopens the layers above with focus on the door", async () => {
+    const user = await openSurface();
+    const doors = await descend(user, 5);
+
+    await user.keyboard("{Escape}");
+    await flush();
+    expect(layer(6)).toBeNull();
+    for (const depth of [2, 3, 4, 5]) expect(layer(depth)).not.toBeNull();
+    expect(document.activeElement).toBe(layer(5));
+    expect(highlighted(5)).toContain(doors[4]);
   });
 });

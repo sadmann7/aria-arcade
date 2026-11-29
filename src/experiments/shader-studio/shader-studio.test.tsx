@@ -182,6 +182,16 @@ describe("ShaderStudio", () => {
     );
   });
 
+  test("marks a partly checked branch's checkbox as indeterminate", () => {
+    render(<ShaderStudio />);
+
+    const branch = screen.getByRole("treeitem", { name: /^Post Processing/ });
+    expect(branch.getAttribute("aria-checked")).toBe("mixed");
+    const checkbox = branch.querySelector('[data-slot="tree-checkbox"]');
+    expect(checkbox?.hasAttribute("data-indeterminate")).toBe(true);
+    expect(checkbox?.className).toContain("data-indeterminate:before:");
+  });
+
   test("opens multi-page Command palette and inserts an effect", async () => {
     const user = userEvent.setup();
     render(<ShaderStudio />);
@@ -191,10 +201,29 @@ describe("ShaderStudio", () => {
     await user.click(screen.getByText("/invert"));
 
     expect(screen.getByText("Inserted /invert")).toBeDefined();
-    expect(said).toEqual(["Inserted /invert"]);
+    expect(said).toEqual([
+      "Filter effects, 6 commands. Backspace goes back.",
+      "Inserted /invert",
+    ]);
     const editor =
       screen.getByLabelText<HTMLTextAreaElement>("Shader code editor");
     expect(editor.value).toContain("/invert");
+  });
+
+  test("announces each palette page it opens and leaves", async () => {
+    const user = userEvent.setup();
+    render(<ShaderStudio />);
+
+    await user.click(screen.getByRole("button", { name: /Effect palette/ }));
+    await user.keyboard("{Enter}");
+    expect(said).toEqual(["Shader presets, 3 commands. Backspace goes back."]);
+    expect(screen.getByRole("option", { name: "Cyber Circuit" })).toBeDefined();
+
+    await user.keyboard("{Backspace}");
+    expect(said.at(-1)).toBe("All commands, 3 pages");
+    expect(
+      screen.getByRole("option", { name: /Load shader preset/ }),
+    ).toBeDefined();
   });
 
   test("opens Trigger Menu when typing / in the shader code editor", async () => {

@@ -42,7 +42,7 @@ import {
 type Triple = [number, number, number];
 
 interface MixerProps {
-  presetId: PresetId;
+  presetId: PresetId | null;
   onPresetChange: (value: string | null) => void;
   waveform: WaveformKind;
   onWaveformChange: (value: WaveformKind) => void;
@@ -94,7 +94,12 @@ export function Mixer({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <Select items={PRESETS} value={presetId} onValueChange={onPresetChange}>
+        <Select
+          items={PRESETS}
+          value={presetId}
+          onValueChange={onPresetChange}
+          placeholder="Custom pattern"
+        >
           <div className="flex flex-col gap-1">
             <SelectLabel className="silk-label">Pattern preset</SelectLabel>
             <SelectTrigger className="flex min-w-40 items-center justify-between gap-2 rounded-control border border-border bg-card px-3 py-1.5 font-ui text-xs font-medium text-foreground hover:bg-white/10">
