@@ -140,7 +140,9 @@ describe("MotionEditor", () => {
 
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const spanResult = await motionAgent.act({
-      steps: [{ ref: "Apply Linearcubic-bezier(0, 0, 1, 1)", action: "press" }],
+      steps: [
+        { ref: "Apply Linear cubic-bezier(0, 0, 1, 1)", action: "press" },
+      ],
     });
     expect(spanResult.ok, spanResult.error?.message).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
@@ -149,7 +151,7 @@ describe("MotionEditor", () => {
       steps: [
         { ref: "Keyframe tracks", action: "setValue", args: ["layer-prism"] },
         {
-          ref: "Apply Smooth Stepcubic-bezier(0.45, 0, 0.55, 1)",
+          ref: "Apply Smooth Step cubic-bezier(0.45, 0, 0.55, 1)",
           action: "press",
         },
       ],
@@ -229,6 +231,53 @@ describe("MotionEditor", () => {
     );
   });
 
+  test("lets an agent read and set the selected span's easing", async () => {
+    render(<MotionEditor />);
+    const motionAgent = (window as { motionAgent?: typeof agent }).motionAgent;
+    if (!motionAgent) throw new Error("window.motionAgent is missing");
+
+    const easing = () =>
+      motionAgent
+        .snapshot()
+        .find((entry) => entry.label === "Selected span easing");
+    expect(easing()?.value).toBe("elastic-snap");
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const result = await motionAgent.act({
+      steps: [
+        { ref: "Selected span easing", action: "setValue", args: ["Linear"] },
+        {
+          ref: "Keyframe tracks",
+          action: "setValue",
+          args: ["span-ring-scale"],
+        },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(easing()?.value).toBe("spring-bounce");
+    expect(
+      screen.getByText("Applied Linear easing to Prism Slide X"),
+    ).toBeDefined();
+
+    const layer = await motionAgent.act({
+      steps: [
+        { ref: "Keyframe tracks", action: "setValue", args: ["layer-wave"] },
+        {
+          ref: "Selected span easing",
+          action: "setValue",
+          args: ["elastic-snap"],
+        },
+      ],
+    });
+    expect(layer.ok).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(
+      "Replaces the easing on every span in Sine Ribbon",
+    );
+    expect(easing()?.value).toBe("ease-in-out");
+    confirm.mockRestore();
+  });
+
   test("jumps playhead to a scene marker and responds to scoped shortcuts", async () => {
     const user = userEvent.setup();
     render(<MotionEditor />);
@@ -274,12 +323,16 @@ describe("MotionEditor", () => {
       ],
     });
     expect(result.ok, result.error?.message).toBe(true);
-    const before = screen.getAllByText("Linear").length;
+    const linearCells = () =>
+      screen
+        .getAllByRole("gridcell")
+        .filter((cell) => cell.textContent === "Linear").length;
+    const before = linearCells();
     await user.click(
       screen.getByRole("button", { name: "Easing & asset shelf" }),
     );
     await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
-    expect(screen.getAllByText("Linear").length).toBe(before + 3);
+    expect(linearCells()).toBe(before + 3);
   });
 
   test("runs the playhead through every track row", async () => {
@@ -308,5 +361,23 @@ describe("MotionEditor", () => {
     expect(
       screen.getByRole("button", { name: "Play" }).getAttribute("aria-pressed"),
     ).toBe("false");
+  });
+
+  test("starts the shelf on its first curve with spaced button names", async () => {
+    const user = userEvent.setup();
+    render(<MotionEditor />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
+    const first = screen.getByRole("button", {
+      name: "Apply Linear cubic-bezier(0, 0, 1, 1)",
+    });
+    expect(document.activeElement).toBe(first);
+    expect(
+      screen.getByRole("button", {
+        name: "Apply Spring Bounce spring(1, 140, 14)",
+      }),
+    ).toBeDefined();
   });
 });

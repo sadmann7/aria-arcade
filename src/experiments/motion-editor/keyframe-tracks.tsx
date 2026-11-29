@@ -3,6 +3,15 @@
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
+import {
   Slider,
   SliderControl,
   SliderIndicator,
@@ -27,11 +36,18 @@ import {
 import * as React from "react";
 
 import {
+  EASING_PRESETS,
+  type EasingId,
   getEasing,
   layersToWaterfall,
   type MotionLayer,
   TOTAL_DURATION_MS,
 } from "./motion";
+
+const EASING_ITEMS = EASING_PRESETS.map((preset) => ({
+  value: preset.id,
+  label: preset.label,
+}));
 
 interface KeyframeTracksProps {
   layers: MotionLayer[];
@@ -39,6 +55,9 @@ interface KeyframeTracksProps {
   onTimeChange: (timeMs: number) => void;
   selectedTiming: [number, number];
   onTimingChange: (bounds: number[]) => void;
+  selectedEasing: EasingId;
+  onEasingChange: (easingId: EasingId) => void;
+  easingConfirm?: string;
   expanded: string[];
   onExpandedChange: (expanded: string[]) => void;
   selected: string | null;
@@ -56,6 +75,9 @@ export function KeyframeTracks({
   onTimeChange,
   selectedTiming,
   onTimingChange,
+  selectedEasing,
+  onEasingChange,
+  easingConfirm,
   expanded,
   onExpandedChange,
   selected,
@@ -69,7 +91,7 @@ export function KeyframeTracks({
 
   return (
     <>
-      <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_1fr_auto]">
+      <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_1fr_auto_auto]">
         <Field className="flex flex-col gap-1">
           <Slider
             value={timeMs}
@@ -125,6 +147,44 @@ export function KeyframeTracks({
             </SliderControl>
           </Slider>
         </Field>
+
+        <Select
+          items={EASING_ITEMS}
+          value={selectedEasing}
+          onValueChange={(next) => {
+            const preset = EASING_PRESETS.find((item) => item.id === next);
+            if (preset) onEasingChange(preset.id);
+          }}
+        >
+          <div className="flex flex-col gap-1">
+            <SelectLabel className="silk-label">
+              Selected span easing
+            </SelectLabel>
+            <SelectTrigger
+              data-agent-confirm={easingConfirm}
+              className="flex min-w-36 items-center justify-between gap-2 rounded-control border border-border bg-card px-2.5 py-1 font-ui text-xs font-medium text-foreground hover:bg-white/10"
+            >
+              <SelectValue />
+              <span aria-hidden="true" className="text-muted-foreground">
+                ▾
+              </span>
+            </SelectTrigger>
+          </div>
+          <SelectContent className="silk-popup z-50 min-w-(--anchor-width) p-1">
+            {EASING_ITEMS.map((item) => (
+              <SelectItem
+                key={item.value}
+                value={item.value}
+                className="flex items-center justify-between gap-3 rounded-control px-2.5 py-1.5 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
+              >
+                {item.label}
+                <SelectItemIndicator className="text-primary">
+                  ✓
+                </SelectItemIndicator>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         <div className="flex items-center gap-1.5">
           <Button

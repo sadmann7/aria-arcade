@@ -21,6 +21,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   said.length = 0;
+  localStorage.clear();
 });
 
 function day(date: string) {
@@ -186,5 +187,30 @@ describe("calendar snake", () => {
       "true",
     );
     expect(screen.getByRole("gridcell", { name: "Tue, Nov 10" })).toBeDefined();
+  });
+
+  test("remembers the best score after a reload", async () => {
+    await play({
+      ...createGame("2026-11", 7),
+      score: 4,
+      meetings: ["2026-11-11"],
+    });
+    await step();
+    expect(localStorage.getItem("calendar-snake:best")).toBe("4");
+    cleanup();
+    render(<CalendarSnake today="2026-11-28" seed={7} />);
+    expect(screen.getByText("Best").nextElementSibling?.textContent).toBe("4");
+  });
+
+  test("keeps a higher best score", async () => {
+    localStorage.setItem("calendar-snake:best", "9");
+    await play({
+      ...createGame("2026-11", 7),
+      score: 2,
+      meetings: ["2026-11-11"],
+    });
+    await step();
+    expect(localStorage.getItem("calendar-snake:best")).toBe("9");
+    expect(screen.getByText("Best").nextElementSibling?.textContent).toBe("9");
   });
 });
