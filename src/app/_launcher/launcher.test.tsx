@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { experiments } from "@/experiments";
 
 import { Launcher } from "./launcher";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  window.matchMedia ??= () => ({ matches: false }) as unknown as MediaQueryList;
+});
 
 afterEach(cleanup);
 
@@ -56,6 +65,39 @@ it("moves between cartridges with the arrow keys, Home and End", async () => {
   expect(document.activeElement).toBe(links.at(-1));
 });
 
+it("browses with the arrow keys before anything has focus", async () => {
+  const user = userEvent.setup();
+  render(<Launcher experiments={experiments} />);
+  const links = cartridges();
+
+  await user.keyboard("{ArrowRight}");
+  expect(document.activeElement).toBe(links[1]);
+
+  act(() => (document.activeElement as HTMLElement).blur());
+  await user.keyboard("{ArrowLeft}");
+  expect(document.activeElement).toBe(links[0]);
+});
+
+it("plays the active cartridge with Enter before anything has focus", async () => {
+  const user = userEvent.setup();
+  render(<Launcher experiments={experiments} />);
+  const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
+  cartridges()[0]?.addEventListener("click", onClick);
+
+  await user.keyboard("{Enter}");
+  expect(onClick).toHaveBeenCalledOnce();
+});
+
+it("leaves the arrow keys alone while another control has focus", async () => {
+  const user = userEvent.setup();
+  render(<Launcher experiments={experiments} />);
+  const play = screen.getByRole("link", { name: /^Play / });
+
+  act(() => play.focus());
+  await user.keyboard("{ArrowRight}");
+  expect(document.activeElement).toBe(play);
+});
+
 it("keeps the shelf to one tab stop", async () => {
   const user = userEvent.setup();
   render(<Launcher experiments={experiments} />);
@@ -97,6 +139,54 @@ it("keeps the detail panel on the focused cartridge while the pointer hovers ano
   expect(
     screen.queryByRole("link", { name: `Play ${third.title}` }),
   ).toBeNull();
+});
+
+function layOutShelf(scrollLeft: number) {
+  const shelf = screen.getByRole("toolbar");
+  Object.defineProperties(shelf, {
+    clientWidth: { configurable: true, value: 1000 },
+    scrollWidth: { configurable: true, value: 1800 },
+  });
+  shelf.scrollLeft = scrollLeft;
+  const scrollBy = vi.fn();
+  shelf.scrollBy = scrollBy;
+  act(() => {
+    shelf.dispatchEvent(new Event("scroll"));
+  });
+  return scrollBy;
+}
+
+function shelfButton(name: string) {
+  return screen.getByRole<HTMLButtonElement>("button", { name });
+}
+
+it("pages the shelf forward and back with its buttons", async () => {
+  const user = userEvent.setup();
+  render(<Launcher experiments={experiments} />);
+
+  const scrollForward = layOutShelf(0);
+  expect(shelfButton("Scroll experiments back").disabled).toBe(true);
+  await user.click(shelfButton("Scroll experiments forward"));
+  expect(scrollForward).toHaveBeenLastCalledWith(
+    expect.objectContaining({ left: 800 }),
+  );
+
+  const scrollBack = layOutShelf(800);
+  expect(shelfButton("Scroll experiments forward").disabled).toBe(true);
+  await user.click(shelfButton("Scroll experiments back"));
+  expect(scrollBack).toHaveBeenLastCalledWith(
+    expect.objectContaining({ left: -800 }),
+  );
+});
+
+it("leaves the shelf buttons out of the tab order", async () => {
+  const user = userEvent.setup();
+  render(<Launcher experiments={experiments} />);
+  layOutShelf(0);
+
+  await user.tab();
+  await user.tab();
+  expect(cartridges()).toContain(document.activeElement);
 });
 
 it("says so when there are no experiments", () => {

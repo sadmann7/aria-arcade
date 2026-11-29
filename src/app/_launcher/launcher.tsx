@@ -6,6 +6,8 @@ import * as React from "react";
 
 import type { Experiment } from "@/experiments";
 
+import { Mark } from "@/app/_brand/mark";
+
 import { fallbackPreview, previews } from "./previews";
 
 interface LauncherProps {
@@ -19,6 +21,71 @@ export function Launcher({ experiments }: LauncherProps) {
     experiments.findIndex((experiment) => experiment.slug === activeSlug),
   );
   const active = experiments[activeIndex];
+  const shelfRef = React.useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = React.useState({
+    hasBefore: false,
+    hasAfter: false,
+  });
+
+  React.useEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+    function onChange() {
+      if (!shelf) return;
+      const hasBefore = shelf.scrollLeft > 1;
+      const hasAfter =
+        shelf.scrollLeft + shelf.clientWidth < shelf.scrollWidth - 1;
+      setOverflow((prev) =>
+        prev.hasBefore === hasBefore && prev.hasAfter === hasAfter
+          ? prev
+          : { hasBefore, hasAfter },
+      );
+    }
+    onChange();
+    shelf.addEventListener("scroll", onChange, { passive: true });
+    const observer = new ResizeObserver(onChange);
+    observer.observe(shelf);
+    return () => {
+      shelf.removeEventListener("scroll", onChange);
+      observer.disconnect();
+    };
+  }, []);
+
+  React.useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.target !== document.body ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return;
+      const cards = shelfRef.current?.querySelectorAll<HTMLElement>("a[href]");
+      if (!cards?.length) return;
+      const step = browseSteps[event.key];
+      if (step === undefined) return;
+      event.preventDefault();
+      const card = cards[(activeIndex + step + cards.length) % cards.length];
+      if (step === 0) card?.click();
+      else card?.focus();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [activeIndex]);
+
+  function onPage(direction: 1 | -1) {
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    shelf.scrollBy({
+      left: direction * shelf.clientWidth * 0.8,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  }
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
@@ -81,12 +148,33 @@ export function Launcher({ experiments }: LauncherProps) {
               >
                 ← → to browse · Enter to play
               </span>
+              {experiments.length > 0 ? (
+                <div className="flex gap-2">
+                  <ShelfButton
+                    aria-label="Scroll experiments back"
+                    disabled={!overflow.hasBefore}
+                    onClick={() => onPage(-1)}
+                  >
+                    <path d="M10 3 5 8l5 5" />
+                  </ShelfButton>
+                  <ShelfButton
+                    aria-label="Scroll experiments forward"
+                    disabled={!overflow.hasAfter}
+                    onClick={() => onPage(1)}
+                  >
+                    <path d="m6 3 5 5-5 5" />
+                  </ShelfButton>
+                </div>
+              ) : null}
             </div>
             {experiments.length > 0 && active ? (
               <>
                 <Toolbar
+                  ref={shelfRef}
                   aria-label="Experiments"
-                  className="-mx-4 flex scroll-px-4 [scrollbar-width:thin] [scrollbar-color:var(--color-muted)_transparent] items-end gap-6 overflow-x-auto px-4 pt-6 pb-4 sm:-mx-2 sm:scroll-px-2 sm:px-2"
+                  data-has-before={overflow.hasBefore ? "" : undefined}
+                  data-has-after={overflow.hasAfter ? "" : undefined}
+                  className="-mx-4 flex snap-x snap-proximity scroll-px-4 [scrollbar-width:thin] [scrollbar-color:var(--color-primary)_transparent] items-end gap-6 overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_var(--fade-before),black_calc(100%-var(--fade-after)),transparent)] px-4 pt-6 pb-4 [--fade-after:0px] [--fade-before:0px] data-has-after:[--fade-after:64px] data-has-before:[--fade-before:64px] sm:-mx-2 sm:scroll-px-2 sm:px-2"
                 >
                   {experiments.map((experiment) => (
                     <Cartridge
@@ -130,6 +218,12 @@ export function Launcher({ experiments }: LauncherProps) {
   );
 }
 
+const browseSteps: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  Enter: 0,
+};
+
 const cartridgeShape =
   "[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,0_100%)]";
 
@@ -148,8 +242,12 @@ function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
       aria-describedby={`launcher-${experiment.slug}`}
       data-active={isActive ? "" : undefined}
       onFocus={onActivate}
-      className={`group relative flex h-[272px] w-[196px] shrink-0 bg-input outline-none hover:bg-primary/60 data-active:-translate-y-4 data-active:bg-primary data-active:focus-visible:bg-ring motion-safe:transition-[translate,background-color] motion-safe:duration-200 ${cartridgeShape}`}
+      className="group relative flex h-[272px] w-[196px] shrink-0 snap-start outline-none after:absolute after:inset-x-0 after:-bottom-3 after:h-[3px] after:bg-ring after:opacity-0 focus-visible:after:opacity-100 data-active:-translate-y-4 motion-safe:transition-[translate] motion-safe:duration-200"
     >
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 bg-input group-hover:bg-primary/60 group-focus-visible:bg-ring group-data-active:bg-primary group-data-active:group-focus-visible:bg-ring motion-safe:transition-[background-color] motion-safe:duration-200 ${cartridgeShape}`}
+      />
       <span
         className={`absolute inset-px flex flex-col gap-3 bg-card px-3.5 py-3 group-focus-visible:inset-[2px] ${cartridgeShape}`}
       >
@@ -188,6 +286,29 @@ function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
   );
 }
 
+function ShelfButton({ children, ...props }: React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      onPointerDown={(event) => event.preventDefault()}
+      className="flex size-9 items-center justify-center border border-border text-secondary-foreground hover:border-primary hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
+      {...props}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="size-4"
+      >
+        {children}
+      </svg>
+    </button>
+  );
+}
+
 function Detail({ experiment }: { experiment: Experiment }) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
 
@@ -217,33 +338,5 @@ function Detail({ experiment }: { experiment: Experiment }) {
         </kbd>
       </Link>
     </div>
-  );
-}
-
-function Mark({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 64 64" className={className}>
-      <path d="M10 4H44L54 14V60H10Z" fill="var(--color-primary)" />
-      <path
-        d="M16 8h12v2H16zM16 12h12v2H16z"
-        fill="var(--color-background)"
-        fillOpacity="0.5"
-      />
-      <rect
-        x="16"
-        y="18"
-        width="32"
-        height="26"
-        fill="var(--color-background)"
-      />
-      <path
-        d="M27 40V30.5C27 26 29.5 23.5 32 22c2.5 1.5 5 4 5 8.5V40Z"
-        fill="var(--color-ring)"
-      />
-      <path
-        d="M16 52h4v8h-4zM23 52h4v8h-4zM30 52h4v8h-4zM37 52h4v8h-4zM44 52h4v8h-4z"
-        fill="var(--color-background)"
-      />
-    </svg>
   );
 }

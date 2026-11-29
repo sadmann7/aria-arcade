@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type AgentAction,
   type AgentStep,
   createAgent,
   registerTools,
@@ -84,17 +85,44 @@ export const JAM_ROUTINES: JamRoutine[] = [
   },
 ];
 
+function askPerson(step: AgentAction) {
+  return step.confirm ? window.confirm(step.confirm) : true;
+}
+
 let sharedAgent: ReturnType<typeof createAgent> | null = null;
 
 export function getDawAgent() {
-  sharedAgent ??= createAgent();
+  sharedAgent ??= createAgent({ allow: askPerson });
   return sharedAgent;
 }
+
+let jamAgent: ReturnType<typeof createAgent> | null = null;
+
+export function getJamAgent() {
+  // The person already chose this jam by pressing its button.
+  jamAgent ??= createAgent({ allow: () => true });
+  return jamAgent;
+}
+
+interface WebMcpDocument {
+  modelContext?: { registerTool?: unknown };
+}
+
+export function hasWebMcp() {
+  return (
+    typeof (document as WebMcpDocument).modelContext?.registerTool ===
+    "function"
+  );
+}
+
+let browserAgent: ReturnType<typeof createAgent> | null = null;
 
 export function registerDawWebMcp() {
   const agent = getDawAgent();
   Object.assign(window, { chiptuneAgent: agent });
-  const unregister = registerTools(agent, { allow: (step) => !step.confirm });
+  // registerTools asks after the bridge's allow, so one bridge would ask twice.
+  browserAgent ??= createAgent({ allow: () => true });
+  const unregister = registerTools(browserAgent, { allow: askPerson });
   return () => {
     unregister();
     Reflect.deleteProperty(window, "chiptuneAgent");

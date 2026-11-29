@@ -20,6 +20,7 @@ import {
   ResizableHandle,
   ResizablePanel,
 } from "@ui-sdk/react/resizable";
+import { useShortcutHint } from "@ui-sdk/react/shortcuts";
 import {
   Tree,
   TreeGroup,
@@ -43,14 +44,16 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import { registerShaderAgent } from "./agent";
+import { hasWebMcp, registerShaderAgent } from "./agent";
 import { EffectPalette } from "./effect-palette";
 import {
   compileShaderPipeline,
   DEFAULT_CROP,
   getTextureAsset,
+  isPassList,
   PASS_DIRECTIVES,
   PASS_TREE,
+  presetConfirm,
   SHADER_PRESETS,
   type ShaderPreset,
   type ShaderUniforms,
@@ -69,7 +72,6 @@ const EDITOR_TRIGGERS: TriggerDefinition[] = [
 ];
 
 const KEY_HINTS = [
-  { key: "Command K", cap: "⌘K", hint: "Effect palette" },
   { key: "At sign", cap: "@", hint: "Insert uniform" },
   { key: "Slash", cap: "/", hint: "Insert effect" },
   { key: "R", cap: "R", hint: "Rotate UV crop" },
@@ -107,7 +109,7 @@ function PassTreeNodes({ items }: { items: TreeItemData[] }) {
         ) : (
           <span aria-hidden="true" className="inline-block w-4 shrink-0" />
         )}
-        <TreeItemCheckbox className="grid size-3.5 shrink-0 place-items-center rounded-[4px] border border-white/30 bg-background data-checked:border-primary data-checked:bg-primary data-mixed:border-accent data-mixed:bg-accent/50" />
+        <TreeItemCheckbox className="grid size-3.5 shrink-0 place-items-center rounded-[4px] border border-white/30 bg-background data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:before:h-0.5 data-indeterminate:before:w-2 data-indeterminate:before:rounded-full data-indeterminate:before:bg-primary data-indeterminate:before:content-['']" />
         <span className="truncate">{item.label}</span>
       </TreeItemLabel>
       {item.children && (
@@ -117,6 +119,10 @@ function PassTreeNodes({ items }: { items: TreeItemData[] }) {
       )}
     </TreeItem>
   ));
+}
+
+function subscribeToNothing() {
+  return () => {};
 }
 
 export function ShaderStudio() {
@@ -145,6 +151,22 @@ export function ShaderStudio() {
   );
 
   React.useEffect(registerShaderAgent, []);
+  const paletteHint = useShortcutHint("mod+k");
+  const keyHints = [
+    {
+      key: paletteHint.ariaKeyshortcuts.startsWith("Meta")
+        ? "Command K"
+        : "Control K",
+      cap: paletteHint.text,
+      hint: "Effect palette",
+    },
+    ...KEY_HINTS,
+  ];
+  const isWebMcpReady = React.useSyncExternalStore(
+    subscribeToNothing,
+    hasWebMcp,
+    () => false,
+  );
 
   const texture = getTextureAsset(textureId);
   const compiled = compileShaderPipeline(
@@ -273,7 +295,10 @@ export function ShaderStudio() {
                 mode="none"
                 checkStrategy="leaf"
                 checked={enabledPasses}
-                onCheckedChange={setEnabledPasses}
+                onCheckedChange={(next, details) => {
+                  if (isPassList(next)) setEnabledPasses(next);
+                  else details.cancel();
+                }}
                 expanded={expandedPasses}
                 onExpandedChange={setExpandedPasses}
                 className="flex flex-col gap-0.5"
@@ -365,6 +390,7 @@ export function ShaderStudio() {
                 {SHADER_PRESETS.map((preset) => (
                   <Button
                     key={preset.id}
+                    data-agent-confirm={presetConfirm(preset)}
                     onClick={() => applyPreset(preset)}
                     className="rounded-control border border-border bg-white/5 px-2 py-1 font-ui text-[11px] text-foreground hover:bg-white/10"
                   >
@@ -461,7 +487,7 @@ export function ShaderStudio() {
           aria-label="Keyboard hints"
           className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-control px-4 py-2"
         >
-          {KEY_HINTS.map(({ key, cap, hint }) => (
+          {keyHints.map(({ key, cap, hint }) => (
             <li key={key} className="flex items-center gap-2">
               <kbd className="silk-keycap">
                 <span aria-hidden="true">{cap}</span>
@@ -474,7 +500,9 @@ export function ShaderStudio() {
           ))}
         </ul>
         <span className="font-mono text-xs text-muted-foreground">
-          WebMCP &amp; window.shaderAgent active
+          {isWebMcpReady
+            ? "WebMCP & window.shaderAgent ready"
+            : "window.shaderAgent ready"}
         </span>
       </footer>
     </main>

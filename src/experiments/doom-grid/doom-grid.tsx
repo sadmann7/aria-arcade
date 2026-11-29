@@ -12,6 +12,7 @@ import {
 } from "@ui-sdk/react/select";
 import * as React from "react";
 
+import { colorName } from "./color-name";
 import { Controls, shownControls } from "./controls";
 import { GridLines, useDeviceSize } from "./grid-lines";
 import { doomKey, pauseCode } from "./keys";
@@ -114,7 +115,8 @@ export function DoomGrid() {
         event.stopPropagation();
         if (isDown && !event.repeat) {
           release();
-          setIsPaused((paused) => !paused);
+          setIsPaused(!isPaused);
+          announce(isPaused ? playingMessage : pausedMessage);
         }
         return;
       }
@@ -148,9 +150,12 @@ export function DoomGrid() {
   }, [isPaused, send]);
 
   const describe = React.useCallback(
-    ({ row, col }: GridCell) =>
-      `${hexColor(painter.colorAt(row, col))}, row ${row + 1}, column ${col + 1}`,
-    [painter],
+    ({ row, col }: GridCell) => {
+      if (!isPaused) return playingLabel;
+      const color = painter.colorAt(row, col);
+      return `${colorName(color)}, row ${row + 1}, column ${col + 1}, ${hexColor(color)}`;
+    },
+    [isPaused, painter],
   );
 
   const changeColumns = (value: number) => {
@@ -165,8 +170,17 @@ export function DoomGrid() {
     );
   };
 
-  const togglePause = () => {
-    setIsPaused((paused) => !paused);
+  const togglePlay = () => {
+    if (isPlaying) {
+      setIsPaused(true);
+      announce(pausedMessage);
+      return;
+    }
+    setIsPaused(false);
+    if (isFocused) announce(playingMessage);
+    stageRef.current
+      ?.querySelector<HTMLElement>('[tabindex="0"]')
+      ?.focus({ preventScroll: true });
   };
 
   const toggleFullscreen = async () => {
@@ -186,10 +200,12 @@ export function DoomGrid() {
     : !hasFrame
       ? "Loading Freedoom…"
       : isPaused
-        ? "Paused. Arrow keys move between pixels; P plays again."
+        ? isFocused
+          ? pausedMessage
+          : "Paused. Press Play to carry on."
         : isFocused
           ? null
-          : "Click the screen or tab to it to play.";
+          : "Paused. Press Play or select the screen to play.";
 
   return (
     <Shell
@@ -284,7 +300,7 @@ export function DoomGrid() {
             <span className="silk-label text-foreground">
               Doom screen · {resolutionLabel(columns)}
             </span>
-            {isPaused ? (
+            {hasFrame && !isPlaying ? (
               <span className="silk-label flex items-center gap-2 text-accent">
                 <span className="size-2 rounded-full bg-accent" />
                 Paused
@@ -311,6 +327,7 @@ export function DoomGrid() {
                 rows={rows}
                 controller={controller}
                 describe={describe}
+                isPaused={isPaused}
               />
             )}
             {showsGrid ? (
@@ -318,10 +335,7 @@ export function DoomGrid() {
             ) : null}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 pt-1.5">
-            <p
-              aria-live="polite"
-              className="min-h-5 min-w-0 flex-1 font-ui text-sm leading-5 text-secondary-foreground"
-            >
+            <p className="min-h-5 min-w-0 flex-1 font-ui text-sm leading-5 text-secondary-foreground">
               {status}
             </p>
             <section
@@ -341,7 +355,8 @@ export function DoomGrid() {
                 }}
               />
               <Button
-                onClick={togglePause}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={togglePlay}
                 className="flex items-center gap-2 rounded-control bg-accent px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
               >
                 <svg
@@ -349,7 +364,7 @@ export function DoomGrid() {
                   viewBox="0 0 10 12"
                   className="h-3 w-2.5"
                 >
-                  {isPaused ? (
+                  {!isPlaying ? (
                     <polygon points="0,0 10,6 0,12" fill="currentColor" />
                   ) : (
                     <path
@@ -358,7 +373,7 @@ export function DoomGrid() {
                     />
                   )}
                 </svg>
-                {isPaused ? "Play" : "Pause"}
+                {isPlaying ? "Pause" : "Play"}
               </Button>
               {fullscreen.isEnabled ? (
                 <Button
@@ -394,6 +409,11 @@ export function DoomGrid() {
   );
 }
 
+const playingLabel =
+  "Playing. Arrow keys move, F fires, E uses, P pauses, Tab leaves the screen.";
+const playingMessage = "Playing.";
+const pausedMessage = "Paused. Arrow keys move between pixels; P plays again.";
+
 function gridLinesLabel(
   whilePlaying: number | undefined,
   whilePaused: number | undefined,
@@ -410,6 +430,7 @@ interface PixelGridProps {
   rows: number;
   controller: ReturnType<typeof createPixelGridController>;
   describe: (cell: GridCell) => string;
+  isPaused: boolean;
 }
 
 const PixelGrid = React.memo(function PixelGrid({
@@ -417,6 +438,7 @@ const PixelGrid = React.memo(function PixelGrid({
   rows,
   controller,
   describe,
+  isPaused,
 }: PixelGridProps) {
   const [shown, setShown] = React.useState({ current: 0, previous: 0 });
   const rowIndexes = [...new Set([shown.previous, shown.current])].toSorted(
@@ -434,6 +456,7 @@ const PixelGrid = React.memo(function PixelGrid({
       columns={columns}
       controller={controller}
       describe={describe}
+      isPaused={isPaused}
       reveal={reveal}
       aria-label={`Doom screen, ${resolutionLabel(columns)}`}
       style={
@@ -459,7 +482,7 @@ const PixelGrid = React.memo(function PixelGrid({
               id={pixelKey(row, col)}
               row={row}
               col={col}
-              className="outline-none group-data-paused:focus-visible:relative group-data-paused:focus-visible:z-10 group-data-paused:focus-visible:shadow-[0_0_12px_var(--color-primary)] group-data-paused:focus-visible:outline-[2.5px] group-data-paused:focus-visible:outline-offset-1 group-data-paused:focus-visible:outline-primary group-data-paused:focus-visible:outline-solid"
+              className="outline-none group-data-paused:focus-visible:relative group-data-paused:focus-visible:z-10 group-data-paused:focus-visible:after:pointer-events-none group-data-paused:focus-visible:after:absolute group-data-paused:focus-visible:after:top-1/2 group-data-paused:focus-visible:after:left-1/2 group-data-paused:focus-visible:after:size-[max(16px,calc(100%+8px))] group-data-paused:focus-visible:after:-translate-1/2 group-data-paused:focus-visible:after:rounded-sm group-data-paused:focus-visible:after:border-2 group-data-paused:focus-visible:after:border-white group-data-paused:focus-visible:after:shadow-[0_0_0_2px_black,inset_0_0_0_2px_black] group-data-paused:focus-visible:after:content-['']"
             />
           ))}
         </PixelGridRow>

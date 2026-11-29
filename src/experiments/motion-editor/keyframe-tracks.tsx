@@ -3,6 +3,15 @@
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
+import {
   Slider,
   SliderControl,
   SliderIndicator,
@@ -27,11 +36,18 @@ import {
 import * as React from "react";
 
 import {
+  EASING_PRESETS,
+  type EasingId,
   getEasing,
   layersToWaterfall,
   type MotionLayer,
   TOTAL_DURATION_MS,
 } from "./motion";
+
+const EASING_ITEMS = EASING_PRESETS.map((preset) => ({
+  value: preset.id,
+  label: preset.label,
+}));
 
 interface KeyframeTracksProps {
   layers: MotionLayer[];
@@ -39,10 +55,18 @@ interface KeyframeTracksProps {
   onTimeChange: (timeMs: number) => void;
   selectedTiming: [number, number];
   onTimingChange: (bounds: number[]) => void;
+  selectedEasing: EasingId;
+  onEasingChange: (easingId: EasingId) => void;
+  easingConfirm?: string;
   expanded: string[];
   onExpandedChange: (expanded: string[]) => void;
   selected: string | null;
   onSelectedChange: (value: string | null) => void;
+  revealed: string | null;
+}
+
+function scrollIntoNearest(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: "nearest" });
 }
 
 export function KeyframeTracks({
@@ -51,18 +75,23 @@ export function KeyframeTracks({
   onTimeChange,
   selectedTiming,
   onTimingChange,
+  selectedEasing,
+  onEasingChange,
+  easingConfirm,
   expanded,
   onExpandedChange,
   selected,
   onSelectedChange,
+  revealed,
 }: KeyframeTracksProps) {
   const [controller] = React.useState(createWaterfallController);
   const model = layersToWaterfall(layers);
   const visibleRows = visibleWaterfallRows(model.items, expanded);
+  const playheadPercent = (timeMs / TOTAL_DURATION_MS) * 100;
 
   return (
     <>
-      <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_1fr_auto]">
+      <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_1fr_auto_auto]">
         <Field className="flex flex-col gap-1">
           <Slider
             value={timeMs}
@@ -119,6 +148,44 @@ export function KeyframeTracks({
           </Slider>
         </Field>
 
+        <Select
+          items={EASING_ITEMS}
+          value={selectedEasing}
+          onValueChange={(next) => {
+            const preset = EASING_PRESETS.find((item) => item.id === next);
+            if (preset) onEasingChange(preset.id);
+          }}
+        >
+          <div className="flex flex-col gap-1">
+            <SelectLabel className="silk-label">
+              Selected span easing
+            </SelectLabel>
+            <SelectTrigger
+              data-agent-confirm={easingConfirm}
+              className="flex min-w-36 items-center justify-between gap-2 rounded-control border border-border bg-card px-2.5 py-1 font-ui text-xs font-medium text-foreground hover:bg-white/10"
+            >
+              <SelectValue />
+              <span aria-hidden="true" className="text-muted-foreground">
+                ▾
+              </span>
+            </SelectTrigger>
+          </div>
+          <SelectContent className="silk-popup z-50 min-w-(--anchor-width) p-1">
+            {EASING_ITEMS.map((item) => (
+              <SelectItem
+                key={item.value}
+                value={item.value}
+                className="flex items-center justify-between gap-3 rounded-control px-2.5 py-1.5 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
+              >
+                {item.label}
+                <SelectItemIndicator className="text-primary">
+                  ✓
+                </SelectItemIndicator>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
         <div className="flex items-center gap-1.5">
           <Button
             onClick={() => controller.expandAll()}
@@ -135,7 +202,7 @@ export function KeyframeTracks({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:#ede4d340_transparent] overflow-y-auto pr-1">
         <Waterfall
           aria-label="Keyframe tracks"
           items={model.items}
@@ -153,15 +220,15 @@ export function KeyframeTracks({
           className="grid w-full grid-cols-[minmax(150px,1.2fr)_110px_minmax(200px,2.4fr)] text-xs"
         >
           <WaterfallHeaderRow className="contents">
-            <WaterfallColumnHeader className="border-b border-border px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">
+            <WaterfallColumnHeader className="sticky top-0 z-20 border-b border-border bg-card px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">
               Layer / Property
             </WaterfallColumnHeader>
-            <WaterfallColumnHeader className="border-b border-border px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">
+            <WaterfallColumnHeader className="sticky top-0 z-20 border-b border-border bg-card px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">
               Easing
             </WaterfallColumnHeader>
             <WaterfallColumnHeader
               aria-label="Keyframe timeline"
-              className="relative border-b border-border px-2 py-1.5"
+              className="sticky top-0 z-20 border-b border-border bg-card px-2 py-1.5"
             >
               <WaterfallAxis
                 maxTicks={5}
@@ -169,7 +236,7 @@ export function KeyframeTracks({
               />
               <WaterfallMark
                 time={timeMs}
-                className="pointer-events-none absolute [inset-inline-start:var(--waterfall-mark)] top-0 bottom-0 z-10 w-0.5 bg-primary"
+                className="pointer-events-none absolute [inset-inline-start:var(--waterfall-mark)] bottom-0 z-10 h-1.5 w-0.5 bg-primary"
               >
                 <span className="sr-only">Playhead position</span>
               </WaterfallMark>
@@ -182,6 +249,7 @@ export function KeyframeTracks({
             return (
               <WaterfallRow
                 key={item.value}
+                ref={item.value === revealed ? scrollIntoNearest : undefined}
                 value={item.value}
                 className="group col-span-3 grid grid-cols-subgrid"
               >
@@ -211,6 +279,11 @@ export function KeyframeTracks({
                       width: "max(8px, var(--waterfall-size))",
                       backgroundColor: color,
                     }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-primary"
+                    style={{ insetInlineStart: `${playheadPercent}%` }}
                   />
                 </WaterfallBar>
               </WaterfallRow>

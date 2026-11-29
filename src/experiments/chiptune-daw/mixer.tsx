@@ -42,7 +42,7 @@ import {
 type Triple = [number, number, number];
 
 interface MixerProps {
-  presetId: PresetId;
+  presetId: PresetId | null;
   onPresetChange: (value: string | null) => void;
   waveform: WaveformKind;
   onWaveformChange: (value: WaveformKind) => void;
@@ -57,6 +57,7 @@ interface MixerProps {
   eqBands: Triple;
   onEqBandsChange: (value: Triple) => void;
   meters: MeterLevels;
+  isPlaying: boolean;
 }
 
 function formatHertz(value: number) {
@@ -83,6 +84,7 @@ export function Mixer({
   eqBands,
   onEqBandsChange,
   meters,
+  isPlaying,
 }: MixerProps) {
   const vuMeters = [
     { label: "Master left VU", value: meters.masterLeft, bar: "bg-primary" },
@@ -94,10 +96,18 @@ export function Mixer({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <Select items={PRESETS} value={presetId} onValueChange={onPresetChange}>
+        <Select
+          items={PRESETS}
+          value={presetId}
+          onValueChange={onPresetChange}
+          placeholder="Custom pattern"
+        >
           <div className="flex flex-col gap-1">
             <SelectLabel className="silk-label">Pattern preset</SelectLabel>
-            <SelectTrigger className="flex min-w-40 items-center justify-between gap-2 rounded-control border border-border bg-card px-3 py-1.5 font-ui text-xs font-medium text-foreground hover:bg-white/10">
+            <SelectTrigger
+              data-agent-confirm="Replaces the whole step pattern, tempo and waveform with the chosen preset."
+              className="flex min-w-40 items-center justify-between gap-2 rounded-control border border-border bg-card px-3 py-1.5 font-ui text-xs font-medium text-foreground hover:bg-white/10"
+            >
               <SelectValue />
               <span aria-hidden="true" className="text-muted-foreground">
                 ▾
@@ -157,6 +167,11 @@ export function Mixer({
         />
         <MixerSlider
           label="Master gain"
+          data-agent-confirm={
+            isPlaying && masterGain === 0
+              ? "Turns the sound back up."
+              : undefined
+          }
           value={masterGain}
           onValueChange={onMasterGainChange}
           min={0}

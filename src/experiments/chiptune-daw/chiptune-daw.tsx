@@ -20,11 +20,17 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import { getDawAgent, type JamRoutine, registerDawWebMcp } from "./agent";
+import {
+  getJamAgent,
+  hasWebMcp,
+  type JamRoutine,
+  registerDawWebMcp,
+} from "./agent";
 import { Arrangement } from "./arrangement";
 import { createSynthEngine, type SynthEngine } from "./audio";
 import {
   computeStepMeters,
+  findPresetByPattern,
   getPreset,
   type MeterLevels,
   type PresetId,
@@ -41,7 +47,7 @@ const DAW_SCOPE = "chiptune-daw";
 const DEFAULT_PRESET = getPreset("arcade-boss");
 
 const KEY_HINTS = [
-  { key: "Space", cap: "Space", hint: "Play / Stop" },
+  { key: "P", cap: "P", hint: "Play / Stop" },
   { key: "R", cap: "R", hint: "Rewind" },
   { key: "M", cap: "M", hint: "Mute" },
   { key: "Brackets", cap: "[ ]", hint: "Tempo" },
@@ -55,6 +61,10 @@ const INITIAL_METERS: MeterLevels = {
   synthBus: 0,
 };
 
+function subscribeToNothing() {
+  return () => {};
+}
+
 function isSpaceTarget(element: Element | null) {
   return (
     element?.closest(
@@ -64,7 +74,6 @@ function isSpaceTarget(element: Element | null) {
 }
 
 export function ChiptuneDaw() {
-  const [presetId, setPresetId] = React.useState<PresetId>("arcade-boss");
   const [pattern, setPattern] = React.useState<TrackPattern>(
     () =>
       DEFAULT_PRESET?.pattern ?? {
@@ -93,7 +102,13 @@ export function ChiptuneDaw() {
   const [currentStep, setCurrentStep] = React.useState(0);
   const [meters, setMeters] = React.useState<MeterLevels>(INITIAL_METERS);
   const [agentStatus, setAgentStatus] = React.useState(
-    "Agent bridge ready. Run a jam routine or drive controls via WebMCP.",
+    "Agent bridge ready. Run a jam routine or drive controls through window.chiptuneAgent.",
+  );
+
+  const isWebMcpReady = React.useSyncExternalStore(
+    subscribeToNothing,
+    hasWebMcp,
+    () => false,
   );
 
   const engineRef = React.useRef<SynthEngine | null>(null);
@@ -147,6 +162,7 @@ export function ChiptuneDaw() {
   function setPlayback(next: boolean) {
     if (next) engineRef.current?.start();
     setIsPlaying(next);
+    announce(next ? "Playing" : "Stopped");
   }
 
   function rewindPlayhead() {
@@ -161,18 +177,15 @@ export function ChiptuneDaw() {
     announce(`${next} BPM`);
   }
 
-  useShortcut(
-    "space",
-    () => {
-      setPlayback(!isPlaying);
-      announce(isPlaying ? "Stopped" : "Playing");
-    },
-    {
-      scope: DAW_SCOPE,
-      description: "Toggle DAW playback",
-      when: () => !isSpaceTarget(document.activeElement),
-    },
-  );
+  useShortcut("p", () => setPlayback(!isPlaying), {
+    scope: DAW_SCOPE,
+    description: "Toggle DAW playback",
+  });
+  useShortcut("space", () => setPlayback(!isPlaying), {
+    scope: DAW_SCOPE,
+    description: "Toggle DAW playback when no control has focus",
+    when: () => !isSpaceTarget(document.activeElement),
+  });
   useShortcut("r", rewindPlayhead, {
     scope: DAW_SCOPE,
     description: "Rewind playhead to loop start",
@@ -194,7 +207,7 @@ export function ChiptuneDaw() {
     description: "Increase tempo",
   });
 
-  const playHint = useShortcutHint("space");
+  const playHint = useShortcutHint("p");
   const rewindHint = useShortcutHint("r");
   const muteHint = useShortcutHint("m");
 
@@ -202,7 +215,6 @@ export function ChiptuneDaw() {
     if (!nextId) return;
     const preset = getPreset(nextId as PresetId);
     if (!preset) return;
-    setPresetId(preset.value);
     setPattern({
       kick: [...preset.pattern.kick],
       snare: [...preset.pattern.snare],
@@ -218,7 +230,7 @@ export function ChiptuneDaw() {
   }
 
   async function runJamRoutine(routine: JamRoutine) {
-    const result = await getDawAgent().act({ steps: routine.steps });
+    const result = await getJamAgent().act({ steps: routine.steps });
     const status = result.ok
       ? `Agent executed "${routine.label}": ${routine.summary}`
       : `Agent jam error: ${result.error?.message ?? "Unknown failure"}`;
@@ -262,6 +274,9 @@ export function ChiptuneDaw() {
             className="silk-glass flex items-center gap-1.5 rounded-control px-2 py-1.5"
           >
             <Toggle
+              data-agent-confirm={
+                isPlaying ? undefined : "Starts playing sound."
+              }
               aria-keyshortcuts={playHint.ariaKeyshortcuts}
               pressed={isPlaying}
               onPressedChange={setPlayback}
@@ -278,6 +293,9 @@ export function ChiptuneDaw() {
             </ToolbarButton>
             <ToolbarSeparator className="mx-0.5 h-4 w-px bg-white/15" />
             <Toggle
+              data-agent-confirm={
+                isPlaying && isMuted ? "Turns the sound back on." : undefined
+              }
               aria-keyshortcuts={muteHint.ariaKeyshortcuts}
               pressed={isMuted}
               onPressedChange={setIsMuted}
@@ -363,7 +381,7 @@ export function ChiptuneDaw() {
                 className="silk-glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-card p-3"
               >
                 <Mixer
-                  presetId={presetId}
+                  presetId={findPresetByPattern(pattern)?.value ?? null}
                   onPresetChange={applyPreset}
                   waveform={waveform}
                   onWaveformChange={setWaveform}
@@ -378,6 +396,7 @@ export function ChiptuneDaw() {
                   eqBands={eqBands}
                   onEqBandsChange={setEqBands}
                   meters={isPlaying ? meters : INITIAL_METERS}
+                  isPlaying={isPlaying}
                 />
               </ResizablePanel>
             </Resizable>
@@ -428,7 +447,9 @@ export function ChiptuneDaw() {
           ))}
         </ul>
         <span className="font-mono text-xs text-muted-foreground">
-          WebMCP &amp; window.chiptuneAgent active
+          {isWebMcpReady
+            ? "WebMCP & window.chiptuneAgent ready"
+            : "window.chiptuneAgent ready"}
         </span>
       </footer>
     </main>
