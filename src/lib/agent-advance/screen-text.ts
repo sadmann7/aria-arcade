@@ -4,10 +4,34 @@ const vram = 0x6000000;
 const screenBlockBytes = 0x800;
 const visibleColumns = 30;
 const visibleRows = 20;
-const mapColumns = 32;
+const blockTiles = 32;
 const blankTile = 0x20;
 
 type Read16 = (address: number) => number;
+
+export interface LayerScroll {
+  x: number;
+  y: number;
+}
+
+type ScrollOf = (layer: number) => LayerScroll;
+
+function mapAddress(base: number, size: number, tileX: number, tileY: number) {
+  const isWide = (size & 1) === 1;
+  const isTall = (size & 2) === 2;
+  let x = tileX % (isWide ? blockTiles * 2 : blockTiles);
+  let y = tileY % (isTall ? blockTiles * 2 : blockTiles);
+  let block = 0;
+  if (x >= blockTiles) {
+    block += 1;
+    x -= blockTiles;
+  }
+  if (y >= blockTiles) {
+    block += isWide ? 2 : 1;
+    y -= blockTiles;
+  }
+  return base + block * screenBlockBytes + (y * blockTiles + x) * 2;
+}
 
 function charFor(tile: number) {
   if (tile === 0 || tile === blankTile) return " ";
@@ -26,16 +50,19 @@ function isNoiseRow(line: string) {
   return odd / marks.length > 0.5;
 }
 
-function readLayer(read16: Read16, layer: number) {
+function readLayer(read16: Read16, layer: number, scroll: LayerScroll) {
   const control = read16(backgroundControl + layer * 2);
   const isEightBit = (control >> 7) & 1;
   if (isEightBit) return null;
   const base = vram + ((control >> 8) & 31) * screenBlockBytes;
+  const size = control >> 14;
   const lines: string[] = [];
   for (let row = 0; row < visibleRows; row += 1) {
     let line = "";
+    const tileY = (row * 8 + 4 + scroll.y) >> 3;
     for (let col = 0; col < visibleColumns; col += 1) {
-      line += charFor(read16(base + (row * mapColumns + col) * 2) & 0x3ff);
+      const tileX = (col * 8 + 4 + scroll.x) >> 3;
+      line += charFor(read16(mapAddress(base, size, tileX, tileY)) & 0x3ff);
     }
     lines.push(line.trimEnd());
   }
@@ -56,13 +83,13 @@ function trimBlankEdges(lines: string[]) {
 const textLayersByMode = [4, 2];
 
 // Assumes the game's font puts each character at its ASCII tile number.
-export function readScreenText(read16: Read16) {
+export function readScreenText(read16: Read16, scrollOf: ScrollOf) {
   const display = read16(displayControl);
   const textLayers = textLayersByMode[display & 7] ?? 0;
   const layers: string[][] = [];
   for (let layer = 0; layer < textLayers; layer += 1) {
     if (!((display >> (8 + layer)) & 1)) continue;
-    const lines = readLayer(read16, layer);
+    const lines = readLayer(read16, layer, scrollOf(layer));
     if (lines) layers.push(lines);
   }
   const merged = Array.from({ length: visibleRows }, (_, row) => {

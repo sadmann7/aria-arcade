@@ -69,7 +69,7 @@ function postFrame() {
       type: "frame",
       pixels,
       frame: gba.frame,
-      text: readScreenText(gba.read16),
+      text: readScreenText(gba.read16, gba.scrollOf),
     },
     [pixels],
   );
@@ -95,7 +95,7 @@ function tick() {
     type: "pressed",
     id: job.id,
     frame: gba.frame,
-    text: readScreenText(gba.read16),
+    text: readScreenText(gba.read16, gba.scrollOf),
   });
 }
 

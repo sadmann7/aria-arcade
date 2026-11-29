@@ -52,7 +52,12 @@ interface Video extends Part {
   clear(): void;
   setBacking(context: unknown): void;
   vblankCallback: () => void;
-  renderPath: { palette: unknown; vram: unknown; oam: unknown };
+  renderPath: {
+    palette: unknown;
+    vram: unknown;
+    oam: unknown;
+    bg: { x: number; y: number }[];
+  };
 }
 
 interface Cpu extends Part {
@@ -164,6 +169,10 @@ export function createGba(bios: ArrayBuffer, rom: ArrayBuffer) {
       return canvas.pixelData?.data ?? new Uint8Array(0);
     },
     read16: (address: number) => mmu.loadU16(address),
+    scrollOf: (layer: number) => {
+      const { x = 0, y = 0 } = video.renderPath.bg[layer] ?? {};
+      return { x, y };
+    },
   };
 }
 

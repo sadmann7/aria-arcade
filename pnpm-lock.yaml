@@ -162,6 +162,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  gbajs@1.1.2: 14979d9bd144365605976329abe147d935ab1c288648d8f7df681326ad4df130
+
 importers:
 
   .:
@@ -177,7 +180,7 @@ importers:
         version: 0.5.2
       gbajs:
         specifier: 1.1.2
-        version: 1.1.2
+        version: 1.1.2(patch_hash=14979d9bd144365605976329abe147d935ab1c288648d8f7df681326ad4df130)
       next:
         specifier: 16.4.6
         version: 16.4.6(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2343,7 +2346,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  gbajs@1.1.2:
+  gbajs@1.1.2(patch_hash=14979d9bd144365605976329abe147d935ab1c288648d8f7df681326ad4df130):
     dependencies:
       buffer-dataview: 0.0.2
       pngjs: 3.4.0
