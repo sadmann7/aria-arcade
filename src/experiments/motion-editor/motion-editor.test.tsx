@@ -104,64 +104,6 @@ describe("MotionEditor", () => {
     ).toBe("false");
   });
 
-  test("opens the Easing and Asset Shelf drawer to apply curves and add SVG layers", async () => {
-    const user = userEvent.setup();
-    render(<MotionEditor />);
-
-    await user.click(
-      screen.getByRole("button", { name: "Easing & asset shelf" }),
-    );
-    await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
-    expect(
-      screen.getByText("Applied Linear easing to Prism Slide X"),
-    ).toBeDefined();
-
-    await user.click(
-      screen.getByRole("button", { name: "Add Starburst layer" }),
-    );
-    expect(
-      screen.getByText("Added Starburst 1 to scene and keyframe tracks"),
-    ).toBeDefined();
-    expect(screen.getByText("Starburst 1")).toBeDefined();
-  });
-
-  test("jumps playhead to a scene marker and responds to scoped shortcuts", async () => {
-    const user = userEvent.setup();
-    render(<MotionEditor />);
-
-    await user.click(screen.getByRole("button", { name: "Go Peak" }));
-    expect(screen.getAllByText("2.80s").length).toBeGreaterThan(0);
-
-    await user.keyboard("{Home}");
-    expect(screen.getAllByText("0.00s").length).toBeGreaterThan(0);
-    expect(said).toEqual([
-      "Jumped to scene Peak (2.8s)",
-      "Playhead at 0 seconds",
-    ]);
-  });
-
-  test("applies a layer's easing to every span in it", async () => {
-    const user = userEvent.setup();
-    render(<MotionEditor />);
-
-    const result = await agent.act({
-      steps: [
-        { ref: "Keyframe tracks", action: "setValue", args: ["layer-prism"] },
-      ],
-    });
-    expect(result.ok, result.error?.message).toBe(true);
-    const linearCells = () =>
-      screen
-        .getAllByRole("gridcell")
-        .filter((cell) => cell.textContent === "Linear").length;
-    const before = linearCells();
-    await user.click(
-      screen.getByRole("button", { name: "Easing & asset shelf" }),
-    );
-    await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
-    expect(linearCells()).toBe(before + 3);
-  });
-
   test("asks a person before an agent adds a layer", async () => {
     render(<MotionEditor />);
     const motionAgent = (window as { motionAgent?: typeof agent }).motionAgent;
@@ -262,6 +204,27 @@ describe("MotionEditor", () => {
     expect(screen.getByText("window.motionAgent ready")).toBeDefined();
   });
 
+  test("opens the Easing and Asset Shelf drawer to apply curves and add SVG layers", async () => {
+    const user = userEvent.setup();
+    render(<MotionEditor />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
+    await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
+    expect(
+      screen.getByText("Applied Linear easing to Prism Slide X"),
+    ).toBeDefined();
+
+    await user.click(
+      screen.getByRole("button", { name: "Add Starburst layer" }),
+    );
+    expect(
+      screen.getByText("Added Starburst 1 to scene and keyframe tracks"),
+    ).toBeDefined();
+    expect(screen.getByText("Starburst 1")).toBeDefined();
+  });
+
   test("lets an agent read and set the selected span's easing", async () => {
     render(<MotionEditor />);
     const motionAgent = (window as { motionAgent?: typeof agent }).motionAgent;
@@ -307,6 +270,43 @@ describe("MotionEditor", () => {
     );
     expect(easing()?.value).toBe("ease-in-out");
     confirm.mockRestore();
+  });
+
+  test("jumps playhead to a scene marker and responds to scoped shortcuts", async () => {
+    const user = userEvent.setup();
+    render(<MotionEditor />);
+
+    await user.click(screen.getByRole("button", { name: "Go Peak" }));
+    expect(screen.getAllByText("2.80s").length).toBeGreaterThan(0);
+
+    await user.keyboard("{Home}");
+    expect(screen.getAllByText("0.00s").length).toBeGreaterThan(0);
+    expect(said).toEqual([
+      "Jumped to scene Peak (2.8s)",
+      "Playhead at 0 seconds",
+    ]);
+  });
+
+  test("applies a layer's easing to every span in it", async () => {
+    const user = userEvent.setup();
+    render(<MotionEditor />);
+
+    const result = await agent.act({
+      steps: [
+        { ref: "Keyframe tracks", action: "setValue", args: ["layer-prism"] },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    const linearCells = () =>
+      screen
+        .getAllByRole("gridcell")
+        .filter((cell) => cell.textContent === "Linear").length;
+    const before = linearCells();
+    await user.click(
+      screen.getByRole("button", { name: "Easing & asset shelf" }),
+    );
+    await user.click(screen.getByRole("button", { name: /Apply Linear/ }));
+    expect(linearCells()).toBe(before + 3);
   });
 
   test("leaves Space to a focused button", async () => {
