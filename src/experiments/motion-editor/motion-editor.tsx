@@ -398,7 +398,7 @@ export function MotionEditor() {
         <Resizable
           aria-label="Motion editor layout"
           orientation="vertical"
-          defaultLayout={[54, 46]}
+          defaultLayout={[52, 48]}
           className="flex min-h-0 flex-1 flex-col gap-2"
         >
           <ResizablePanel

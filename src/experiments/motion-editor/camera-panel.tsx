@@ -91,7 +91,7 @@ export function CameraPanel({
         maxZoom={4}
         className="flex flex-col gap-2"
       >
-        <ImageCropperViewport className="relative h-36 w-full overflow-hidden rounded-control border border-border bg-background">
+        <ImageCropperViewport className="relative h-32 w-full overflow-hidden rounded-control border border-border bg-background">
           <ImageCropperImage alt="Stage camera framing guide" />
           <svg
             aria-hidden="true"

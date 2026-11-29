@@ -65,6 +65,7 @@ export function KeyframeTracks({
   const [controller] = React.useState(createWaterfallController);
   const model = layersToWaterfall(layers);
   const visibleRows = visibleWaterfallRows(model.items, expanded);
+  const playheadPercent = (timeMs / TOTAL_DURATION_MS) * 100;
 
   return (
     <>
@@ -141,7 +142,7 @@ export function KeyframeTracks({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:#ede4d340_transparent] overflow-y-auto pr-1">
         <Waterfall
           aria-label="Keyframe tracks"
           items={model.items}
@@ -159,15 +160,15 @@ export function KeyframeTracks({
           className="grid w-full grid-cols-[minmax(150px,1.2fr)_110px_minmax(200px,2.4fr)] text-xs"
         >
           <WaterfallHeaderRow className="contents">
-            <WaterfallColumnHeader className="border-b border-border px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">
+            <WaterfallColumnHeader className="sticky top-0 z-20 border-b border-border bg-card px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">
               Layer / Property
             </WaterfallColumnHeader>
-            <WaterfallColumnHeader className="border-b border-border px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">
+            <WaterfallColumnHeader className="sticky top-0 z-20 border-b border-border bg-card px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">
               Easing
             </WaterfallColumnHeader>
             <WaterfallColumnHeader
               aria-label="Keyframe timeline"
-              className="relative border-b border-border px-2 py-1.5"
+              className="sticky top-0 z-20 border-b border-border bg-card px-2 py-1.5"
             >
               <WaterfallAxis
                 maxTicks={5}
@@ -175,7 +176,7 @@ export function KeyframeTracks({
               />
               <WaterfallMark
                 time={timeMs}
-                className="pointer-events-none absolute [inset-inline-start:var(--waterfall-mark)] top-0 bottom-0 z-10 w-0.5 bg-primary"
+                className="pointer-events-none absolute [inset-inline-start:var(--waterfall-mark)] bottom-0 z-10 h-1.5 w-0.5 bg-primary"
               >
                 <span className="sr-only">Playhead position</span>
               </WaterfallMark>
@@ -218,6 +219,11 @@ export function KeyframeTracks({
                       width: "max(8px, var(--waterfall-size))",
                       backgroundColor: color,
                     }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-primary"
+                    style={{ insetInlineStart: `${playheadPercent}%` }}
                   />
                 </WaterfallBar>
               </WaterfallRow>
