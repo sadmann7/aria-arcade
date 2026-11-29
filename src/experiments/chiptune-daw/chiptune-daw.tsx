@@ -228,35 +228,25 @@ export function ChiptuneDaw() {
 
   return (
     <main className="relative isolate flex min-h-dvh flex-col gap-4 overflow-x-clip px-4 pt-4 pb-5 sm:px-6 lg:h-dvh lg:min-h-[46rem]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-48 -left-32 -z-10 h-[480px] w-[680px] max-w-full rounded-full bg-primary/14 blur-[150px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 bottom-0 -z-10 h-[420px] w-[580px] max-w-full rounded-full bg-accent/10 blur-[150px]"
-      />
-
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/"
             aria-label="All experiments"
-            className="silk-glass grid size-10 shrink-0 place-items-center rounded-full text-foreground hover:bg-white/10"
+            className="silk-glass grid size-10 shrink-0 place-items-center text-foreground hover:border-primary/60 hover:bg-foreground/10"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]">
               <path
                 d="M15 6l-6 6 6 6"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeWidth="2"
+                strokeLinecap="square"
               />
             </svg>
           </Link>
           <div className="min-w-0">
-            <h1 className="font-ui text-lg leading-6 font-semibold tracking-[-0.01em]">
+            <h1 className="font-display text-[26px] leading-7 tracking-[0.01em]">
               Chiptune DAW
             </h1>
             <p className="font-ui text-xs leading-4 text-muted-foreground">

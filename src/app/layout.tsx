@@ -1,7 +1,19 @@
 import "@/styles/globals.css";
 import type { Metadata, Viewport } from "next";
 
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { EB_Garamond, Geist, Geist_Mono, Pirata_One } from "next/font/google";
+
+const pirataOne = Pirata_One({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-pirata-one",
+});
+
+const ebGaramond = EB_Garamond({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-eb-garamond",
+});
 
 const geist = Geist({
   subsets: ["latin"],
@@ -13,12 +25,7 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
-
-const fontVariables = [geist, geistMono, inter]
+const fontVariables = [pirataOne, ebGaramond, geist, geistMono]
   .map((font) => font.variable)
   .join(" ");
 
@@ -31,7 +38,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: "dark",
-  themeColor: "#0b0a0d",
+  themeColor: "#0d0b0a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

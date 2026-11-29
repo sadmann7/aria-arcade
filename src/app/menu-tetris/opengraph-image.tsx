@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const alt =
-  "Menu Tetris on UI Combo: a pink game case of menu-shaped Tetris pieces beside its title.";
+  "Menu Tetris on UI Combo: its title and description in blackletter beside a gilded M initial.";
 export const size = { width: 2400, height: 1260 };
 export const contentType = "image/png";
 
