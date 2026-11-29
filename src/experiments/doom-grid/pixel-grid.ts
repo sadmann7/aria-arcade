@@ -18,6 +18,7 @@ export interface PixelGridOptions {
   rows: number;
   columns: number;
   describe?: (cell: GridCell) => string;
+  isPaused?: boolean;
   reveal?: (cell: GridCell) => void;
   controller?: PixelGridController;
 }
@@ -55,12 +56,15 @@ export const pixelGrid = definePrimitive({
     rows: "number",
     columns: "number",
     describe: "action",
+    isPaused: "boolean",
     reveal: "callback",
     controller: "value",
   },
-  state: (_options: PixelGridOptions) => ({
+  state: (options: PixelGridOptions) => ({
     active: null as GridCell | null,
+    isPaused: options.isPaused ?? false,
   }),
+  sync: (options) => ({ isPaused: options.isPaused ?? false }),
   api: (context) => {
     let canvas: HTMLCanvasElement | null = null;
     let brush: CellBrush | null = null;
@@ -127,7 +131,7 @@ export const pixelGrid = definePrimitive({
       },
     }),
     canvas: slot({
-      selects: selects({ active: [] }),
+      selects: selects({ active: [], isPaused: [] }),
       attrs: () => ({ "aria-hidden": "true" }),
       bind: (el, { api }) => {
         if (el instanceof HTMLCanvasElement) return api.bindCanvas(el);
@@ -136,7 +140,7 @@ export const pixelGrid = definePrimitive({
     row: slot<RowProps>({
       props: { id: "string", row: "number" },
       role: "row",
-      selects: selects({ active: [] }),
+      selects: selects({ active: [], isPaused: [] }),
       attrs: (_state, { props }) => ({
         "aria-rowindex": String(props.row + 1),
       }),
@@ -160,9 +164,11 @@ export const pixelGrid = definePrimitive({
       ],
       attrs: (state, { props, api }) => {
         const isActive = api.grid.isActive(state, props);
+        const tabindex = api.grid.tabIndex(state, props);
         return {
-          tabindex: api.grid.tabIndex(state, props),
-          "aria-label": isActive ? api.describe(props) : undefined,
+          tabindex,
+          "aria-label":
+            isActive || tabindex === "0" ? api.describe(props) : undefined,
           "data-active": isActive ? "" : undefined,
         };
       },
