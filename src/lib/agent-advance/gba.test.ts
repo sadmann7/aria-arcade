@@ -80,6 +80,15 @@ it("boots µCity Advance to its menu and reads the menu as text", () => {
   expect(gba.pixels()).toHaveLength(screenWidth * screenHeight * 4);
 }, 20_000);
 
+it("skips the title logo, whose tiles happen to fall in the font's range", () => {
+  const gba = boot();
+  run(gba, 300);
+
+  expect(readScreenText(gba.read16, gba.scrollOf)).not.toMatch(
+    /[<>@[\]^_{|}~]/,
+  );
+}, 20_000);
+
 it("follows the menu cursor as the player moves it", () => {
   const gba = boot();
   run(gba, 400);

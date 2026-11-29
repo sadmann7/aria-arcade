@@ -48,7 +48,7 @@ function isNoiseRow(line: string) {
   const marks = line.replace(/[\s•]/g, "");
   if (marks.length < 4) return false;
   const odd = marks.replace(/[A-Za-z0-9.,:!?'"()$%/-]/g, "").length;
-  return odd / marks.length > 0.5;
+  return odd / marks.length > 0.25;
 }
 
 function readLayer(read16: Read16, layer: number, scrollOf: ScrollOf) {
@@ -85,7 +85,7 @@ function readLayer(read16: Read16, layer: number, scrollOf: ScrollOf) {
   );
   const words = lines.filter(isWordRow).length;
   const noise = lines.filter(isNoiseRow).length;
-  if (words === 0 || noise > words) return null;
+  if (words === 0 || noise >= 2 || noise > words) return null;
   return lines;
 }
 
