@@ -37,6 +37,7 @@ import {
 import { SettingSwitch } from "./setting-switch";
 import { Shell } from "./shell";
 import { type DoomFrame, useDoom } from "./use-doom";
+import { useFullscreen } from "./use-fullscreen";
 
 export function DoomGrid() {
   const [columns, setColumns] = React.useState<number>(defaultColumns);
@@ -48,6 +49,8 @@ export function DoomGrid() {
   const [buildMs, setBuildMs] = React.useState<number | null>(null);
   const [controller] = React.useState(createPixelGridController);
   const stageRef = React.useRef<HTMLDivElement>(null);
+  const screenRef = React.useRef<HTMLDivElement>(null);
+  const fullscreen = useFullscreen(screenRef);
   const buildStart = React.useRef(0);
   const [painter] = React.useState(() =>
     createPainter({ controller, onStats: setStats }),
@@ -166,6 +169,18 @@ export function DoomGrid() {
     setIsPaused((paused) => !paused);
   };
 
+  const toggleFullscreen = async () => {
+    if (fullscreen.isFullscreen) {
+      await fullscreen.exit();
+      return;
+    }
+    if (await fullscreen.enter()) {
+      stageRef.current
+        ?.querySelector<HTMLElement>('[tabindex="0"]')
+        ?.focus({ preventScroll: true });
+    }
+  };
+
   const status = error
     ? null
     : !hasFrame
@@ -259,84 +274,120 @@ export function DoomGrid() {
         ),
       }}
     >
-      <div className="flex w-[round(down,var(--screen),8px)] max-w-full flex-col gap-2.5">
-        <div aria-hidden="true" className="flex justify-between gap-3">
-          <span className="silk-label text-foreground">
-            Doom screen · {resolutionLabel(columns)}
-          </span>
-          {isPaused ? (
-            <span className="silk-label flex items-center gap-2 text-accent">
-              <span className="size-2 rounded-full bg-accent" />
-              Paused
+      <div
+        ref={screenRef}
+        data-fullscreen={fullscreen.isFullscreen ? "" : undefined}
+        className="flex max-w-full min-w-0 justify-center data-fullscreen:items-center data-fullscreen:bg-background data-fullscreen:p-6 data-fullscreen:[--screen:min(calc(100vw-3rem),calc((100dvh-9rem)*1.6))]"
+      >
+        <div className="flex w-[round(down,var(--screen),8px)] max-w-full flex-col gap-2.5">
+          <div aria-hidden="true" className="flex justify-between gap-3">
+            <span className="silk-label text-foreground">
+              Doom screen · {resolutionLabel(columns)}
             </span>
-          ) : null}
-        </div>
-        <div
-          ref={stageRef}
-          data-paused={isPaused ? "" : undefined}
-          className="group relative my-1 aspect-8/5 w-full min-w-0 overflow-hidden rounded-card border border-white/12 bg-black shadow-[0_0_0_6px_#ffffff08,0_24px_60px_#00000099] focus-within:border-primary focus-within:shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-primary)_14%,transparent),0_24px_60px_#00000099]"
-        >
-          {error ? (
-            <div
-              role="alert"
-              className="grid size-full place-content-center gap-1 p-6 text-center"
-            >
-              <p className="font-medium">Freedoom didn&apos;t load.</p>
-              <p className="text-sm text-muted-foreground">{error}</p>
-            </div>
-          ) : (
-            <PixelGrid
-              key={columns}
-              columns={columns}
-              rows={rows}
-              controller={controller}
-              describe={describe}
-            />
-          )}
-          {showsGrid ? (
-            <GridLines columns={columns} rows={rows} size={deviceSize} />
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 pt-1.5">
-          <p
-            aria-live="polite"
-            className="min-h-5 min-w-0 flex-1 font-ui text-sm leading-5 text-secondary-foreground"
+            {isPaused ? (
+              <span className="silk-label flex items-center gap-2 text-accent">
+                <span className="size-2 rounded-full bg-accent" />
+                Paused
+              </span>
+            ) : null}
+          </div>
+          <div
+            ref={stageRef}
+            data-paused={isPaused ? "" : undefined}
+            className="group relative my-1 aspect-8/5 w-full min-w-0 overflow-hidden rounded-card border border-white/12 bg-black shadow-[0_0_0_6px_#ffffff08,0_24px_60px_#00000099] focus-within:border-primary focus-within:shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-primary)_14%,transparent),0_24px_60px_#00000099]"
           >
-            {status}
-          </p>
-          <section
-            aria-label="Settings"
-            className="flex flex-wrap items-center gap-x-5 gap-y-3"
-          >
-            <SettingSwitch
-              label="Sound"
-              isChecked={isSoundOn && isAudioAvailable}
-              isDisabled={!isAudioAvailable}
-              description={
-                isAudioAvailable ? undefined : "Needs HTTPS or localhost"
-              }
-              onCheckedChange={(isChecked) => {
-                setIsSoundOn(isChecked);
-                send({ type: "sound", isMuted: !isChecked });
-              }}
-            />
-            <Button
-              onClick={togglePause}
-              className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
+            {error ? (
+              <div
+                role="alert"
+                className="grid size-full place-content-center gap-1 p-6 text-center"
+              >
+                <p className="font-medium">Freedoom didn&apos;t load.</p>
+                <p className="text-sm text-muted-foreground">{error}</p>
+              </div>
+            ) : (
+              <PixelGrid
+                key={columns}
+                columns={columns}
+                rows={rows}
+                controller={controller}
+                describe={describe}
+              />
+            )}
+            {showsGrid ? (
+              <GridLines columns={columns} rows={rows} size={deviceSize} />
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 pt-1.5">
+            <p
+              aria-live="polite"
+              className="min-h-5 min-w-0 flex-1 font-ui text-sm leading-5 text-secondary-foreground"
             >
-              <svg aria-hidden="true" viewBox="0 0 10 12" className="h-3 w-2.5">
-                {isPaused ? (
-                  <polygon points="0,0 10,6 0,12" fill="currentColor" />
-                ) : (
-                  <path
-                    d="M0 0h3.5v12H0zM6.5 0H10v12H6.5z"
-                    fill="currentColor"
-                  />
-                )}
-              </svg>
-              {isPaused ? "Play" : "Pause"}
-            </Button>
-          </section>
+              {status}
+            </p>
+            <section
+              aria-label="Settings"
+              className="flex flex-wrap items-center gap-x-5 gap-y-3"
+            >
+              <SettingSwitch
+                label="Sound"
+                isChecked={isSoundOn && isAudioAvailable}
+                isDisabled={!isAudioAvailable}
+                description={
+                  isAudioAvailable ? undefined : "Needs HTTPS or localhost"
+                }
+                onCheckedChange={(isChecked) => {
+                  setIsSoundOn(isChecked);
+                  send({ type: "sound", isMuted: !isChecked });
+                }}
+              />
+              <Button
+                onClick={togglePause}
+                className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 10 12"
+                  className="h-3 w-2.5"
+                >
+                  {isPaused ? (
+                    <polygon points="0,0 10,6 0,12" fill="currentColor" />
+                  ) : (
+                    <path
+                      d="M0 0h3.5v12H0zM6.5 0H10v12H6.5z"
+                      fill="currentColor"
+                    />
+                  )}
+                </svg>
+                {isPaused ? "Play" : "Pause"}
+              </Button>
+              {fullscreen.isEnabled ? (
+                <Button
+                  onClick={toggleFullscreen}
+                  className="silk-glass flex items-center gap-2 rounded-full px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-foreground hover:bg-white/10"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-3.5"
+                  >
+                    <path
+                      d={
+                        fullscreen.isFullscreen
+                          ? "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"
+                          : "M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"
+                      }
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  {fullscreen.isFullscreen ? "Exit full screen" : "Full screen"}
+                </Button>
+              ) : null}
+            </section>
+          </div>
         </div>
       </div>
     </Shell>

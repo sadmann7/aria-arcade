@@ -202,6 +202,63 @@ it("turns the sound switch off and says why when audio is unavailable", async ()
   expect(screen.getByText("Needs HTTPS or localhost")).toBeTruthy();
 });
 
+it("hides the full screen button where the browser can't go full screen", () => {
+  render(<DoomGrid />);
+  expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+});
+
+it("fills the screen with the game and plays on from there", async () => {
+  const user = userEvent.setup();
+  const shown: { element: Element | null } = { element: null };
+  const lock = vi.fn(() => Promise.resolve());
+  const unlock = vi.fn();
+  Object.defineProperty(document, "fullscreenEnabled", {
+    configurable: true,
+    value: true,
+  });
+  Object.defineProperty(document, "fullscreenElement", {
+    configurable: true,
+    get: () => shown.element,
+  });
+  Object.defineProperty(navigator, "keyboard", {
+    configurable: true,
+    value: { lock, unlock },
+  });
+  HTMLElement.prototype.requestFullscreen = async function () {
+    shown.element = this;
+    document.dispatchEvent(new Event("fullscreenchange"));
+  };
+  document.exitFullscreen = async () => {
+    shown.element = null;
+    document.dispatchEvent(new Event("fullscreenchange"));
+  };
+  try {
+    render(<DoomGrid />);
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    const exit = await screen.findByRole("button", {
+      name: "Exit full screen",
+    });
+    expect(shown.element?.contains(exit)).toBe(true);
+    expect(
+      shown.element?.contains(
+        screen.getByRole("grid", { name: /^Doom screen/ }),
+      ),
+    ).toBe(true);
+    expect(lock).toHaveBeenCalledWith(["Escape"]);
+    expect(document.activeElement?.getAttribute("role")).toBe("gridcell");
+    expect(sent.at(-1)).toEqual({ type: "pause", isPaused: false });
+
+    await user.click(exit);
+    expect(shown.element).toBeNull();
+    expect(unlock).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
+  } finally {
+    delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+    delete (document as { fullscreenElement?: Element }).fullscreenElement;
+    delete (navigator as { keyboard?: unknown }).keyboard;
+  }
+});
+
 it("pauses the game while the tab is hidden", () => {
   render(<DoomGrid />);
   Object.defineProperty(document, "hidden", {
