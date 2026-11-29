@@ -11,9 +11,19 @@ function subscribe(onChange: () => void) {
 }
 
 export function useNeedsKeyboard() {
-  return React.useSyncExternalStore(
+  const isTouchOnly = React.useSyncExternalStore(
     subscribe,
     () => !window.matchMedia(finePointer).matches,
     () => false,
   );
+  const [hasTyped, setHasTyped] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isTouchOnly || hasTyped) return;
+    const onKeyDown = () => setHasTyped(true);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [isTouchOnly, hasTyped]);
+
+  return isTouchOnly && !hasTyped;
 }

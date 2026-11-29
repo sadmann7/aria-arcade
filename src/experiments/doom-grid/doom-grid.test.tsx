@@ -214,7 +214,7 @@ it("shows the same paused state on the screen, the button and the hint", () => {
   ).toBeTruthy();
 });
 
-it("says the game needs a keyboard where there's only touch", () => {
+it("says the game needs a keyboard on touch until a key is pressed", () => {
   stubPointer(false);
   render(<DoomGrid />);
   act(() =>
@@ -228,10 +228,14 @@ it("says the game needs a keyboard where there's only touch", () => {
   );
   expect(
     screen.getByText(
-      "Doom needs a keyboard. Connect one to play; without it you can watch and change the resolution.",
+      "Doom needs a keyboard. Without one you can watch and change the resolution.",
     ),
   ).toBeTruthy();
   expect(screen.queryByText(/Press Play/)).toBeNull();
+
+  fireEvent.keyDown(window, { key: "Shift", code: "ShiftLeft" });
+  expect(screen.queryByText(/needs a keyboard/)).toBeNull();
+  expect(screen.getByText(/Press Play/)).toBeTruthy();
 });
 
 it("rebuilds the grid at a new resolution", async () => {

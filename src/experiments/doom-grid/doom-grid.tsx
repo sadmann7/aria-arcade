@@ -417,7 +417,7 @@ const playingLabel =
   "Playing. Arrow keys move, F fires, E uses, P pauses, Tab leaves the screen.";
 const playingMessage = "Playing.";
 const keyboardMessage =
-  "Doom needs a keyboard. Connect one to play; without it you can watch and change the resolution.";
+  "Doom needs a keyboard. Without one you can watch and change the resolution.";
 const pausedMessage = "Paused. Arrow keys move between pixels; P plays again.";
 
 function gridLinesLabel(
