@@ -20,6 +20,7 @@ import {
   ResizableHandle,
   ResizablePanel,
 } from "@ui-sdk/react/resizable";
+import { useShortcutHint } from "@ui-sdk/react/shortcuts";
 import {
   Tree,
   TreeGroup,
@@ -69,7 +70,6 @@ const EDITOR_TRIGGERS: TriggerDefinition[] = [
 ];
 
 const KEY_HINTS = [
-  { key: "Command K", cap: "⌘K", hint: "Effect palette" },
   { key: "At sign", cap: "@", hint: "Insert uniform" },
   { key: "Slash", cap: "/", hint: "Insert effect" },
   { key: "R", cap: "R", hint: "Rotate UV crop" },
@@ -145,6 +145,17 @@ export function ShaderStudio() {
   );
 
   React.useEffect(registerShaderAgent, []);
+  const paletteHint = useShortcutHint("mod+k");
+  const keyHints = [
+    {
+      key: paletteHint.ariaKeyshortcuts.startsWith("Meta")
+        ? "Command K"
+        : "Control K",
+      cap: paletteHint.text,
+      hint: "Effect palette",
+    },
+    ...KEY_HINTS,
+  ];
 
   const texture = getTextureAsset(textureId);
   const compiled = compileShaderPipeline(
@@ -461,7 +472,7 @@ export function ShaderStudio() {
           aria-label="Keyboard hints"
           className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-control px-4 py-2"
         >
-          {KEY_HINTS.map(({ key, cap, hint }) => (
+          {keyHints.map(({ key, cap, hint }) => (
             <li key={key} className="flex items-center gap-2">
               <kbd className="silk-keycap">
                 <span aria-hidden="true">{cap}</span>
