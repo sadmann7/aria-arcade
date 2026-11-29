@@ -12,6 +12,12 @@ export const experiments: Experiment[] = [
       "Snake played in a calendar. The head is the focused date, the body is the selection, and meetings get in the way.",
   },
   {
+    slug: "chiptune-daw",
+    title: "Chiptune DAW",
+    description:
+      "Browser beatmaker and 8-bit synth. Arrange tracks on a Waterfall, punch 16-step drums, sculpt ADSR and EQ, and let an AI agent jam through the controls.",
+  },
+  {
     slug: "doom-grid",
     title: "Doom grid",
     description:
