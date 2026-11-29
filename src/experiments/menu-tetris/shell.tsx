@@ -69,7 +69,7 @@ export function Shell({
         <div className="flex min-w-0 items-center gap-3.5">
           <Link
             href="/"
-            aria-label="Back to shelf"
+            aria-label="All experiments"
             className="silk-glass grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-white/10"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]">
