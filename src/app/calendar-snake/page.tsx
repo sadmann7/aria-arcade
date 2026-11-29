@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { CalendarSnake } from "@/experiments/calendar-snake/calendar-snake";
+import { CalendarSnake } from "@/components/calendar-snake/calendar-snake";
 
 export const metadata: Metadata = {
   title: "Calendar Snake",

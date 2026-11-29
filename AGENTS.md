@@ -22,23 +22,27 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 
 UI Combo is a playground of experiments built with Next.js, Tailwind CSS and UI SDK: deep browser tools, such as a trace waterfall inspector or a beatmaker, agent-native demos built on `createAgent` and WebMCP, and toys, such as the games already here.
 
-- `src/app/page.tsx`: the gallery, listing `experiments` from `src/experiments/index.ts`.
-- `src/app/layout.tsx` and `src/styles/globals.css`: the root layout and the color tokens, which use shadcn/ui role names.
-- `src/experiments`: one folder per experiment.
+- `src/app`: the gallery at `/`, one thin route per experiment and their metadata images.
+- `src/styles/globals.css`: the color tokens, which use shadcn/ui role names.
+- `src/components`: React UI, including UI SDK primitives built with `definePrimitive` or `createParts`. The shared shell (the brand mark, the gallery's launcher and the error and not-found fallback) sits at the top, and each experiment's components are in `src/components/<slug>`.
+- `src/hooks/<slug>`: an experiment's hooks, as `use-<name>.ts`.
+- `src/lib`: everything that isn't UI. `experiments.ts` is the list the gallery shows, and each experiment's logic, data, workers, agents and engine glue are in `src/lib/<slug>`.
 
 ## Experiments
 
-Each experiment is one route and one folder, and stands alone.
+Each experiment is one route and a folder named after its slug in each of `src/components`, `src/hooks` and `src/lib`, and stands alone.
 
-- Its slug is kebab-case, such as `menu-tetris`. Its code, hooks, tests and data live in `src/experiments/<slug>`, and its route is `src/app/<slug>/page.tsx`, which only renders the experiment's entry and sets its metadata.
-- Add it to `experiments` in `src/experiments/index.ts` so the gallery lists it.
-- An experiment imports only from its own folder, UI SDK, React and Next.js. Experiments never import from each other; copy what you need instead of making a shared module. The root layout and `globals.css` are the only shared UI.
-- Import within an experiment with `./`, and from elsewhere in `src` through `@/`.
+- Its slug is kebab-case, such as `menu-tetris`. Its React UI lives in `src/components/<slug>`, its hooks in `src/hooks/<slug>`, and its logic, data and workers in `src/lib/<slug>`. Leave out a folder it has nothing for.
+- Tests sit next to the file they test, as `<name>.test.ts` or `<name>.test.tsx`.
+- Its route is `src/app/<slug>/page.tsx`, which only renders the experiment's entry from `src/components/<slug>` and sets its metadata.
+- Add it to `experiments` in `src/lib/experiments.ts` so the gallery lists it.
+- An experiment imports only from its own `<slug>` folders, UI SDK, React and Next.js. Experiments never import from each other; copy what you need instead of making a shared module. The root layout, the shell in `src/components` and `globals.css` are the only shared UI.
+- Import from the same folder with `./`, and from any other folder through `@/`.
 - Files it serves as static assets go in `public/<slug>`.
 
 ## Licenses
 
-The repo is MIT. Code or data under any other license, such as a GPL engine, stays inside its experiment's folder (and its `public/<slug>` folder) with its own `LICENSE` file there, and nothing outside that folder imports it. The Doom experiment uses Freedoom data only, never id Software's IWADs.
+The repo is MIT. Code or data under any other license, such as a GPL engine, stays in one folder of its own inside the experiment's `src/lib/<slug>`, such as `src/lib/doom-grid/engine`, and in its `public/<slug>` folder, with its own `LICENSE` file there. Nothing outside that folder imports it except the experiment's own glue. The Doom experiment uses Freedoom data only, never id Software's IWADs.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

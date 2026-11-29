@@ -7,11 +7,14 @@ If you have any questions, feel free to reach out to [@sadmann17](https://x.com/
 ## Project Structure
 
 - `src/app`: the gallery at `/` and one route per experiment.
-- `src/experiments/<slug>`: everything an experiment needs. Experiments never import from each other.
-- `src/experiments/index.ts`: the list the gallery shows.
+- `src/components`: React UI. The shared shell sits at the top, and `src/components/<slug>` holds an experiment's components.
+- `src/hooks/<slug>`: an experiment's hooks.
+- `src/lib/<slug>`: an experiment's logic, data and workers. Experiments never import from each other's folders.
+- `src/lib/experiments.ts`: the list the gallery shows.
+- `src/styles`: global styles.
 - `lint`: the repo's oxlint rules.
 
-Code under a license other than MIT stays inside its experiment's folder, with its own `LICENSE` file. `AGENTS.md` has the full conventions.
+Code under a license other than MIT stays in one folder inside its experiment's `src/lib/<slug>`, with its own `LICENSE` file. `AGENTS.md` has the full conventions.
 
 ## Getting started
 

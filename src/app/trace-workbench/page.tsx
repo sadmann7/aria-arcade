@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { TraceWorkbench } from "@/experiments/trace-workbench/trace-workbench";
+import { TraceWorkbench } from "@/components/trace-workbench/trace-workbench";
 
 export const metadata: Metadata = {
   title: "Trace Workbench",

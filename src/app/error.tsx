@@ -1,6 +1,6 @@
 "use client";
 
-import { Fallback, fallbackButtonClassName } from "./_fallback/fallback";
+import { Fallback, fallbackButtonClassName } from "@/components/fallback";
 
 interface ErrorPageProps {
   error: unknown;

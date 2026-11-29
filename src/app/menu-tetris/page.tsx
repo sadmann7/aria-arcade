@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { MenuTetris } from "@/experiments/menu-tetris/menu-tetris";
+import { MenuTetris } from "@/components/menu-tetris/menu-tetris";
 
 export const metadata: Metadata = {
   title: "Menu Tetris",
