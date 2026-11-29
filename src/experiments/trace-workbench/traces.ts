@@ -514,7 +514,7 @@ export function parseFilterQuery(value: TokenInputValue): ParsedQuery {
         if (Number.isFinite(parsed)) {
           minLatencyMs = Math.max(minLatencyMs ?? 0, parsed);
         }
-      } else {
+      } else if (!/^[@#>]/.test(lower)) {
         textTerms.push(lower);
       }
     }
