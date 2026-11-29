@@ -53,7 +53,26 @@ export function Shell({
   children,
 }: ShellProps) {
   const [controller] = React.useState(createCollapsibleController);
+  const [isDrawerOpen, setIsDrawerOpen] = React.useState(
+    drawer.isOpenAtFirst ?? false,
+  );
   const closeRef = React.useRef<HTMLButtonElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    if (!isDrawerOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const hadFocus = panelRef.current?.contains(document.activeElement);
+      controller.close();
+      if (hadFocus) triggerRef.current?.focus();
+    }
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [controller, isDrawerOpen]);
 
   return (
     <main className="relative isolate flex min-h-dvh flex-col gap-[18px] overflow-x-clip px-4 pt-5 pb-6 sm:px-7 lg:h-dvh lg:min-h-[44rem]">
@@ -112,6 +131,7 @@ export function Shell({
         controller={controller}
         defaultOpen={drawer.isOpenAtFirst}
         onOpenChange={(open, details) => {
+          setIsDrawerOpen(open);
           if (open && details.reason === "trigger-press") {
             requestAnimationFrame(() => closeRef.current?.focus());
           }
@@ -122,7 +142,10 @@ export function Shell({
           <div className={`flex min-w-0 flex-1 ${stageClassName ?? ""}`}>
             {children}
           </div>
-          <CollapsiblePanel className="silk-glass flex w-full shrink-0 flex-col gap-3.5 rounded-sheet p-[18px] lg:w-80 lg:overflow-y-auto">
+          <CollapsiblePanel
+            ref={panelRef}
+            className="silk-glass flex w-full shrink-0 flex-col gap-3.5 rounded-sheet p-[18px] lg:w-80 lg:overflow-y-auto"
+          >
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-lg leading-6 tracking-[-0.02em]">
                 {drawer.title}
@@ -171,7 +194,10 @@ export function Shell({
           </ul>
           <div className="flex items-center gap-2.5">
             {footerEnd}
-            <CollapsibleTrigger className="silk-glass group flex h-13 items-center gap-2.5 rounded-control pr-5 pl-2.5 font-ui text-sm leading-[18px] font-medium whitespace-nowrap text-foreground hover:bg-foreground/10 data-open:bg-foreground data-open:font-semibold data-open:text-background">
+            <CollapsibleTrigger
+              ref={triggerRef}
+              className="silk-glass group flex h-13 items-center gap-2.5 rounded-control pr-5 pl-2.5 font-ui text-sm leading-[18px] font-medium whitespace-nowrap text-foreground hover:bg-foreground/10 data-open:bg-foreground data-open:font-semibold data-open:text-background"
+            >
               <span
                 aria-hidden="true"
                 className="flex gap-[3px] rounded-key bg-foreground/5 p-2 group-data-open:bg-background/8"
