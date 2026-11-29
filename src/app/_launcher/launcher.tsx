@@ -113,7 +113,7 @@ function ExperimentCard({ experiment }: { experiment: Experiment }) {
     <article className="group relative flex w-full flex-col border border-border bg-card transition-colors hover:border-primary/60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
       <div aria-hidden="true" className="flex p-3">
         <div
-          className="flex aspect-[2/1] flex-1 items-center justify-center [filter:grayscale(1)_sepia(0.85)_brightness(0.94)_contrast(1.08)] transition-[filter] duration-300 group-hover:[filter:none] motion-reduce:transition-none [&>svg]:h-auto [&>svg]:w-[30%]"
+          className="flex aspect-[2/1] flex-1 items-center justify-center [filter:grayscale(1)_sepia(0.85)_brightness(0.88)_contrast(1.08)] transition-[filter] duration-300 group-hover:[filter:none] motion-reduce:transition-none [&>svg]:h-auto [&>svg]:w-[30%]"
           style={{
             backgroundColor: preview.surface,
             boxShadow: preview.isOutlined
