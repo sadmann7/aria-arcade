@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   buildArrangement,
   computeStepMeters,
+  findPresetByPattern,
   getPreset,
   stepDurationMs,
 } from "./engine";
@@ -51,5 +52,18 @@ describe("chiptune daw engine", () => {
     expect(active.drumBus).toBeGreaterThan(0);
     expect(active.synthBus).toBeGreaterThan(0);
     expect(active.masterLeft).toBeGreaterThan(0);
+  });
+
+  test("matches a pattern to its preset regardless of step order", () => {
+    const preset = getPreset("neon-funk");
+    if (!preset) throw new Error("Neon Funk preset is missing.");
+    const neonFunk = preset.pattern;
+    expect(
+      findPresetByPattern({ ...neonFunk, kick: neonFunk.kick.toReversed() })
+        ?.value,
+    ).toBe("neon-funk");
+    expect(
+      findPresetByPattern({ ...neonFunk, kick: ["step-2"] }),
+    ).toBeUndefined();
   });
 });
