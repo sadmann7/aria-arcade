@@ -44,11 +44,21 @@ beforeAll(() => {
   );
 });
 
+function stubPointer(isFine: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(any-pointer: fine)" ? isFine : false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+
 let sent: DoomRequest[] = [];
 let reply: (response: DoomResponse) => void = () => {};
 
 beforeEach(() => {
   sent = [];
+  stubPointer(true);
   globalThis.Worker = class {
     postMessage(message: DoomRequest) {
       sent.push(message);
@@ -199,6 +209,26 @@ it("shows the same paused state on the screen, the button and the hint", () => {
   expect(
     screen.getByText("Paused. Arrow keys move between pixels; P plays again."),
   ).toBeTruthy();
+});
+
+it("says the game needs a keyboard where there's only touch", () => {
+  stubPointer(false);
+  render(<DoomGrid />);
+  act(() =>
+    reply({
+      type: "frame",
+      buffer: new ArrayBuffer(320 * 200 * 4),
+      columns: 320,
+      rows: 200,
+      engineFrame: 1,
+    }),
+  );
+  expect(
+    screen.getByText(
+      "Doom needs a keyboard. Connect one to play; without it you can watch and change the resolution.",
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText(/Press Play/)).toBeNull();
 });
 
 it("rebuilds the grid at a new resolution", async () => {
