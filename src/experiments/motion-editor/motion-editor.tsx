@@ -190,11 +190,24 @@ export function MotionEditor() {
             ...layer,
             start,
             duration,
-            spans: layer.spans.map((span) => ({
-              ...span,
-              start: Math.round(start + (span.start - layer.start) * ratio),
-              duration: Math.round(span.duration * ratio),
-            })),
+            spans: layer.spans.map((span) => {
+              const spanStart = Math.min(
+                TOTAL_DURATION_MS - 200,
+                Math.max(
+                  0,
+                  Math.round(start + (span.start - layer.start) * ratio),
+                ),
+              );
+              const spanEnd = Math.min(
+                TOTAL_DURATION_MS,
+                spanStart + Math.round(span.duration * ratio),
+              );
+              return {
+                ...span,
+                start: spanStart,
+                duration: Math.max(200, spanEnd - spanStart),
+              };
+            }),
           };
         }
         return {
