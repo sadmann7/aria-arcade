@@ -73,16 +73,16 @@ const NAMES = Object.fromEntries(
 ) as Record<Kind, string>;
 
 const glassClass =
-  "silk-glass inline-flex h-11 items-center justify-center gap-2 rounded-full px-4 font-ui text-sm leading-[18px] font-semibold whitespace-nowrap text-foreground hover:bg-white/10 disabled:opacity-40";
+  "silk-glass inline-flex h-11 items-center justify-center gap-2 rounded-control px-4 font-ui text-sm leading-[18px] font-semibold whitespace-nowrap text-foreground hover:bg-white/10 disabled:opacity-40";
 
 const roundClass =
-  "silk-glass grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-white/10 disabled:opacity-40";
+  "silk-glass grid size-11 shrink-0 place-items-center rounded-control text-foreground hover:bg-white/10 disabled:opacity-40";
 
 const pauseClass =
-  "grid size-11 shrink-0 place-items-center rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40";
+  "grid size-11 shrink-0 place-items-center rounded-control bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40";
 
 const startClass =
-  "inline-flex items-center justify-center rounded-full bg-primary px-5 py-3 font-ui text-sm leading-[18px] font-semibold text-primary-foreground hover:bg-primary/90";
+  "inline-flex items-center justify-center rounded-control bg-primary px-5 py-3 font-ui text-sm leading-[18px] font-semibold text-primary-foreground hover:bg-primary/90";
 
 const hints = [
   {
@@ -493,7 +493,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
           data-mode={mode}
           onKeyDown={onBoardKeyDown}
           onFocus={onBoardFocus}
-          className="group/board relative shrink-0 overflow-clip rounded-[20px] border-[1.5px] border-white/15 bg-background p-1.5 shadow-[0_0_0_6px_#ffffff08,0_24px_60px_#00000099] outline-none [--cell:clamp(0.9rem,min(calc((100vw-3rem)/10.5),calc((100dvh-300px)/20)),2rem)] focus-visible:border-ring data-[mode=clear]:border-primary data-[mode=clear]:shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-primary)_8%,transparent),0_24px_60px_color-mix(in_srgb,var(--color-primary)_15%,transparent)]"
+          className="group/board relative shrink-0 overflow-clip rounded-control border-[1.5px] border-white/15 bg-background p-1.5 shadow-[0_0_0_6px_#ffffff08,0_24px_60px_#00000099] outline-none [--cell:clamp(0.9rem,min(calc((100vw-3rem)/10.5),calc((100dvh-300px)/20)),2rem)] focus-visible:border-ring data-[mode=clear]:border-primary data-[mode=clear]:shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-primary)_8%,transparent),0_24px_60px_color-mix(in_srgb,var(--color-primary)_15%,transparent)]"
         >
           <div
             className="grid gap-0.5"
@@ -567,7 +567,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
               aria-hidden="true"
               className="flex flex-wrap items-center gap-2.5"
             >
-              <span className="rounded-full bg-primary px-3 py-[5px] font-ui text-xs leading-4 font-semibold text-primary-foreground">
+              <span className="rounded-control bg-primary px-3 py-[5px] font-ui text-xs leading-4 font-semibold text-primary-foreground">
                 {chip}
               </span>
               {armed.length > 0 ? (
@@ -593,7 +593,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
             <p className="silk-label">Next up · {WIDGETS[game.next].name}</p>
             <div
               inert
-              className="silk-glass grid w-fit gap-0.5 rounded-[16px] p-2.5 [--cell:1.75rem]"
+              className="silk-glass grid w-fit gap-0.5 rounded-control p-2.5 [--cell:1.75rem]"
               style={{
                 gridTemplateColumns: "repeat(4, var(--cell))",
                 gridTemplateRows: "repeat(2, var(--cell))",
@@ -618,7 +618,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
                   aria-label={button.label}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => steer(button.action)}
-                  className="silk-glass grid h-13 place-items-center rounded-[16px] text-xl text-foreground select-none hover:bg-white/10 active:bg-foreground active:text-background"
+                  className="silk-glass grid h-13 place-items-center rounded-control text-xl text-foreground select-none hover:bg-white/10 active:bg-foreground active:text-background"
                 >
                   <span aria-hidden="true">{button.glyph}</span>
                 </ToolbarButton>

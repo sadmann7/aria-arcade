@@ -257,7 +257,7 @@ export function DoomGrid() {
                     key={choice}
                     value={String(choice)}
                     label={resolutionLabel(choice)}
-                    className="group flex cursor-pointer justify-between gap-4 rounded-[10px] px-3 py-2 font-mono text-sm leading-5 text-secondary-foreground select-none data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-foreground data-selected:font-semibold data-selected:text-background"
+                    className="group flex cursor-pointer justify-between gap-4 rounded-control px-3 py-2 font-mono text-sm leading-5 text-secondary-foreground select-none data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-foreground data-selected:font-semibold data-selected:text-background"
                   >
                     <span>{resolutionLabel(choice)}</span>
                     <span
@@ -342,7 +342,7 @@ export function DoomGrid() {
               />
               <Button
                 onClick={togglePause}
-                className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
+                className="flex items-center gap-2 rounded-control bg-accent px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
               >
                 <svg
                   aria-hidden="true"
@@ -363,7 +363,7 @@ export function DoomGrid() {
               {fullscreen.isEnabled ? (
                 <Button
                   onClick={toggleFullscreen}
-                  className="silk-glass flex items-center gap-2 rounded-full px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-foreground hover:bg-white/10"
+                  className="silk-glass flex items-center gap-2 rounded-control px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-foreground hover:bg-white/10"
                 >
                   <svg
                     aria-hidden="true"
@@ -478,7 +478,7 @@ function Cost({ stats, buildMs }: CostProps) {
   return (
     <section aria-label="Cost" className="mt-auto flex flex-col gap-2">
       <h3 className="silk-label">Cost</h3>
-      <dl className="grid grid-cols-2 gap-px overflow-clip rounded-[14px] bg-white/6">
+      <dl className="grid grid-cols-2 gap-px overflow-clip rounded-control bg-white/6">
         <Stat
           label="Engine"
           value={stats ? `${Math.round(stats.engineFps)} fps` : empty}

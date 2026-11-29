@@ -81,7 +81,7 @@ export function CameraPanel({
         maxZoom={4}
         className="flex flex-col gap-2"
       >
-        <ImageCropperViewport className="relative h-36 w-full overflow-hidden rounded-[10px] border border-border bg-background">
+        <ImageCropperViewport className="relative h-36 w-full overflow-hidden rounded-control border border-border bg-background">
           <ImageCropperImage alt="Stage camera framing guide" />
           <ImageCropperSelection className="border-2 border-accent shadow-[0_0_0_9999px_#0b0a0d99]">
             <ImageCropperGrid className="size-full border border-white/20 opacity-0 data-dragging:opacity-100" />
@@ -115,7 +115,7 @@ export function CameraPanel({
                     ? "current"
                     : "upcoming"
               }
-              className="group flex flex-col gap-1 rounded-[8px] border border-divider bg-background/60 p-1.5 data-current:border-primary/70 data-current:bg-primary/15"
+              className="group flex flex-col gap-1 rounded-control border border-divider bg-background/60 p-1.5 data-current:border-primary/70 data-current:bg-primary/15"
             >
               <div className="flex items-center gap-1">
                 <TimelineMarker className="size-2 shrink-0 rounded-full bg-white/30 group-data-complete:bg-emerald-400 group-data-current:bg-primary" />

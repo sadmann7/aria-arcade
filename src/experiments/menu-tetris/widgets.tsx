@@ -294,7 +294,7 @@ function MenubarPiece({ piece, orientation, onRegister }: PieceWidgetProps) {
               <MenuItem
                 key={action}
                 value={action}
-                className="cursor-default rounded-[8px] px-2.5 py-[7px] text-secondary-foreground outline-none data-highlighted:bg-primary data-highlighted:font-semibold data-highlighted:text-primary-foreground"
+                className="cursor-default rounded-control px-2.5 py-[7px] text-secondary-foreground outline-none data-highlighted:bg-primary data-highlighted:font-semibold data-highlighted:text-primary-foreground"
               >
                 {action}
               </MenuItem>

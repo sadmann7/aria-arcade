@@ -259,20 +259,20 @@ export function ChiptuneDaw() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Toolbar
             aria-label="Transport"
-            className="silk-glass flex items-center gap-1.5 rounded-full px-2 py-1.5"
+            className="silk-glass flex items-center gap-1.5 rounded-control px-2 py-1.5"
           >
             <Toggle
               aria-keyshortcuts={playHint.ariaKeyshortcuts}
               pressed={isPlaying}
               onPressedChange={setPlayback}
-              className="rounded-full px-3.5 py-1.5 font-ui text-xs font-semibold text-foreground transition-colors hover:bg-white/10 data-pressed:bg-primary data-pressed:text-primary-foreground"
+              className="rounded-control px-3.5 py-1.5 font-ui text-xs font-semibold text-foreground transition-colors hover:bg-white/10 data-pressed:bg-primary data-pressed:text-primary-foreground"
             >
               Play
             </Toggle>
             <ToolbarButton
               aria-keyshortcuts={rewindHint.ariaKeyshortcuts}
               onClick={rewindPlayhead}
-              className="rounded-full px-3 py-1.5 font-ui text-xs font-medium text-secondary-foreground hover:bg-white/10 hover:text-foreground"
+              className="rounded-control px-3 py-1.5 font-ui text-xs font-medium text-secondary-foreground hover:bg-white/10 hover:text-foreground"
             >
               Rewind
             </ToolbarButton>
@@ -281,20 +281,20 @@ export function ChiptuneDaw() {
               aria-keyshortcuts={muteHint.ariaKeyshortcuts}
               pressed={isMuted}
               onPressedChange={setIsMuted}
-              className="rounded-full px-3 py-1.5 font-ui text-xs font-medium text-secondary-foreground hover:bg-white/10 data-pressed:bg-destructive data-pressed:text-foreground"
+              className="rounded-control px-3 py-1.5 font-ui text-xs font-medium text-secondary-foreground hover:bg-white/10 data-pressed:bg-destructive data-pressed:text-foreground"
             >
               Mute
             </Toggle>
             <Toggle
               pressed={hasMetronome}
               onPressedChange={setHasMetronome}
-              className="rounded-full px-3 py-1.5 font-ui text-xs font-medium text-secondary-foreground hover:bg-white/10 data-pressed:bg-accent data-pressed:text-accent-foreground"
+              className="rounded-control px-3 py-1.5 font-ui text-xs font-medium text-secondary-foreground hover:bg-white/10 data-pressed:bg-accent data-pressed:text-accent-foreground"
             >
               Metronome
             </Toggle>
           </Toolbar>
 
-          <dl className="silk-glass flex items-center rounded-full px-1.5 py-1.5">
+          <dl className="silk-glass flex items-center rounded-control px-1.5 py-1.5">
             <div className="flex items-baseline gap-1.5 px-3">
               <dt className="font-ui text-xs text-muted-foreground">BPM</dt>
               <dd className="font-mono text-sm font-semibold text-accent tabular-nums">
@@ -349,7 +349,7 @@ export function ChiptuneDaw() {
 
               <ResizableHandle
                 aria-label="Resize mixer"
-                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-control bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
               >
                 <span
                   aria-hidden="true"
@@ -413,7 +413,7 @@ export function ChiptuneDaw() {
       <footer className="flex flex-wrap items-center justify-between gap-2">
         <ul
           aria-label="Keyboard shortcuts"
-          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-full px-4 py-2"
+          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-control px-4 py-2"
         >
           {KEY_HINTS.map(({ key, cap, hint }) => (
             <li key={key} className="flex items-center gap-2">

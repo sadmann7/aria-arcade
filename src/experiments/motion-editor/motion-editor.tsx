@@ -311,7 +311,7 @@ export function MotionEditor() {
           <Toggle
             pressed={isPlaying}
             onPressedChange={setPlayback}
-            className="silk-glass rounded-full px-4 py-2 font-ui text-xs font-semibold text-foreground hover:bg-white/10 data-pressed:bg-primary data-pressed:text-primary-foreground"
+            className="silk-glass rounded-control px-4 py-2 font-ui text-xs font-semibold text-foreground hover:bg-white/10 data-pressed:bg-primary data-pressed:text-primary-foreground"
           >
             Play
           </Toggle>
@@ -325,24 +325,24 @@ export function MotionEditor() {
                   setSpeed(next);
                 }
               }}
-              className="relative isolate inline-flex rounded-full border border-border bg-card p-1"
+              className="relative isolate inline-flex rounded-control border border-border bg-card p-1"
             >
-              <SegmentedControlIndicator className="pointer-events-none absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-full bg-accent transition-[left,width] duration-150 data-[activation-direction=none]:transition-none" />
+              <SegmentedControlIndicator className="pointer-events-none absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-control bg-accent transition-[left,width] duration-150 data-[activation-direction=none]:transition-none" />
               <SegmentedControlItem
                 value="0.5"
-                className="rounded-full px-2.5 py-1 font-mono text-xs text-secondary-foreground data-checked:font-semibold data-checked:text-accent-foreground"
+                className="rounded-control px-2.5 py-1 font-mono text-xs text-secondary-foreground data-checked:font-semibold data-checked:text-accent-foreground"
               >
                 0.5×
               </SegmentedControlItem>
               <SegmentedControlItem
                 value="1"
-                className="rounded-full px-2.5 py-1 font-mono text-xs text-secondary-foreground data-checked:font-semibold data-checked:text-accent-foreground"
+                className="rounded-control px-2.5 py-1 font-mono text-xs text-secondary-foreground data-checked:font-semibold data-checked:text-accent-foreground"
               >
                 1×
               </SegmentedControlItem>
               <SegmentedControlItem
                 value="2"
-                className="rounded-full px-2.5 py-1 font-mono text-xs text-secondary-foreground data-checked:font-semibold data-checked:text-accent-foreground"
+                className="rounded-control px-2.5 py-1 font-mono text-xs text-secondary-foreground data-checked:font-semibold data-checked:text-accent-foreground"
               >
                 2×
               </SegmentedControlItem>
@@ -357,7 +357,7 @@ export function MotionEditor() {
             onAddLayer={addSvgLayer}
           />
 
-          <dl className="silk-glass flex items-center rounded-full px-1.5 py-1.5">
+          <dl className="silk-glass flex items-center rounded-control px-1.5 py-1.5">
             <div className="flex items-baseline gap-1.5 px-3">
               <dt className="font-ui text-xs text-muted-foreground">Time</dt>
               <dd className="font-mono text-sm font-semibold text-accent tabular-nums">
@@ -443,7 +443,7 @@ export function MotionEditor() {
 
               <ResizableHandle
                 aria-label="Resize camera viewport"
-                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-control bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
               >
                 <span
                   aria-hidden="true"
@@ -499,7 +499,7 @@ export function MotionEditor() {
       <footer className="flex flex-wrap items-center justify-between gap-2">
         <ul
           aria-label="Keyboard hints"
-          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-full px-4 py-2"
+          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-control px-4 py-2"
         >
           {KEY_HINTS.map(({ key, cap, hint }) => (
             <li key={key} className="flex items-center gap-2">

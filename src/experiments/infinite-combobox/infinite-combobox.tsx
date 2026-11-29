@@ -42,7 +42,7 @@ const contentClass =
   "group grid w-[min(16rem,calc(100vw-1rem))] gap-2 rounded-card border border-t-4 border-white/10 border-t-(--layer-color) bg-[#1d1a24] p-2.5 font-ui text-sm leading-[18px] text-foreground shadow-[0_20px_48px_#000000b3] transition-[opacity,scale] duration-150 origin-(--transform-origin) rotate-(--layer-tilt) data-top:border-t-primary data-top:shadow-[0_20px_48px_#000000b3,0_0_48px_color-mix(in_srgb,var(--color-primary)_25%,transparent)] data-bottom:ring-2 data-bottom:ring-primary data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none";
 
 const itemClass =
-  "flex cursor-pointer items-center justify-between gap-3 rounded-[10px] px-2.5 py-[7px] text-secondary-foreground select-none max-sm:min-h-10 data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-white/8 data-selected:font-semibold data-selected:text-foreground group-data-top:data-highlighted:bg-primary group-data-top:data-highlighted:font-semibold group-data-top:data-highlighted:text-primary-foreground";
+  "flex cursor-pointer items-center justify-between gap-3 rounded-control px-2.5 py-[7px] text-secondary-foreground select-none max-sm:min-h-10 data-highlighted:bg-white/8 data-highlighted:text-foreground data-selected:bg-white/8 data-selected:font-semibold data-selected:text-foreground group-data-top:data-highlighted:bg-primary group-data-top:data-highlighted:font-semibold group-data-top:data-highlighted:text-primary-foreground";
 
 const inputClass =
   "h-9 w-full min-w-0 rounded-control border-[1.5px] border-input bg-background px-2.5 text-base text-foreground outline-none placeholder:text-faint-foreground focus-visible:border-primary sm:text-sm";
@@ -295,7 +295,7 @@ const Layer = React.memo(function Layer({
           <Button
             aria-label={`Climb up to layer ${depth - 1}`}
             onClick={(event) => climb(!isTouch(event.nativeEvent))}
-            className="relative grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-input text-[13px] leading-4 text-foreground before:absolute before:-inset-1.5 hover:border-foreground"
+            className="relative grid size-7 shrink-0 place-items-center rounded-control border-[1.5px] border-input text-[13px] leading-4 text-foreground before:absolute before:-inset-1.5 hover:border-foreground"
           >
             <span aria-hidden="true">↑</span>
           </Button>
@@ -318,7 +318,7 @@ const Layer = React.memo(function Layer({
 });
 
 const backOutClass =
-  "flex h-11 w-full items-center justify-between gap-2.5 rounded-full bg-foreground pr-2 pl-4 text-background";
+  "flex h-11 w-full items-center justify-between gap-2.5 rounded-control bg-foreground pr-2 pl-4 text-background";
 
 function BackOutLabel() {
   return (
@@ -340,7 +340,7 @@ function BackOutLabel() {
       </span>
       <kbd
         aria-hidden="true"
-        className="grid h-7 place-items-center rounded-full bg-background/8 px-2.5 font-ui text-xs leading-4 font-semibold text-background/65"
+        className="grid h-7 place-items-center rounded-control bg-background/8 px-2.5 font-ui text-xs leading-4 font-semibold text-background/65"
       >
         Esc
       </kbd>
@@ -449,7 +449,7 @@ export function InfiniteCombobox() {
       actions={
         <>
           {isBottom ? (
-            <p className="rounded-full bg-primary px-4 py-3 font-ui text-sm leading-[18px] font-semibold text-primary-foreground motion-safe:animate-pulse">
+            <p className="rounded-control bg-primary px-4 py-3 font-ui text-sm leading-[18px] font-semibold text-primary-foreground motion-safe:animate-pulse">
               You hit the bottom!
             </p>
           ) : null}
@@ -483,7 +483,7 @@ export function InfiniteCombobox() {
             <div aria-hidden="true" className="flex flex-col gap-2 pt-1">
               <div className="flex h-2 overflow-clip rounded-full bg-white/8">
                 <div
-                  className="rounded-full bg-accent"
+                  className="rounded-control bg-accent"
                   style={{ width: `${(depth / BOTTOM) * 100}%` }}
                 />
               </div>

@@ -231,7 +231,7 @@ export function ShaderStudio() {
             onLoadTexture={loadTexture}
           />
 
-          <dl className="silk-glass flex items-center rounded-full px-1.5 py-1.5">
+          <dl className="silk-glass flex items-center rounded-control px-1.5 py-1.5">
             <div className="flex items-baseline gap-1.5 px-3">
               <dt className="font-ui text-xs text-muted-foreground">Passes</dt>
               <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
@@ -305,7 +305,7 @@ export function ShaderStudio() {
                 maxZoom={4}
                 className="flex flex-col gap-2"
               >
-                <ImageCropperViewport className="relative h-36 w-full overflow-hidden rounded-[10px] border border-border bg-background">
+                <ImageCropperViewport className="relative h-36 w-full overflow-hidden rounded-control border border-border bg-background">
                   <ImageCropperImage alt={`${texture.label} source texture`} />
                   <ImageCropperSelection className="border-2 border-primary shadow-[0_0_0_9999px_#0b0a0d99]">
                     <ImageCropperGrid className="size-full border border-white/20 opacity-0 data-dragging:opacity-100" />
@@ -339,7 +339,7 @@ export function ShaderStudio() {
 
           <ResizableHandle
             aria-label="Resize preview stage"
-            className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+            className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-control bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
           >
             <span
               aria-hidden="true"
@@ -419,7 +419,7 @@ export function ShaderStudio() {
                           key={item.value}
                           value={item.value}
                           label={item.label}
-                          className="rounded-[8px] px-2.5 py-1.5 font-mono text-xs text-foreground data-highlighted:bg-primary/20"
+                          className="rounded-control px-2.5 py-1.5 font-mono text-xs text-foreground data-highlighted:bg-primary/20"
                         >
                           {item.label}
                         </TriggerMenuItem>
@@ -433,7 +433,7 @@ export function ShaderStudio() {
 
           <ResizableHandle
             aria-label="Resize uniforms rack"
-            className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+            className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-control bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
           >
             <span
               aria-hidden="true"
@@ -459,7 +459,7 @@ export function ShaderStudio() {
       <footer className="flex flex-wrap items-center justify-between gap-2">
         <ul
           aria-label="Keyboard hints"
-          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-full px-4 py-2"
+          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-control px-4 py-2"
         >
           {KEY_HINTS.map(({ key, cap, hint }) => (
             <li key={key} className="flex items-center gap-2">

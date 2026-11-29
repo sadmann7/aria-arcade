@@ -103,7 +103,7 @@ export function LogTailer() {
       <ScrollArea
         stickToEnd
         type="auto"
-        className="relative min-h-0 flex-1 overflow-hidden rounded-[10px] border border-divider bg-background/75"
+        className="relative min-h-0 flex-1 overflow-hidden rounded-control border border-divider bg-background/75"
       >
         <ScrollAreaViewport
           role="log"
@@ -134,7 +134,7 @@ export function LogTailer() {
         >
           <ScrollAreaThumb className="w-full rounded-full bg-white/30" />
         </ScrollAreaScrollbar>
-        <ScrollAreaScrollToEnd className="pointer-events-none absolute right-4 bottom-2 rounded-full bg-primary px-3 py-1 font-ui text-xs font-semibold text-primary-foreground opacity-0 shadow transition-opacity data-visible:pointer-events-auto data-visible:opacity-100">
+        <ScrollAreaScrollToEnd className="pointer-events-none absolute right-4 bottom-2 rounded-control bg-primary px-3 py-1 font-ui text-xs font-semibold text-primary-foreground opacity-0 shadow transition-opacity data-visible:pointer-events-auto data-visible:opacity-100">
           Jump to latest
         </ScrollAreaScrollToEnd>
       </ScrollArea>
