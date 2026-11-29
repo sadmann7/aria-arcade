@@ -295,6 +295,9 @@ export function ChiptuneDaw() {
             </ToolbarButton>
             <ToolbarSeparator className="mx-0.5 h-4 w-px bg-white/15" />
             <Toggle
+              data-agent-confirm={
+                isPlaying && isMuted ? "Turns the sound back on." : undefined
+              }
               aria-keyshortcuts={muteHint.ariaKeyshortcuts}
               pressed={isMuted}
               onPressedChange={setIsMuted}
@@ -395,6 +398,7 @@ export function ChiptuneDaw() {
                   eqBands={eqBands}
                   onEqBandsChange={setEqBands}
                   meters={isPlaying ? meters : INITIAL_METERS}
+                  isPlaying={isPlaying}
                 />
               </ResizablePanel>
             </Resizable>

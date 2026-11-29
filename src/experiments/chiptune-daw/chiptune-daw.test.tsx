@@ -193,7 +193,7 @@ describe("ChiptuneDaw", () => {
     expect(confirm.mock.calls.map(([text]) => text)).toEqual([
       "Starts playing sound.",
       "Replaces the whole step pattern, tempo and waveform with the chosen preset.",
-      "Replaces the tempo, waveform and steps with the boss rush jam.",
+      "Replaces the tempo, synth settings, loop and steps with the boss rush jam.",
       "Replaces the kick steps you programmed.",
     ]);
     expect(playToggle.getAttribute("aria-pressed")).toBe("false");
@@ -244,11 +244,41 @@ describe("ChiptuneDaw", () => {
       });
       expect(result?.ok).toBe(true);
       expect(confirm.mock.calls).toEqual([
-        ["Replaces the tempo, waveform and steps with the acid funk jam."],
+        [
+          "Replaces the tempo, synth settings, loop and steps with the acid funk jam.",
+        ],
       ]);
       expect(screen.getByText("118 BPM")).toBeDefined();
     } finally {
       Reflect.deleteProperty(document, "modelContext");
     }
+  });
+
+  test("asks before an agent unmutes or raises the gain while playing", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<ChiptuneDaw />);
+    await user.click(screen.getByRole("button", { name: "Play" }));
+    await user.keyboard("m");
+
+    const unmute = await agent.act({
+      steps: [{ ref: "Mute", action: "setPressed", args: [false] }],
+    });
+    expect(unmute.ok).toBe(false);
+    expect(confirm.mock.calls).toEqual([["Turns the sound back on."]]);
+
+    confirm.mockReturnValue(true);
+    await agent.act({
+      steps: [
+        { ref: "Mute", action: "setPressed", args: [false] },
+        { ref: "Master gain", action: "setValue", args: [0] },
+        { ref: "Master gain", action: "setValue", args: [50] },
+      ],
+    });
+    expect(confirm.mock.calls.map(([text]) => text)).toEqual([
+      "Turns the sound back on.",
+      "Turns the sound back on.",
+      "Turns the sound back up.",
+    ]);
   });
 });

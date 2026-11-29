@@ -57,6 +57,7 @@ interface MixerProps {
   eqBands: Triple;
   onEqBandsChange: (value: Triple) => void;
   meters: MeterLevels;
+  isPlaying: boolean;
 }
 
 function formatHertz(value: number) {
@@ -83,6 +84,7 @@ export function Mixer({
   eqBands,
   onEqBandsChange,
   meters,
+  isPlaying,
 }: MixerProps) {
   const vuMeters = [
     { label: "Master left VU", value: meters.masterLeft, bar: "bg-primary" },
@@ -165,6 +167,11 @@ export function Mixer({
         />
         <MixerSlider
           label="Master gain"
+          data-agent-confirm={
+            isPlaying && masterGain === 0
+              ? "Turns the sound back up."
+              : undefined
+          }
           value={masterGain}
           onValueChange={onMasterGainChange}
           min={0}

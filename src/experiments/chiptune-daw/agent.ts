@@ -104,15 +104,15 @@ export function getJamAgent() {
   return jamAgent;
 }
 
-interface WebMcpHost {
+interface WebMcpDocument {
   modelContext?: { registerTool?: unknown };
 }
 
 export function hasWebMcp() {
-  const context =
-    (document as WebMcpHost).modelContext ??
-    (navigator as WebMcpHost).modelContext;
-  return typeof context?.registerTool === "function";
+  return (
+    typeof (document as WebMcpDocument).modelContext?.registerTool ===
+    "function"
+  );
 }
 
 let browserAgent: ReturnType<typeof createAgent> | null = null;
