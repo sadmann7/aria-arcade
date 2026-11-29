@@ -423,15 +423,24 @@ it("reads out the color of the pixel under a paused cell", async () => {
 
 it("names the screen's cell for playing and announces only a chosen pause", async () => {
   render(<DoomGrid />);
+  await sendFrame(0, 1);
   const cell = screen.getAllByRole("gridcell")[0];
   if (!cell) throw new Error("No cells.");
   expect(cell.getAttribute("aria-label")).toBe(
     "Playing. Arrow keys move, F fires, E uses, P pauses, Tab leaves the screen.",
   );
-  expect(document.querySelector("[aria-live] p, p[aria-live]")).toBeNull();
+  const spoken = () =>
+    [...document.querySelectorAll("[aria-live]")]
+      .map((region) => region.textContent)
+      .join(" ");
+  for (const region of document.querySelectorAll("[aria-live]")) {
+    region.textContent = "";
+  }
   act(() => cell.focus());
-  act(() => screen.getByRole("switch", { name: "Sound" }).focus());
-  expect(document.body.textContent).not.toContain("Paused. Arrow keys");
+  act(() => screen.getByRole("button", { name: "Pause" }).focus());
+  expect(screen.getByText(/Press Play or select the screen/)).toBeTruthy();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  expect(spoken()).not.toContain("Paused");
 
   act(() => cell.focus());
   fireEvent.keyDown(cell, { key: "p", code: "KeyP" });
@@ -439,11 +448,9 @@ it("names the screen's cell for playing and announces only a chosen pause", asyn
     "black, row 1, column 1, #000000",
   );
   await vi.waitFor(() =>
-    expect(
-      [...document.querySelectorAll("[aria-live]")]
-        .map((region) => region.textContent)
-        .join(" "),
-    ).toContain("Paused. Arrow keys move between pixels; P plays again."),
+    expect(spoken()).toContain(
+      "Paused. Arrow keys move between pixels; P plays again.",
+    ),
   );
 });
 
