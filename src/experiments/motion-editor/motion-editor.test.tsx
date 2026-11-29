@@ -158,6 +158,21 @@ describe("MotionEditor", () => {
     expect(screen.getAllByText("Linear").length).toBe(before + 3);
   });
 
+  test("runs the playhead through every track row", async () => {
+    const user = userEvent.setup();
+    render(<MotionEditor />);
+
+    await user.click(screen.getByRole("button", { name: "Go Peak" }));
+    const bars = screen
+      .getAllByRole("gridcell")
+      .filter((cell) => cell.getAttribute("data-slot") === "waterfall-bar");
+    expect(bars).toHaveLength(8);
+    for (const bar of bars) {
+      const line = bar.querySelector<HTMLElement>("span:last-child");
+      expect(line?.style.insetInlineStart).toBe("70%");
+    }
+  });
+
   test("leaves Space to a focused button", async () => {
     const user = userEvent.setup();
     render(<MotionEditor />);
