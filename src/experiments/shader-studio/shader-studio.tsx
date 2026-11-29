@@ -109,7 +109,7 @@ function PassTreeNodes({ items }: { items: TreeItemData[] }) {
         ) : (
           <span aria-hidden="true" className="inline-block w-4 shrink-0" />
         )}
-        <TreeItemCheckbox className="grid size-3.5 shrink-0 place-items-center rounded-[4px] border border-white/30 bg-background data-checked:border-primary data-checked:bg-primary data-mixed:border-accent data-mixed:bg-accent/50" />
+        <TreeItemCheckbox className="grid size-3.5 shrink-0 place-items-center rounded-[4px] border border-white/30 bg-background data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:before:h-0.5 data-indeterminate:before:w-2 data-indeterminate:before:rounded-full data-indeterminate:before:bg-primary data-indeterminate:before:content-['']" />
         <span className="truncate">{item.label}</span>
       </TreeItemLabel>
       {item.children && (
