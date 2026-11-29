@@ -89,6 +89,44 @@ describe("ShaderStudio", () => {
     expect(screen.getByText("Applied preset Cyber Circuit")).toBeDefined();
   });
 
+  test("refuses an agent's pass list that isn't a list of passes", async () => {
+    render(<ShaderStudio />);
+
+    for (const args of [
+      [true],
+      ["Bloom Glow", false],
+      [["pass-bloom", "pass-unknown"]],
+    ]) {
+      const result = await agent.act({
+        steps: [{ ref: "Pass hierarchy", action: "setChecked", args }],
+      });
+      expect(result.steps?.[0]?.result, JSON.stringify(args)).toBe(false);
+    }
+
+    expect(screen.getByText("Passes").nextElementSibling?.textContent).toBe(
+      "4",
+    );
+    expect(
+      screen
+        .getByRole("treeitem", { name: "Bloom Glow" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+
+    const result = await agent.act({
+      steps: [
+        {
+          ref: "Pass hierarchy",
+          action: "setChecked",
+          args: [["pass-bloom"]],
+        },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(screen.getByText("Passes").nextElementSibling?.textContent).toBe(
+      "1",
+    );
+  });
+
   test("opens multi-page Command palette and inserts an effect", async () => {
     const user = userEvent.setup();
     render(<ShaderStudio />);
