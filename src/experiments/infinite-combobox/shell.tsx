@@ -75,7 +75,7 @@ export function Shell({
             </svg>
           </Link>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h1 className="font-display text-[26px] leading-7 tracking-[0.01em]">
+            <h1 className="font-display text-[22px] leading-7 tracking-[-0.03em]">
               {title}
             </h1>
             <p className="font-ui text-[13px] leading-4 text-muted-foreground">
@@ -124,7 +124,7 @@ export function Shell({
           </div>
           <CollapsiblePanel className="silk-glass flex w-full shrink-0 flex-col gap-3.5 rounded-sheet p-[18px] lg:w-80 lg:overflow-y-auto">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-display text-[22px] leading-6">
+              <h2 className="font-display text-lg leading-6 tracking-[-0.02em]">
                 {drawer.title}
               </h2>
               <button

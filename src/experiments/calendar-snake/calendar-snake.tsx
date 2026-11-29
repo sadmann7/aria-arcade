@@ -236,7 +236,7 @@ export function CalendarSnake({
         >
           <span aria-hidden="true">←</span> All experiments
         </Link>
-        <h1 className="font-display text-4xl tracking-[0.01em] sm:text-5xl">
+        <h1 className="font-display text-4xl tracking-[-0.04em] sm:text-5xl">
           Calendar Snake
         </h1>
         <p className="max-w-[62ch] text-sm text-pretty text-muted-foreground sm:text-base">

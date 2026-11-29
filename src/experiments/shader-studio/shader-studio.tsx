@@ -214,7 +214,7 @@ export function ShaderStudio() {
             </svg>
           </Link>
           <div className="min-w-0">
-            <h1 className="font-display text-[26px] leading-7 tracking-[0.01em]">
+            <h1 className="font-display text-[22px] leading-7 tracking-[-0.03em]">
               Shader Studio
             </h1>
             <p className="font-ui text-xs leading-4 text-muted-foreground">

@@ -1,12 +1,7 @@
 import "@/styles/globals.css";
 import type { Metadata, Viewport } from "next";
 
-import { Big_Shoulders, Geist, Geist_Mono } from "next/font/google";
-
-const bigShoulders = Big_Shoulders({
-  subsets: ["latin"],
-  variable: "--font-big-shoulders",
-});
+import { Geist, Geist_Mono } from "next/font/google";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -18,9 +13,7 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
-const fontVariables = [bigShoulders, geist, geistMono]
-  .map((font) => font.variable)
-  .join(" ");
+const fontVariables = [geist, geistMono].map((font) => font.variable).join(" ");
 
 export const metadata: Metadata = {
   title: { default: "UI Combo", template: "%s · UI Combo" },

@@ -24,7 +24,7 @@ export function Launcher({ experiments }: LauncherProps) {
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 pt-6 pb-10 sm:gap-16 sm:px-8 sm:pt-8">
         <header className="flex items-center justify-between gap-6 border-b border-border pb-5">
-          <p className="flex items-center gap-3 font-display text-[28px] leading-[30px] tracking-[0.01em]">
+          <p className="flex items-center gap-3 font-display text-[22px] leading-[26px] tracking-[-0.03em]">
             <Mark className="size-[30px] shrink-0" />
             UI Combo
           </p>
@@ -48,7 +48,7 @@ export function Launcher({ experiments }: LauncherProps) {
             </p>
             <h1
               id="launcher-title"
-              className="font-display text-[52px] leading-[54px] tracking-[0.005em] text-balance sm:text-[80px] sm:leading-[80px]"
+              className="font-display text-[44px] leading-[48px] tracking-[-0.04em] text-balance sm:text-[72px] sm:leading-[76px]"
             >
               A playground of{" "}
               <span className="text-primary">UI experiments</span>
@@ -66,7 +66,7 @@ export function Launcher({ experiments }: LauncherProps) {
             <div className="flex items-center gap-5">
               <h2
                 id="launcher-experiments"
-                className="font-display text-[34px] leading-9"
+                className="font-display text-[30px] leading-9 tracking-[-0.03em]"
               >
                 Experiments
               </h2>
@@ -168,7 +168,7 @@ function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
             {preview.art}
           </span>
           <span className="flex flex-col gap-1 bg-background px-2.5 pt-2.5 pb-[11px]">
-            <span className="font-display text-[22px] leading-[22px]">
+            <span className="font-display text-lg leading-[22px] tracking-[-0.02em]">
               {experiment.title}
             </span>
             <span
@@ -198,7 +198,7 @@ function Detail({ experiment }: { experiment: Experiment }) {
         <p className="font-mono text-xs leading-4 tracking-[0.14em] text-primary uppercase">
           {preview.behavior}
         </p>
-        <h3 className="font-display text-[40px] leading-[42px] sm:text-5xl sm:leading-[48px]">
+        <h3 className="font-display text-4xl leading-10 tracking-[-0.04em] sm:text-[40px] sm:leading-[44px]">
           {experiment.title}
         </h3>
         <p className="font-ui text-[17px] leading-[26px] text-secondary-foreground">
