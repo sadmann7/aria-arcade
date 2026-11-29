@@ -97,6 +97,86 @@ export const previews: Record<string, Preview> = {
       </svg>
     ),
   },
+  "find-dungeon": {
+    surface: "#1a1511",
+    isOutlined: true,
+    behavior: "Accordion · beforematch · Tree",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect
+          x="4"
+          y="4"
+          width="96"
+          height="14"
+          fill={ink}
+          stroke="#463a2a"
+          strokeWidth="1.5"
+        />
+        <rect x="10" y="9" width="32" height="4" fill="#6b5e4c" />
+        <rect x="84" y="8" width="10" height="6" fill="#463a2a" />
+
+        <rect
+          x="4"
+          y="22"
+          width="96"
+          height="28"
+          fill="#261f16"
+          stroke={amber}
+          strokeWidth="2"
+        />
+        <rect x="10" y="28" width="44" height="5" fill={amber} />
+        <circle
+          cx="80"
+          cy="36"
+          r="5"
+          fill="none"
+          stroke={amber}
+          strokeWidth="2"
+        />
+        <path d="M84 39L92 45" stroke={amber} strokeWidth="2" />
+        <rect
+          x="10"
+          y="38"
+          width="54"
+          height="4"
+          fill="#ede4d3"
+          fillOpacity="0.65"
+        />
+
+        <rect
+          x="4"
+          y="54"
+          width="46"
+          height="10"
+          fill={ink}
+          stroke={red}
+          strokeWidth="1.5"
+        />
+        <rect x="10" y="57" width="24" height="4" fill={red} />
+
+        <rect
+          x="54"
+          y="54"
+          width="46"
+          height="22"
+          fill={ink}
+          stroke="#c9a96a"
+          strokeWidth="1.5"
+        />
+        <rect x="60" y="59" width="20" height="3.5" fill="#c9a96a" />
+        <rect x="66" y="66" width="26" height="3.5" fill={emerald} />
+        <rect
+          x="4"
+          y="68"
+          width="46"
+          height="8"
+          fill={ink}
+          stroke="#463a2a"
+          strokeWidth="1.5"
+        />
+      </svg>
+    ),
+  },
   "infinite-combobox": {
     surface: amber,
     behavior: "Nested comboboxes · Escape",

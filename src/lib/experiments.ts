@@ -24,6 +24,12 @@ export const experiments: Experiment[] = [
       "Play Freedoom drawn into a UI SDK grid, one cell per pixel, and see what each resolution costs.",
   },
   {
+    slug: "find-dungeon",
+    title: "Ctrl+F Dungeon",
+    description:
+      "500 sealed accordion rooms where Ctrl+F (beforematch) is your torch, greedy searches wake Mimics, and a reorderable Tree is your loot satchel.",
+  },
+  {
     slug: "infinite-combobox",
     title: "Infinite combobox",
     description:
