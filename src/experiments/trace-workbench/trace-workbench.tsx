@@ -40,7 +40,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import { registerTraceAgent } from "./agent";
+import { registerTraceAgent, setTraceSpans } from "./agent";
 import { LogTailer } from "./log-tailer";
 import { PayloadInspector } from "./payload-inspector";
 import { SpanWaterfall } from "./span-waterfall";
@@ -82,12 +82,15 @@ export function TraceWorkbench() {
     "payments-charge",
   );
 
-  React.useEffect(registerTraceAgent, []);
-
   const rawSpans = dataset === "otel" ? OTEL_SPANS : HAR_SPANS;
   const filteredSpans = filterSpans(rawSpans, parseFilterQuery(queryValue));
   const flatFiltered = flattenSpans(filteredSpans);
   const spanById = new Map(flatFiltered.map((span) => [span.value, span]));
+
+  const spanValues = flatFiltered.map((span) => span.value).join(" ");
+
+  React.useEffect(registerTraceAgent, []);
+  React.useEffect(() => setTraceSpans(spanValues.split(" ")), [spanValues]);
 
   const activeSpan =
     (selectedSpanId ? spanById.get(selectedSpanId) : undefined) ??
