@@ -11,6 +11,7 @@ const ink = "#0b0a0d";
 const red = "#e5484d";
 const amber = "#ffc23d";
 const pink = "#ff5fa2";
+const violet = "#a78bfa";
 const sky = "#38bdf8";
 const emerald = "#34d399";
 
@@ -166,6 +167,31 @@ export const previews: Record<string, Preview> = {
         <rect x="42" y="48" width="44" height="8" fill={red} />
         <rect x="54" y="60" width="24" height="8" fill={amber} />
         <rect x="82" y="70" width="16" height="6" fill={ink} />
+      </svg>
+    ),
+  },
+  "shader-studio": {
+    surface: violet,
+    behavior: "Color Picker · Cropper · Tree",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="6" y="6" width="56" height="50" fill={ink} />
+        <circle cx="30" cy="28" r="16" fill={pink} />
+        <circle cx="44" cy="36" r="14" fill={amber} fillOpacity="0.85" />
+        <rect
+          x="16"
+          y="14"
+          width="34"
+          height="28"
+          fill="none"
+          stroke="#f2f0f5"
+          strokeWidth="2"
+          strokeDasharray="4 3"
+        />
+        <rect x="70" y="6" width="28" height="12" fill={ink} />
+        <rect x="70" y="24" width="28" height="12" fill={pink} />
+        <rect x="70" y="42" width="28" height="12" fill={sky} />
+        <rect x="6" y="64" width="92" height="10" fill={ink} />
       </svg>
     ),
   },
