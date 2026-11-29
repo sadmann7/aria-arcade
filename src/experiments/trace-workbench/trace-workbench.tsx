@@ -40,7 +40,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import { registerTraceAgent } from "./agent";
+import { hasWebMcp, registerTraceAgent, setTraceSpans } from "./agent";
 import { LogTailer } from "./log-tailer";
 import { PayloadInspector } from "./payload-inspector";
 import { SpanWaterfall } from "./span-waterfall";
@@ -123,6 +123,19 @@ const KEY_HINTS = [
   { key: "Arrow keys", cap: "↑ ↓ ← →", hint: "Waterfall & Tree" },
 ];
 
+function useSettledValue<T>(value: T, delayMs: number) {
+  const [settled, setSettled] = React.useState(value);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return settled;
+}
+
+function subscribeToNothing() {
+  return () => {};
+}
+
 export function TraceWorkbench() {
   const [dataset, setDataset] = React.useState<DatasetKind>("otel");
   const [queryValue, setQueryValue] = React.useState<TokenInputValue>([]);
@@ -134,16 +147,34 @@ export function TraceWorkbench() {
     "payments-charge",
   );
 
-  React.useEffect(registerTraceAgent, []);
-
   const rawSpans = DATASET_SPANS[dataset];
   const filteredSpans = filterSpans(rawSpans, parseFilterQuery(queryValue));
   const flatFiltered = flattenSpans(filteredSpans);
   const spanById = new Map(flatFiltered.map((span) => [span.value, span]));
 
+  const spanValues = flatFiltered.map((span) => span.value).join(" ");
+
+  const isWebMcp = React.useSyncExternalStore(
+    subscribeToNothing,
+    hasWebMcp,
+    () => false,
+  );
+
+  React.useEffect(registerTraceAgent, []);
+  React.useEffect(() => setTraceSpans(spanValues.split(" ")), [spanValues]);
+
   const activeSpan =
     (selectedSpanId ? spanById.get(selectedSpanId) : undefined) ??
     flatFiltered[0];
+
+  const totalSpanCount = flattenSpans(rawSpans).length;
+  const spanCountMessage =
+    flatFiltered.length === totalSpanCount
+      ? `Showing all ${totalSpanCount} spans`
+      : flatFiltered.length === 0
+        ? "No spans match the query"
+        : `${flatFiltered.length} of ${totalSpanCount} spans match`;
+  const settledSpanCountMessage = useSettledValue(spanCountMessage, 600);
 
   const errorCount = flatFiltered.filter((span) => span.status >= 500).length;
   const totalDurationMs =
@@ -247,6 +278,7 @@ export function TraceWorkbench() {
               controller={tokenController}
               value={queryValue}
               onValueChange={setQueryValue}
+              getTokenDescription={() => "filter"}
               renderToken={(token) => (
                 <TokenInputToken className="mx-0.5 inline-flex items-center gap-1 rounded-[6px] border border-primary/40 bg-primary/20 px-1.5 py-0.5 font-mono text-xs text-foreground">
                   <span>{token.label}</span>
@@ -283,6 +315,9 @@ export function TraceWorkbench() {
               </TriggerMenu>
             </TokenInput>
           </Field>
+          <p role="status" className="sr-only">
+            {settledSpanCountMessage}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -305,6 +340,7 @@ export function TraceWorkbench() {
             </Button>
           ))}
           <Button
+            data-agent-confirm="Removes every chip and word from the trace query."
             onClick={() => tokenController.clear()}
             className="rounded-control border border-border bg-white/5 px-2.5 py-1.5 font-ui text-xs text-secondary-foreground hover:bg-white/10 hover:text-foreground"
           >
@@ -439,7 +475,9 @@ export function TraceWorkbench() {
           ))}
         </ul>
         <span className="font-mono text-xs text-muted-foreground">
-          WebMCP &amp; window.traceAgent active
+          {isWebMcp
+            ? "WebMCP & window.traceAgent ready"
+            : "window.traceAgent ready"}
         </span>
       </footer>
     </main>

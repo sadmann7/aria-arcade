@@ -21,11 +21,16 @@ const LEVEL_CLASS: Record<LogEntry["level"], string> = {
   info: "text-sky-400",
 };
 
+function describeLogEntry(entry: LogEntry) {
+  return `${entry.timestamp}, ${entry.level}, ${entry.service}, ${entry.message}`;
+}
+
 export function LogTailer() {
   const headingId = React.useId();
   const [logs, setLogs] = React.useState<LogEntry[]>(INITIAL_LOGS);
   const [isStreaming, setIsStreaming] = React.useState(false);
   const [isErrorsOnly, setIsErrorsOnly] = React.useState(false);
+  const [announcement, setAnnouncement] = React.useState("");
   const sequenceRef = React.useRef(INITIAL_LOGS.length + 1);
 
   React.useEffect(() => {
@@ -33,6 +38,7 @@ export function LogTailer() {
     const timer = setInterval(() => {
       const next = createLogEntry(sequenceRef.current++);
       setLogs((current) => [...current.slice(-119), next]);
+      if (next.level === "error") setAnnouncement(describeLogEntry(next));
     }, 900);
     return () => clearInterval(timer);
   }, [isStreaming]);
@@ -47,6 +53,7 @@ export function LogTailer() {
       createLogEntry(sequenceRef.current++, true),
     ];
     setLogs((current) => [...current.slice(-118), ...burst]);
+    setAnnouncement(burst.map(describeLogEntry).join(". "));
   }
 
   return (
@@ -92,6 +99,7 @@ export function LogTailer() {
           </Field>
 
           <Button
+            data-agent-confirm="Adds two error lines to the live log."
             onClick={emitErrorBurst}
             className="rounded-control border border-destructive/40 bg-destructive/15 px-2.5 py-1 font-ui text-xs font-medium text-foreground hover:bg-destructive/25"
           >
@@ -107,6 +115,7 @@ export function LogTailer() {
       >
         <ScrollAreaViewport
           role="log"
+          aria-live="off"
           aria-labelledby={headingId}
           className="h-full w-full p-2.5"
         >
@@ -118,11 +127,16 @@ export function LogTailer() {
               >
                 <span className="text-muted-foreground tabular-nums">
                   {entry.timestamp}
+                  <span className="sr-only">,</span>
                 </span>
                 <span className={`uppercase ${LEVEL_CLASS[entry.level]}`}>
                   {entry.level}
+                  <span className="sr-only">,</span>
                 </span>
-                <span className="truncate text-primary">{entry.service}</span>
+                <span className="truncate text-primary">
+                  {entry.service}
+                  <span className="sr-only">,</span>
+                </span>
                 <span className="text-foreground">{entry.message}</span>
               </div>
             ))}
@@ -138,6 +152,9 @@ export function LogTailer() {
           Jump to latest
         </ScrollAreaScrollToEnd>
       </ScrollArea>
+      <div role="status" className="sr-only">
+        {announcement}
+      </div>
     </>
   );
 }

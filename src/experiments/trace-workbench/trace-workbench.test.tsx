@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
-import { afterEach, beforeAll, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { TraceWorkbench } from "./trace-workbench";
 
@@ -38,7 +38,12 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
+
+function getTraceAgent() {
+  return (window as unknown as { traceAgent: typeof agent }).traceAgent;
+}
 
 describe("TraceWorkbench", () => {
   test("names every control and lets an agent inspect traces and filter logs", async () => {
@@ -71,7 +76,8 @@ describe("TraceWorkbench", () => {
       );
     }
 
-    const result = await agent.act({
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const result = await getTraceAgent().act({
       steps: [
         { ref: "Dataset mode", action: "setValue", args: ["har"] },
         { ref: "Span waterfall", action: "setValue", args: ["har-recs"] },
@@ -158,5 +164,136 @@ describe("TraceWorkbench", () => {
     ).toBeDefined();
     expect(screen.queryByRole("heading", { name: "GET /studio" })).toBeNull();
     expect(screen.getByText("No span matches the query.")).toBeDefined();
+  });
+
+  test("announces how many spans the query matches", async () => {
+    const user = userEvent.setup();
+    render(<TraceWorkbench />);
+    const spanStatus = screen.getByText("Showing all 9 spans");
+
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) status:5xx/i }),
+    );
+    await waitFor(() =>
+      expect(spanStatus.textContent).toBe("3 of 9 spans match"),
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) service:api/i }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) >200ms/i }),
+    );
+    await user.click(screen.getByRole("textbox", { name: "Trace query" }));
+    await user.keyboard(" zzz");
+    await waitFor(() =>
+      expect(spanStatus.textContent).toBe("No spans match the query"),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Clear query" }));
+    await waitFor(() =>
+      expect(spanStatus.textContent).toBe("Showing all 9 spans"),
+    );
+  });
+
+  test("reads log lines field by field and announces only error bursts", async () => {
+    const user = userEvent.setup();
+    render(<TraceWorkbench />);
+    const log = screen.getByRole("log", { name: "Live log tailer" });
+    expect(log.getAttribute("aria-live")).toBe("off");
+    expect(log.textContent).toContain(
+      "12:04:11.004,info,edge,POST /v2/checkout accepted",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Emit error burst" }));
+    const logStatus = screen
+      .getAllByRole("status")
+      .find((status) => status.textContent?.includes(", error, "));
+    expect(logStatus?.textContent).toMatch(
+      /^12:04:\d\d\.\d{3}, error, \w+, .+\. 12:04:\d\d\.\d{3}, error, /,
+    );
+  });
+
+  test("refuses an agent that asks for a span the waterfall doesn't show", async () => {
+    render(<TraceWorkbench />);
+    const traceAgent = getTraceAgent();
+
+    for (const value of ["zzz-unknown", "har-recs"]) {
+      const result = await traceAgent.act({
+        steps: [{ ref: "Span waterfall", action: "setValue", args: [value] }],
+      });
+      expect(result.ok).toBe(false);
+    }
+    expect(
+      screen.getByRole("heading", { name: "payments.captureIntent" }),
+    ).toBeDefined();
+
+    const known = await traceAgent.act({
+      steps: [
+        { ref: "Span waterfall", action: "setValue", args: ["auth-verify"] },
+      ],
+    });
+    expect(known.ok, known.error?.message).toBe(true);
+    expect(
+      screen.getByRole("heading", { name: "auth.verifySession" }),
+    ).toBeDefined();
+  });
+
+  test("keeps the selected span when a change names an unknown one", async () => {
+    render(<TraceWorkbench />);
+    const result = await agent.act({
+      steps: [
+        { ref: "Span waterfall", action: "setValue", args: ["zzz-unknown"] },
+      ],
+    });
+    expect(result.steps[0]?.result).toBe(false);
+    expect(
+      screen.getByRole("heading", { name: "payments.captureIntent" }),
+    ).toBeDefined();
+  });
+
+  test("asks a person before an agent clears the query", async () => {
+    const user = userEvent.setup();
+    render(<TraceWorkbench />);
+    await user.click(
+      screen.getByRole("button", { name: /^(chip|add) status:5xx/i }),
+    );
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const refused = await getTraceAgent().act({
+      steps: [{ ref: "Clear query", action: "press" }],
+    });
+    expect(confirm).toHaveBeenCalledWith(
+      "Removes every chip and word from the trace query.",
+    );
+    expect(refused.ok).toBe(false);
+    expect(screen.queryByText("auth.verifySession")).toBeNull();
+
+    confirm.mockReturnValue(true);
+    const allowed = await getTraceAgent().act({
+      steps: [{ ref: "Clear query", action: "press" }],
+    });
+    expect(allowed.ok, allowed.error?.message).toBe(true);
+    expect(screen.getByText("auth.verifySession")).toBeDefined();
+  });
+
+  test("marks the controls that wipe the person's view", () => {
+    render(<TraceWorkbench />);
+    const marked = agent
+      .snapshot()
+      .filter((entry) => entry.confirm)
+      .map((entry) => entry.label);
+    expect(marked).toEqual(
+      expect.arrayContaining([
+        "Clear query",
+        "Reset window",
+        "Emit error burst",
+      ]),
+    );
+  });
+
+  test("names only the agent bridge when the browser has no WebMCP", () => {
+    render(<TraceWorkbench />);
+    expect(screen.getByText("window.traceAgent ready")).toBeDefined();
   });
 });
