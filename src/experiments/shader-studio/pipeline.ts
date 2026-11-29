@@ -181,6 +181,10 @@ export const SHADER_PRESETS: ShaderPreset[] = [
   },
 ];
 
+export function presetConfirm(preset: ShaderPreset) {
+  return `Replaces your texture, uniforms, passes and shader code with the ${preset.label} preset`;
+}
+
 export const DEFAULT_CROP: Required<ImageCrop> = {
   x: 64,
   y: 40,
