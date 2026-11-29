@@ -193,7 +193,10 @@ it("shows the same paused state on the screen, the button and the hint", () => {
   expect(sent.at(-1)).toEqual({ type: "pause", isPaused: false });
   expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
 
-  act(() => screen.getByRole("button", { name: "Pause" }).click());
+  const pause = screen.getByRole("button", { name: "Pause" });
+  expect(fireEvent.mouseDown(pause)).toBe(false);
+  act(() => pause.click());
+  expect(document.activeElement).toBe(cell);
   expect(sent.at(-1)).toEqual({ type: "pause", isPaused: true });
   expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
   expect(
