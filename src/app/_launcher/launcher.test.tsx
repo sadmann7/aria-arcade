@@ -65,6 +65,39 @@ it("moves between cartridges with the arrow keys, Home and End", async () => {
   expect(document.activeElement).toBe(links.at(-1));
 });
 
+it("browses with the arrow keys before anything has focus", async () => {
+  const user = userEvent.setup();
+  render(<Launcher experiments={experiments} />);
+  const links = cartridges();
+
+  await user.keyboard("{ArrowRight}");
+  expect(document.activeElement).toBe(links[1]);
+
+  act(() => (document.activeElement as HTMLElement).blur());
+  await user.keyboard("{ArrowLeft}");
+  expect(document.activeElement).toBe(links[0]);
+});
+
+it("plays the active cartridge with Enter before anything has focus", async () => {
+  const user = userEvent.setup();
+  render(<Launcher experiments={experiments} />);
+  const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
+  cartridges()[0]?.addEventListener("click", onClick);
+
+  await user.keyboard("{Enter}");
+  expect(onClick).toHaveBeenCalledOnce();
+});
+
+it("leaves the arrow keys alone while another control has focus", async () => {
+  const user = userEvent.setup();
+  render(<Launcher experiments={experiments} />);
+  const play = screen.getByRole("link", { name: /^Play / });
+
+  act(() => play.focus());
+  await user.keyboard("{ArrowRight}");
+  expect(document.activeElement).toBe(play);
+});
+
 it("keeps the shelf to one tab stop", async () => {
   const user = userEvent.setup();
   render(<Launcher experiments={experiments} />);
