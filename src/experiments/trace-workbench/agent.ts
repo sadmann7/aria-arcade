@@ -22,12 +22,28 @@ export function setTraceSpans(values: string[]) {
   shownSpans = new Set(values);
 }
 
+// A WebMCP step passes through both allows, so a person answers it once.
+const approvedSteps = new WeakSet<AgentAction>();
+
+function askPerson(step: AgentAction) {
+  if (!step.confirm || approvedSteps.has(step)) return true;
+  const isApproved = window.confirm(step.confirm);
+  if (isApproved) approvedSteps.add(step);
+  return isApproved;
+}
+
+export function hasWebMcp() {
+  const registry = (document as { modelContext?: { registerTool?: unknown } })
+    .modelContext;
+  return typeof registry?.registerTool === "function";
+}
+
 export function registerTraceAgent() {
   agent ??= createAgent({
-    allow: (step) => !isUnknownSpan(step, shownSpans),
+    allow: (step) => !isUnknownSpan(step, shownSpans) && askPerson(step),
   });
   Object.assign(window, { traceAgent: agent });
-  const unregister = registerTools(agent, { allow: (step) => !step.confirm });
+  const unregister = registerTools(agent, { allow: askPerson });
   return () => {
     unregister();
     Reflect.deleteProperty(window, "traceAgent");
