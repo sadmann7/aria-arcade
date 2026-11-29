@@ -79,9 +79,11 @@ export function PayloadInspector({ span }: { span: TraceSpan | undefined }) {
       </div>
 
       <div className="rounded-control border border-divider bg-background/70 px-2.5 py-2 font-mono text-[11px] text-secondary-foreground">
-        {selected
-          ? (tree.details[selected] ?? selected)
-          : "Select a payload entry to inspect its value."}
+        {!span
+          ? "No span matches the query."
+          : selected
+            ? (tree.details[selected] ?? selected)
+            : "Select a payload entry to inspect its value."}
       </div>
     </>
   );

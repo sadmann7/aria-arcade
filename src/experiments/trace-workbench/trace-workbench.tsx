@@ -54,15 +54,63 @@ import {
   parseFilterQuery,
   SERVICE_SUGGESTIONS,
   STATUS_SUGGESTIONS,
+  type TraceSpan,
 } from "./traces";
 
 const FULL_WINDOW: [number, number] = [0, 1000];
 
-const QUERY_TRIGGERS: TriggerDefinition[] = [
-  { char: "@", type: "service", items: SERVICE_SUGGESTIONS },
-  { char: "#", type: "status", items: STATUS_SUGGESTIONS },
-  { char: ">", type: "latency", items: LATENCY_SUGGESTIONS },
-];
+const DATASET_SPANS: Record<DatasetKind, TraceSpan[]> = {
+  otel: OTEL_SPANS,
+  har: HAR_SPANS,
+};
+
+const DATASET_SERVICES: Record<DatasetKind, Set<string>> = {
+  otel: new Set(flattenSpans(OTEL_SPANS).map((span) => span.service)),
+  har: new Set(flattenSpans(HAR_SPANS).map((span) => span.service)),
+};
+
+const QUERY_TRIGGERS: Record<DatasetKind, TriggerDefinition[]> = {
+  otel: queryTriggers("otel"),
+  har: queryTriggers("har"),
+};
+
+const PRESET_CHIPS = [
+  { type: "service", value: "api", label: "service:api", tone: "neutral" },
+  { type: "status", value: "5xx", label: "status:5xx", tone: "error" },
+  { type: "latency", value: "200", label: ">200ms", tone: "latency" },
+] as const;
+
+const PRESET_TONE_CLASS = {
+  neutral: "border-border bg-white/5 hover:bg-white/10",
+  error: "border-destructive/40 bg-destructive/15 hover:bg-destructive/25",
+  latency: "border-accent/40 bg-accent/15 hover:bg-accent/25",
+};
+
+function queryTriggers(dataset: DatasetKind): TriggerDefinition[] {
+  return [
+    {
+      char: "@",
+      type: "service",
+      items: SERVICE_SUGGESTIONS.filter((item) =>
+        DATASET_SERVICES[dataset].has(item.value),
+      ),
+    },
+    { char: "#", type: "status", items: STATUS_SUGGESTIONS },
+    { char: ">", type: "latency", items: LATENCY_SUGGESTIONS },
+  ];
+}
+
+function keepDatasetChips(
+  value: TokenInputValue,
+  dataset: DatasetKind,
+): TokenInputValue {
+  return value.filter(
+    (segment) =>
+      typeof segment === "string" ||
+      segment.type !== "service" ||
+      DATASET_SERVICES[dataset].has(segment.value),
+  );
+}
 
 const KEY_HINTS = [
   { key: "At sign", cap: "@", hint: "Service chip" },
@@ -84,15 +132,14 @@ export function TraceWorkbench() {
 
   React.useEffect(registerTraceAgent, []);
 
-  const rawSpans = dataset === "otel" ? OTEL_SPANS : HAR_SPANS;
+  const rawSpans = DATASET_SPANS[dataset];
   const filteredSpans = filterSpans(rawSpans, parseFilterQuery(queryValue));
   const flatFiltered = flattenSpans(filteredSpans);
   const spanById = new Map(flatFiltered.map((span) => [span.value, span]));
 
   const activeSpan =
     (selectedSpanId ? spanById.get(selectedSpanId) : undefined) ??
-    flatFiltered[0] ??
-    rawSpans[0];
+    flatFiltered[0];
 
   const errorCount = flatFiltered.filter((span) => span.status >= 500).length;
   const totalDurationMs =
@@ -104,15 +151,8 @@ export function TraceWorkbench() {
   function switchDataset(next: string | null) {
     if (next !== "otel" && next !== "har") return;
     setDataset(next);
+    setQueryValue((current) => keepDatasetChips(current, next));
     setSelectedSpanId(next === "otel" ? "payments-charge" : "har-recs");
-  }
-
-  function insertChip(
-    type: "service" | "status" | "latency",
-    value: string,
-    label: string,
-  ) {
-    tokenController.insert({ type, value, label }, { at: "end" });
   }
 
   return (
@@ -216,7 +256,7 @@ export function TraceWorkbench() {
                 placeholder="Type @service, #status, >latency, or span text…"
                 className="min-h-9 w-full rounded-control border border-border bg-background/80 px-3 py-1.5 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-empty:before:pointer-events-none data-empty:before:text-muted-foreground data-empty:before:content-[attr(aria-placeholder)]"
               />
-              <TriggerMenu triggers={QUERY_TRIGGERS}>
+              <TriggerMenu triggers={QUERY_TRIGGERS[dataset]}>
                 <TriggerMenuContent className="silk-popup z-50 min-w-52 p-1">
                   <TriggerMenuEmpty className="px-2.5 py-2 font-mono text-xs text-muted-foreground">
                     No matching filter chips
@@ -242,24 +282,24 @@ export function TraceWorkbench() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            onClick={() => insertChip("service", "api", "service:api")}
-            className="rounded-control border border-border bg-white/5 px-2.5 py-1.5 font-mono text-xs text-foreground hover:bg-white/10"
-          >
-            Chip service:api
-          </Button>
-          <Button
-            onClick={() => insertChip("status", "5xx", "status:5xx")}
-            className="rounded-control border border-destructive/40 bg-destructive/15 px-2.5 py-1.5 font-mono text-xs text-foreground hover:bg-destructive/25"
-          >
-            Chip status:5xx
-          </Button>
-          <Button
-            onClick={() => insertChip("latency", "200", ">200ms")}
-            className="rounded-control border border-accent/40 bg-accent/15 px-2.5 py-1.5 font-mono text-xs text-foreground hover:bg-accent/25"
-          >
-            Chip &gt;200ms
-          </Button>
+          {PRESET_CHIPS.map((chip) => (
+            <Button
+              key={chip.label}
+              aria-label={`Add ${chip.label} filter`}
+              onClick={() =>
+                tokenController.insert(
+                  { type: chip.type, value: chip.value, label: chip.label },
+                  { at: "end" },
+                )
+              }
+              className={`rounded-control border px-2.5 py-1.5 font-mono text-xs text-foreground ${PRESET_TONE_CLASS[chip.tone]}`}
+            >
+              <span aria-hidden="true" className="text-muted-foreground">
+                +{" "}
+              </span>
+              {chip.label}
+            </Button>
+          ))}
           <Button
             onClick={() => tokenController.clear()}
             className="rounded-control border border-border bg-white/5 px-2.5 py-1.5 font-ui text-xs text-secondary-foreground hover:bg-white/10 hover:text-foreground"
