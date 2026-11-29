@@ -12,6 +12,7 @@ const red = "#e5484d";
 const amber = "#ffc23d";
 const pink = "#ff5fa2";
 const sky = "#38bdf8";
+const emerald = "#34d399";
 
 const doomGridCells = [
   [0.25, 0.5, 1, 1, 0.5, 0.25],
@@ -126,6 +127,29 @@ export const previews: Record<string, Preview> = {
         <rect x="52" y="72" width="4" height="4" fill={ink} />
         <rect x="60" y="72" width="4" height="4" fill={ink} />
         <rect x="68" y="72" width="4" height="4" fill={ink} />
+      </svg>
+    ),
+  },
+  "chiptune-daw": {
+    surface: emerald,
+    behavior: "Waterfall · Toggles · Agent",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="4" y="6" width="96" height="8" fill={ink} />
+        <rect x="10" y="20" width="44" height="8" fill={ink} />
+        <rect x="60" y="20" width="34" height="8" fill={pink} />
+        <rect x="18" y="33" width="58" height="8" fill={ink} />
+        <g fill={ink}>
+          <rect x="4" y="50" width="12" height="12" />
+          <rect x="20" y="50" width="12" height="12" fillOpacity="0.22" />
+          <rect x="36" y="50" width="12" height="12" />
+          <rect x="52" y="50" width="12" height="12" fill={amber} />
+          <rect x="68" y="50" width="12" height="12" />
+          <rect x="84" y="50" width="12" height="12" fillOpacity="0.22" />
+          <rect x="4" y="66" width="12" height="10" fill={pink} />
+          <rect x="36" y="66" width="12" height="10" />
+          <rect x="68" y="66" width="12" height="10" fill={pink} />
+        </g>
       </svg>
     ),
   },
