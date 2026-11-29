@@ -182,20 +182,30 @@ describe("MenuTetris", () => {
   test("Tab switches to clearing and Escape switches back to steering", async () => {
     const user = await setup(armedBottom());
     expect(board().dataset.mode).toBe("steer");
-    expect(screen.getByText("1 armed row. Tab to clear.")).not.toBeNull();
+    expect(screen.getByText("Row full!")).not.toBeNull();
+    expect(
+      screen.getByText(/^Full rows don't vanish on their own here\. Press Tab/),
+    ).not.toBeNull();
 
     await user.tab();
     await flush();
     expect(board().dataset.mode).toBe("clear");
     expect(focusedCell()).toBe("Bold, row 1, column 1, visited");
-    expect(
-      screen.getByText("Clearing. The piece waits. Escape to steer."),
-    ).not.toBeNull();
+    expect(screen.getByText(/1 of 10 done\./)).not.toBeNull();
 
     await user.keyboard("{Escape}");
     await flush();
     expect(document.activeElement).toBe(board());
     expect(board().dataset.mode).toBe("steer");
+  });
+
+  test("the button under a full row's explanation starts clearing it", async () => {
+    const user = await setup(armedBottom());
+    await user.click(screen.getByRole("button", { name: "Clear the row" }));
+    await flush();
+    expect(board().dataset.mode).toBe("clear");
+    expect(focusedCell()).toMatch(/row 1, column 1/);
+    expect(screen.queryByRole("button", { name: "Clear the row" })).toBeNull();
   });
 
   test("the clear rows button moves focus into the armed row", async () => {
@@ -232,7 +242,7 @@ describe("MenuTetris", () => {
     await user.keyboard("{ArrowRight}{ArrowRight}");
     await flush();
     expect(focusedCell()).toBe("Flag, row 1, column 9, visited");
-    expect(screen.queryByText("1 armed row. Tab to clear.")).toBeNull();
+    expect(screen.getByText(/9 of 10 done\./)).not.toBeNull();
 
     await user.keyboard("{ArrowRight}");
     await flush();
@@ -330,7 +340,7 @@ describe("MenuTetris", () => {
         ],
       ]),
     );
-    expect(screen.getByText("2 armed rows. Tab to clear.")).not.toBeNull();
+    expect(screen.getByText("2 full rows")).not.toBeNull();
 
     await user.tab();
     await user.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
