@@ -12,9 +12,8 @@ function askPerson(step: AgentStep) {
 }
 
 export function hasWebMcp() {
-  const context =
-    (document as { modelContext?: { registerTool?: unknown } }).modelContext ??
-    (navigator as { modelContext?: { registerTool?: unknown } }).modelContext;
+  const context = (document as { modelContext?: { registerTool?: unknown } })
+    .modelContext;
   return typeof context?.registerTool === "function";
 }
 
