@@ -12,6 +12,12 @@ export const experiments: Experiment[] = [
       "Snake played in a calendar. The head is the focused date, the body is the selection, and meetings get in the way.",
   },
   {
+    slug: "chiptune-daw",
+    title: "Chiptune DAW",
+    description:
+      "Browser beatmaker and 8-bit synth. Arrange tracks on a Waterfall, punch 16-step drums, sculpt ADSR and EQ, and let an AI agent jam through the controls.",
+  },
+  {
     slug: "doom-grid",
     title: "Doom grid",
     description:
@@ -34,5 +40,17 @@ export const experiments: Experiment[] = [
     title: "Motion Editor",
     description:
       "Animate SVG compositions with a Waterfall keyframe tracklist, Timeline scene markers, an Image Cropper camera viewport, and a Drawer easing shelf.",
+  },
+  {
+    slug: "shader-studio",
+    title: "Shader Studio",
+    description:
+      "Compose procedural CSS filter shaders with 2D Color Pickers, sample UV regions with Image Cropper, toggle passes in a Tree, and edit with Trigger Menu and Command.",
+  },
+  {
+    slug: "trace-workbench",
+    title: "Trace Workbench",
+    description:
+      "Inspect OpenTelemetry spans and HAR requests on a Waterfall, filter with Token Input chips, explore payloads in a Tree, and tail live logs.",
   },
 ];
