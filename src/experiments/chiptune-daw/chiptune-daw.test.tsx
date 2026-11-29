@@ -137,6 +137,31 @@ describe("ChiptuneDaw", () => {
     expect(said).toEqual(["Muted", "Unmuted", "136 BPM", "140 BPM"]);
   });
 
+  test("plays and stops with P from a focused step or jam button", async () => {
+    const user = userEvent.setup();
+    render(<ChiptuneDaw />);
+    const playToggle = screen.getByRole("button", { name: "Play" });
+    expect(playToggle.getAttribute("aria-keyshortcuts")).toBe("P");
+
+    screen.getByRole("button", { name: "Kick 2" }).focus();
+    await user.keyboard("p");
+    expect(playToggle.getAttribute("aria-pressed")).toBe("true");
+
+    screen.getByRole("button", { name: "Jam boss rush" }).focus();
+    await user.keyboard("p");
+    expect(playToggle.getAttribute("aria-pressed")).toBe("false");
+    expect(said).toEqual(["Playing", "Stopped"]);
+  });
+
+  test("announces playback when Play is pressed with Enter", async () => {
+    const user = userEvent.setup();
+    render(<ChiptuneDaw />);
+    screen.getByRole("button", { name: "Play" }).focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard("{Enter}");
+    expect(said).toEqual(["Playing", "Stopped"]);
+  });
+
   test("runs the in-page AI agent jam routine via createAgent", async () => {
     const user = userEvent.setup();
     render(<ChiptuneDaw />);
@@ -149,5 +174,23 @@ describe("ChiptuneDaw", () => {
       expect.stringContaining('Agent executed "Jam boss rush"'),
     ]);
     expect(screen.getByText("148 BPM")).toBeDefined();
+  });
+
+  test("reports a jam's changes to agents and drops the stale preset name", async () => {
+    render(<ChiptuneDaw />);
+    const presetTrigger = screen.getByRole("combobox", {
+      name: "Pattern preset",
+    });
+    expect(presetTrigger.textContent).toContain("Arcade Boss");
+
+    const result = await agent.act({
+      steps: [{ ref: "Jam acid funk", action: "press" }],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(result.steps[0]?.result).not.toMatch(/still running/);
+    expect(result.steps[0]?.changes?.map((change) => change.label)).toEqual(
+      expect.arrayContaining(["Tempo BPM", "Snare steps"]),
+    );
+    expect(presetTrigger.textContent).toContain("Custom pattern");
   });
 });
