@@ -175,4 +175,22 @@ describe("ChiptuneDaw", () => {
     ]);
     expect(screen.getByText("148 BPM")).toBeDefined();
   });
+
+  test("reports a jam's changes to agents and drops the stale preset name", async () => {
+    render(<ChiptuneDaw />);
+    const presetTrigger = screen.getByRole("combobox", {
+      name: "Pattern preset",
+    });
+    expect(presetTrigger.textContent).toContain("Arcade Boss");
+
+    const result = await agent.act({
+      steps: [{ ref: "Jam acid funk", action: "press" }],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(result.steps[0]?.result).not.toMatch(/still running/);
+    expect(result.steps[0]?.changes?.map((change) => change.label)).toEqual(
+      expect.arrayContaining(["Tempo BPM", "Snare steps"]),
+    );
+    expect(presetTrigger.textContent).toContain("Custom pattern");
+  });
 });
