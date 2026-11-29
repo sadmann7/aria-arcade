@@ -86,14 +86,14 @@ it("shows the focused cartridge in the detail panel", async () => {
 it("keeps the detail panel on the focused cartridge while the pointer hovers another", async () => {
   const user = userEvent.setup();
   render(<Launcher experiments={experiments} />);
-  const [first, , third] = experiments;
-  if (!first || !third) throw new Error("Needs three experiments.");
+  const [, second, third] = experiments;
+  if (!second || !third) throw new Error("Needs three experiments.");
 
-  act(() => cartridges()[0]?.focus());
+  act(() => cartridges()[1]?.focus());
   await user.hover(cartridges()[2] as HTMLElement);
   expect(
-    screen.getByRole("link", { name: `Play ${first.title}` }),
-  ).toHaveProperty("pathname", `/${first.slug}`);
+    screen.getByRole("link", { name: `Play ${second.title}` }),
+  ).toHaveProperty("pathname", `/${second.slug}`);
   expect(
     screen.queryByRole("link", { name: `Play ${third.title}` }),
   ).toBeNull();

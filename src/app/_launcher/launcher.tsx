@@ -157,7 +157,7 @@ function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
       aria-describedby={`launcher-${experiment.slug}`}
       data-active={isActive ? "" : undefined}
       onFocus={onActivate}
-      className={`group relative flex h-[272px] w-[196px] shrink-0 bg-input outline-none hover:-translate-y-2 hover:bg-primary/60 data-active:-translate-y-4 data-active:bg-primary data-active:focus-visible:bg-ring motion-safe:transition-[translate,background-color] motion-safe:duration-200 ${cartridgeShape}`}
+      className={`group relative flex h-[272px] w-[196px] shrink-0 bg-input outline-none hover:bg-primary/60 data-active:-translate-y-4 data-active:bg-primary data-active:focus-visible:bg-ring motion-safe:transition-[translate,background-color] motion-safe:duration-200 ${cartridgeShape}`}
     >
       <span
         className={`absolute inset-px flex flex-col gap-3 bg-card px-3.5 py-3 group-focus-visible:inset-[2px] ${cartridgeShape}`}
