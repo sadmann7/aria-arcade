@@ -20,6 +20,7 @@ import { createPixelGridController, pixelKey, rowKey } from "./pixel-grid";
 import {
   PixelGridCanvas,
   PixelGridCell,
+  PixelGridRange,
   PixelGridRoot,
   PixelGridRow,
 } from "./pixel-grid-parts";
@@ -153,6 +154,11 @@ export function DoomGrid() {
     [painter],
   );
 
+  const read = React.useCallback(
+    ({ row, col }: GridCell) => hexColor(painter.colorAt(row, col)),
+    [painter],
+  );
+
   const changeColumns = (value: number) => {
     if (value === columns) return;
     buildStart.current = performance.now();
@@ -186,7 +192,7 @@ export function DoomGrid() {
     : !hasFrame
       ? "Loading Freedoom…"
       : isPaused
-        ? "Paused. Arrow keys move between pixels; P plays again."
+        ? "Paused. Arrows move between pixels, Shift or a drag selects them; P plays again."
         : isFocused
           ? null
           : "Click the screen or tab to it to play.";
@@ -311,6 +317,7 @@ export function DoomGrid() {
                 rows={rows}
                 controller={controller}
                 describe={describe}
+                read={read}
               />
             )}
             {showsGrid ? (
@@ -410,6 +417,7 @@ interface PixelGridProps {
   rows: number;
   controller: ReturnType<typeof createPixelGridController>;
   describe: (cell: GridCell) => string;
+  read: (cell: GridCell) => string;
 }
 
 const PixelGrid = React.memo(function PixelGrid({
@@ -417,6 +425,7 @@ const PixelGrid = React.memo(function PixelGrid({
   rows,
   controller,
   describe,
+  read,
 }: PixelGridProps) {
   const [shown, setShown] = React.useState({ current: 0, previous: 0 });
   const rowIndexes = [...new Set([shown.previous, shown.current])].toSorted(
@@ -434,6 +443,7 @@ const PixelGrid = React.memo(function PixelGrid({
       columns={columns}
       controller={controller}
       describe={describe}
+      read={read}
       reveal={reveal}
       aria-label={`Doom screen, ${resolutionLabel(columns)}`}
       style={
@@ -445,6 +455,7 @@ const PixelGrid = React.memo(function PixelGrid({
       className="relative isolate size-full"
     >
       <PixelGridCanvas className="pointer-events-none absolute inset-0 -z-10 size-full [image-rendering:pixelated]" />
+      <PixelGridRange className="pointer-events-none absolute z-20 hidden bg-primary/20 outline-2 -outline-offset-1 outline-primary outline-solid group-data-paused:block" />
       {rowIndexes.map((row) => (
         <PixelGridRow
           key={row}

@@ -429,3 +429,100 @@ it("focuses the pixel under a press on a row that isn't mounted", async () => {
     ),
   );
 });
+
+function rangeBox() {
+  const box = document.querySelector<HTMLElement>(
+    '[data-slot="pixel-grid-range"]',
+  );
+  if (!box) throw new Error("No range.");
+  return box;
+}
+
+function pauseOnFirstCell() {
+  const cell = screen.getAllByRole("gridcell")[0];
+  if (!cell) throw new Error("No cells.");
+  act(() => cell.focus());
+  fireEvent.keyDown(cell, { key: "p", code: "KeyP" });
+  return cell;
+}
+
+it("selects a block of pixels with Shift and the arrows and copies their colors", async () => {
+  render(<DoomGrid />);
+  await sendFrame(0x102030, 1);
+  const cell = pauseOnFirstCell();
+  expect(screen.getByRole("grid").getAttribute("aria-multiselectable")).toBe(
+    "true",
+  );
+  expect(rangeBox().style.display).toBe("none");
+  fireEvent.keyDown(cell, {
+    key: "ArrowRight",
+    code: "ArrowRight",
+    shiftKey: true,
+  });
+  fireEvent.keyDown(cell, {
+    key: "ArrowRight",
+    code: "ArrowRight",
+    shiftKey: true,
+  });
+  fireEvent.keyDown(cell, {
+    key: "ArrowDown",
+    code: "ArrowDown",
+    shiftKey: true,
+  });
+  expect(document.activeElement).toBe(cell);
+  const selected = screen
+    .getAllByRole("gridcell")
+    .filter((each) => each.getAttribute("aria-selected") === "true");
+  expect(selected).toHaveLength(3);
+  const { style } = rangeBox();
+  expect(style.display).toBe("");
+  expect(style.top).toBe("0%");
+  expect(style.left).toBe("0%");
+  expect(style.height).toBe("1%");
+  expect(style.width).toBe(`${(3 * 100) / 320}%`);
+  const setData = vi.fn();
+  const copy = new Event("copy", { bubbles: true, cancelable: true });
+  Object.assign(copy, { clipboardData: { setData } });
+  fireEvent(cell, copy);
+  expect(copy.defaultPrevented).toBe(true);
+  expect(setData).toHaveBeenCalledWith(
+    "text/plain",
+    "#102030\t#102030\t#102030\n#102030\t#102030\t#102030",
+  );
+});
+
+it("selects every pixel with Control+A and clears with Escape", () => {
+  render(<DoomGrid />);
+  const cell = pauseOnFirstCell();
+  fireEvent.keyDown(cell, { key: "a", code: "KeyA", ctrlKey: true });
+  expect(rangeBox().style.width).toBe("100%");
+  expect(rangeBox().style.height).toBe("100%");
+  fireEvent.keyDown(cell, { key: "Escape", code: "Escape" });
+  expect(rangeBox().style.display).toBe("none");
+  expect(sent.some((message) => message.type === "key")).toBe(false);
+});
+
+it("drags a range across rows that aren't mounted", async () => {
+  render(<DoomGrid />);
+  pauseOnFirstCell();
+  const grid = screen.getByRole("grid");
+  grid.getBoundingClientRect = () =>
+    ({ top: 0, left: 0, width: 1600, height: 1000 }) as DOMRect;
+  fireEvent.pointerDown(grid, { clientX: 805, clientY: 455, button: 0 });
+  await vi.waitFor(() =>
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(
+      "#000000, row 92, column 162",
+    ),
+  );
+  fireEvent.pointerMove(window, { clientX: 905, clientY: 655 });
+  fireEvent.pointerUp(window, { clientX: 905, clientY: 655 });
+  fireEvent.pointerMove(window, { clientX: 1505, clientY: 955 });
+  const { style } = rangeBox();
+  expect(style.top).toBe("45.5%");
+  expect(style.left).toBe(`${(161 * 100) / 320}%`);
+  expect(style.height).toBe("20.5%");
+  expect(style.width).toBe(`${(21 * 100) / 320}%`);
+  expect(document.activeElement?.getAttribute("aria-label")).toBe(
+    "#000000, row 92, column 162",
+  );
+});
