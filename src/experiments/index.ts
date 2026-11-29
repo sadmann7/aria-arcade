@@ -29,4 +29,10 @@ export const experiments: Experiment[] = [
     description:
       "Tetris with toolbars, menubars and tab lists for pieces. A full row only clears once you arrow through every cell in it.",
   },
+  {
+    slug: "shader-studio",
+    title: "Shader Studio",
+    description:
+      "Compose procedural CSS filter shaders with 2D Color Pickers, sample UV regions with Image Cropper, toggle passes in a Tree, and edit with Trigger Menu and Command.",
+  },
 ];
