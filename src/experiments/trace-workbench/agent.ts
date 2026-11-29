@@ -5,6 +5,7 @@ import {
 } from "@ui-sdk/react/agent";
 
 let agent: ReturnType<typeof createAgent> | null = null;
+let browserAgent: ReturnType<typeof createAgent> | null = null;
 let shownSpans: ReadonlySet<string> = new Set();
 
 function isUnknownSpan(
@@ -22,12 +23,28 @@ export function setTraceSpans(values: string[]) {
   shownSpans = new Set(values);
 }
 
+function askPerson(step: Pick<AgentAction, "confirm">) {
+  return step.confirm ? window.confirm(step.confirm) : true;
+}
+
+function allowKnownSpans(step: AgentAction) {
+  return !isUnknownSpan(step, shownSpans);
+}
+
+export function hasWebMcp() {
+  const context = (document as { modelContext?: { registerTool?: unknown } })
+    .modelContext;
+  return typeof context?.registerTool === "function";
+}
+
 export function registerTraceAgent() {
   agent ??= createAgent({
-    allow: (step) => !isUnknownSpan(step, shownSpans),
+    allow: (step) => allowKnownSpans(step) && askPerson(step),
   });
   Object.assign(window, { traceAgent: agent });
-  const unregister = registerTools(agent, { allow: (step) => !step.confirm });
+  // registerTools asks after the bridge's allow, so one bridge would ask twice.
+  browserAgent ??= createAgent({ allow: allowKnownSpans });
+  const unregister = registerTools(browserAgent, { allow: askPerson });
   return () => {
     unregister();
     Reflect.deleteProperty(window, "traceAgent");
