@@ -46,11 +46,11 @@ export function Launcher({ experiments }: LauncherProps) {
               className="font-display text-[52px] leading-[54px] tracking-[0.005em] text-balance sm:text-[80px] sm:leading-[80px]"
             >
               Experiments built with{" "}
-              <span className="font-serif font-medium tracking-normal text-primary italic">
+              <span className="font-ui font-semibold tracking-[-0.02em] text-primary">
                 UI SDK
               </span>
             </h1>
-            <p className="max-w-[640px] font-serif text-xl leading-[30px] text-secondary-foreground sm:text-[22px] sm:leading-8">
+            <p className="max-w-[640px] font-ui text-lg leading-7 text-secondary-foreground sm:text-xl sm:leading-[30px]">
               Deep browser tools, agent-native demos and toys. Each one is a
               single route that stands on its own.
             </p>
@@ -82,7 +82,7 @@ export function Launcher({ experiments }: LauncherProps) {
                 ))}
               </ul>
             ) : (
-              <p className="font-serif text-lg text-muted-foreground">
+              <p className="font-ui text-base text-muted-foreground">
                 No experiments yet.
               </p>
             )}
@@ -90,7 +90,7 @@ export function Launcher({ experiments }: LauncherProps) {
         </main>
 
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
-          <p className="font-serif text-base leading-[22px] text-muted-foreground italic">
+          <p className="font-ui text-sm leading-5 text-muted-foreground">
             A playground of experiments built with UI SDK
           </p>
           <a
@@ -136,7 +136,7 @@ function ExperimentCard({ experiment }: { experiment: Experiment }) {
         </h3>
         <p
           id={descriptionId}
-          className="font-serif text-[17px] leading-[25px] text-secondary-foreground"
+          className="font-ui text-[15px] leading-[23px] text-secondary-foreground"
         >
           {experiment.description}
         </p>

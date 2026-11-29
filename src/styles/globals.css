@@ -4,8 +4,7 @@
 
 @theme {
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-eb-garamond), ui-serif, Georgia, serif;
-  --font-display: var(--font-pirata-one), var(--font-eb-garamond), serif;
+  --font-display: var(--font-pirata-one), ui-serif, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 

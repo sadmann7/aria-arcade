@@ -1,18 +1,12 @@
 import "@/styles/globals.css";
 import type { Metadata, Viewport } from "next";
 
-import { EB_Garamond, Geist, Geist_Mono, Pirata_One } from "next/font/google";
+import { Geist, Geist_Mono, Pirata_One } from "next/font/google";
 
 const pirataOne = Pirata_One({
   subsets: ["latin"],
   weight: "400",
   variable: "--font-pirata-one",
-});
-
-const ebGaramond = EB_Garamond({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-eb-garamond",
 });
 
 const geist = Geist({
@@ -25,7 +19,7 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
-const fontVariables = [pirataOne, ebGaramond, geist, geistMono]
+const fontVariables = [pirataOne, geist, geistMono]
   .map((font) => font.variable)
   .join(" ");
 
