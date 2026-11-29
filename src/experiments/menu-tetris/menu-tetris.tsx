@@ -346,17 +346,28 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
     boardRef.current?.focus();
   }
 
+  const fullRows = `${armed.length} full ${armed.length === 1 ? "row" : "rows"}`;
+  const visited = new Set(game.visited);
+  const done = Math.max(
+    0,
+    ...armed.map(
+      (row) =>
+        game.cells.filter((cell) => cell.row === row && visited.has(cell.id))
+          .length,
+    ),
+  );
+
   const status = !isStarted
-    ? "Press Start, or focus the board and press Enter."
+    ? "Full rows don't vanish on their own here: you clear one by stepping onto each of its blocks. Press Start to play."
     : isOver
       ? `Game over. Score ${game.score}.`
       : pausedBy
         ? "Paused."
         : mode === "clear"
-          ? "Clearing. The piece waits. Escape to steer."
+          ? `Use the arrow keys, or click, to step onto every block in the highlighted row. ${done} of ${WIDTH} done. The piece waits; Esc goes back to steering.`
           : armed.length > 0
-            ? `${armed.length} armed ${armed.length === 1 ? "row" : "rows"}. Tab to clear.`
-            : "Steering.";
+            ? `Full rows don't vanish on their own here. Press Tab, then use the arrow keys to step onto every block in the highlighted row. Touch all ${WIDTH} and it clears.`
+            : "Fill a row from edge to edge, then clear it.";
 
   const chip = !isStarted
     ? "Insert coin"
@@ -375,13 +386,15 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
       : pausedBy
         ? "Take five."
         : mode === "clear"
-          ? "The piece waits."
-          : "Steer the piece.";
+          ? "Step on every block."
+          : armed.length > 0
+            ? "Row full!"
+            : "Steer the piece.";
 
   return (
     <Shell
       title="Menu Tetris"
-      subtitle="Arrow every cell to clear a row"
+      subtitle="Fill a row, then step through it to clear it"
       hints={hints}
       stageClassName="flex-col items-center justify-center gap-8 sm:flex-row sm:gap-16"
       stats={[
@@ -473,8 +486,12 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
         content: (
           <>
             <p className="font-ui text-sm leading-5 text-secondary-foreground">
-              Every piece is a real widget. Steer it into the stack, then Tab in
-              and arrow through every cell of an armed row to clear it.
+              Every piece is a real widget, like a toolbar or a menu. Here a
+              full row doesn&apos;t vanish on its own. When one fills up it
+              lights up: press Tab, or click a block in it, then use the arrow
+              keys to step onto every block in that row. Once you&apos;ve
+              touched them all, the row clears. The falling piece waits while
+              you do.
             </p>
             <ul className="flex flex-col gap-1">
               {KEY_ORDER.map((kind) => (
@@ -584,9 +601,7 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
                 {chip}
               </span>
               {armed.length > 0 ? (
-                <span className="silk-label">
-                  {armed.length} armed {armed.length === 1 ? "row" : "rows"}
-                </span>
+                <span className="silk-label">{fullRows}</span>
               ) : null}
             </p>
             <p
@@ -601,6 +616,15 @@ export function MenuTetris({ seed, initialGame }: MenuTetrisProps) {
             >
               {status}
             </p>
+            {isStarted &&
+            !isOver &&
+            !pausedBy &&
+            mode === "steer" &&
+            armed.length > 0 ? (
+              <Button className={`${startClass} w-fit`} onClick={enterClearing}>
+                Clear the row
+              </Button>
+            ) : null}
           </div>
           <div className="flex flex-col gap-2.5 max-sm:hidden">
             <p className="silk-label">Next up · {WIDGETS[game.next].name}</p>
