@@ -35,10 +35,11 @@ function selected() {
   );
 }
 
-async function play(game?: Game) {
+async function play(game?: Game, pace?: string) {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   render(<CalendarSnake today="2026-11-28" seed={7} initialGame={game} />);
+  if (pace) await user.click(screen.getByRole("radio", { name: pace }));
   if (!game) {
     await user.click(screen.getByRole("button", { name: "Start" }));
   } else {
@@ -141,5 +142,34 @@ describe("calendar snake", () => {
     await user.keyboard("S");
     await step();
     expect(document.activeElement).toBe(day("2026-11-17"));
+  });
+
+  test("waits for an arrow in step mode", async () => {
+    const user = await play(undefined, "Step");
+    await step(5);
+    expect(document.activeElement).toBe(day("2026-11-10"));
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(day("2026-11-11"));
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(day("2026-11-18"));
+    expect(selected()).toEqual(["2026-11-10", "2026-11-11", "2026-11-18"]);
+  });
+
+  test("moves a third as often in slow mode", async () => {
+    await play(undefined, "Slow");
+    await step();
+    expect(document.activeElement).toBe(day("2026-11-10"));
+    await step(2);
+    expect(document.activeElement).toBe(day("2026-11-11"));
+  });
+
+  test("names the speeds and days briefly while playing", async () => {
+    await play();
+    expect(screen.getByRole("radiogroup", { name: "Speed" })).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Fast" })).toHaveProperty(
+      "ariaChecked",
+      "true",
+    );
+    expect(screen.getByRole("gridcell", { name: "Tue, Nov 10" })).toBeDefined();
   });
 });
