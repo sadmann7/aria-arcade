@@ -50,12 +50,11 @@ export function Launcher({ experiments }: LauncherProps) {
               id="launcher-title"
               className="font-display text-[44px] leading-[48px] tracking-[-0.04em] text-balance sm:text-[72px] sm:leading-[76px]"
             >
-              A playground of{" "}
-              <span className="text-primary">UI experiments</span>
+              Interfaces you can <span className="text-primary">play with</span>
             </h1>
-            <p className="max-w-[640px] font-ui text-lg leading-7 text-secondary-foreground sm:text-xl sm:leading-[30px]">
-              Each experiment is a single route that stands on its own. Pick a
-              cartridge and press Enter to play.
+            <p className="max-w-[640px] font-ui text-lg leading-7 text-pretty text-secondary-foreground sm:text-xl sm:leading-[30px]">
+              Each one stands on its own page. Pick a cartridge and press Enter
+              to play.
             </p>
           </section>
 
@@ -117,7 +116,7 @@ export function Launcher({ experiments }: LauncherProps) {
 
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
           <p className="font-ui text-sm leading-5 text-muted-foreground">
-            UI Combo · a playground of UI experiments
+            UI Combo · interfaces you can play with
           </p>
           <a
             href="https://github.com/sadmann7/ui-combo"

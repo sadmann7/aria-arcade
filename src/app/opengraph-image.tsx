@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const alt =
-  "UI Combo: a gold cartridge mark beside the wordmark, over the line “A playground of UI experiments”.";
+  "UI Combo: a gold cartridge mark beside the wordmark, over the line “Interfaces you can play with”.";
 export const size = { width: 2400, height: 1260 };
 export const contentType = "image/png";
 

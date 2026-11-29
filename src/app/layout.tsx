@@ -18,7 +18,7 @@ const fontVariables = [geist, geistMono].map((font) => font.variable).join(" ");
 export const metadata: Metadata = {
   title: { default: "UI Combo", template: "%s · UI Combo" },
   description:
-    "A playground of UI experiments: browser tools, agent demos and toys.",
+    "Interfaces you can play with: browser tools, agent demos and toys, each on its own page.",
   openGraph: { siteName: "UI Combo", type: "website" },
   twitter: { card: "summary_large_image" },
 };
