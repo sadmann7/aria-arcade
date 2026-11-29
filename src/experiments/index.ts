@@ -29,4 +29,10 @@ export const experiments: Experiment[] = [
     description:
       "Tetris with toolbars, menubars and tab lists for pieces. A full row only clears once you arrow through every cell in it.",
   },
+  {
+    slug: "trace-workbench",
+    title: "Trace Workbench",
+    description:
+      "Inspect OpenTelemetry spans and HAR requests on a Waterfall, filter with Token Input chips, explore payloads in a Tree, and tail live logs.",
+  },
 ];

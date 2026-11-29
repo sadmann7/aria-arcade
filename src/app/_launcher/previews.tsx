@@ -11,6 +11,7 @@ const ink = "#0b0a0d";
 const red = "#e5484d";
 const amber = "#ffc23d";
 const pink = "#ff5fa2";
+const sky = "#38bdf8";
 
 const doomGridCells = [
   [0.25, 0.5, 1, 1, 0.5, 0.25],
@@ -125,6 +126,22 @@ export const previews: Record<string, Preview> = {
         <rect x="52" y="72" width="4" height="4" fill={ink} />
         <rect x="60" y="72" width="4" height="4" fill={ink} />
         <rect x="68" y="72" width="4" height="4" fill={ink} />
+      </svg>
+    ),
+  },
+  "trace-workbench": {
+    surface: sky,
+    behavior: "Waterfall · Token Input · Tree",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="4" y="6" width="28" height="10" fill={ink} />
+        <rect x="36" y="6" width="30" height="10" fill={red} />
+        <rect x="70" y="6" width="28" height="10" fill={amber} />
+        <rect x="4" y="24" width="94" height="8" fill={ink} />
+        <rect x="14" y="36" width="32" height="8" fill={ink} />
+        <rect x="42" y="48" width="44" height="8" fill={red} />
+        <rect x="54" y="60" width="24" height="8" fill={amber} />
+        <rect x="82" y="70" width="16" height="6" fill={ink} />
       </svg>
     ),
   },
