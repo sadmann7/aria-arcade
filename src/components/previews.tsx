@@ -154,6 +154,57 @@ export const previews: Record<string, Preview> = {
       </svg>
     ),
   },
+  "slider-3d": {
+    surface: amber,
+    behavior: "Vertical Sliders · Raycaster",
+    art: (
+      <svg viewBox="0 0 104 80">
+        {[
+          [6, 6, 68, ink],
+          [16, 12, 56, ink],
+          [26, 18, 44, red],
+          [36, 22, 36, red],
+          [46, 26, 28, red],
+          [56, 26, 28, red],
+          [66, 22, 36, sky],
+          [76, 16, 48, ink],
+          [86, 10, 60, ink],
+        ].map(([x, y, h, fill]) => (
+          <g key={String(x)}>
+            <rect
+              x={Number(x) + 3}
+              y="2"
+              width="2"
+              height="76"
+              fill={ink}
+              fillOpacity="0.18"
+            />
+            <rect
+              x={Number(x)}
+              y={Number(y)}
+              width="8"
+              height={Number(h)}
+              fill={String(fill)}
+            />
+            <rect
+              x={Number(x) - 1}
+              y={Number(y) - 2}
+              width="10"
+              height="3.5"
+              fill={ink}
+            />
+            <rect
+              x={Number(x) - 1}
+              y={Number(y) + Number(h) - 1.5}
+              width="10"
+              height="3.5"
+              fill={ink}
+            />
+          </g>
+        ))}
+      </svg>
+    ),
+  },
   "trace-workbench": {
     surface: sky,
     behavior: "Waterfall · Token Input · Tree",
