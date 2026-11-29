@@ -77,7 +77,8 @@ export const pixelGrid = definePrimitive({
     range: null,
     isPaused: options.isPaused ?? false,
   }),
-  sync: (options) => ({ isPaused: options.isPaused ?? false }),
+  sync: (options): Partial<PixelGridState> =>
+    options.isPaused ? { isPaused: true } : { isPaused: false, range: null },
   api: (context) => {
     let canvas: HTMLCanvasElement | null = null;
     let root: HTMLElement | null = null;
@@ -122,12 +123,19 @@ export const pixelGrid = definePrimitive({
       const id = event.pointerId;
       const move = (next: PointerEvent) => {
         if (next.pointerId !== id) return;
-        const end = cellAt(el, next);
-        const { range: current } = context.store.get();
-        if (current?.end.row === end.row && current.end.col === end.col) {
+        const { range: current, isPaused } = context.store.get();
+        if (next.buttons === 0 || !isPaused) {
+          stopDrag?.();
           return;
         }
-        range.select({ anchor, end }, { reason: "drag", event: next });
+        const end = cellAt(el, next);
+        const last = current?.end ?? anchor;
+        if (last.row === end.row && last.col === end.col) return;
+        const isAnchor = end.row === anchor.row && end.col === anchor.col;
+        range.select(isAnchor ? null : { anchor, end }, {
+          reason: "drag",
+          event: next,
+        });
       };
       const stop = (next: PointerEvent) => {
         if (next.pointerId === id) stopDrag?.();
@@ -144,6 +152,10 @@ export const pixelGrid = definePrimitive({
     };
     context.onDestroy(() => stopDrag?.());
     const press = (event: PointerEvent, cell: GridCell) => {
+      if (!context.store.get().isPaused) {
+        grid.focus(cell, { reason: "item-press", event });
+        return;
+      }
       range.pointerdown(event, cell);
       dragFrom(event);
     };
@@ -276,8 +288,9 @@ export const pixelGrid = definePrimitive({
         };
       },
       on: {
-        keydown: (event, { api }) => {
-          api.range.keydown(event);
+        keydown: (event, { api, store }) => {
+          if (store.get().isPaused) api.range.keydown(event);
+          else api.grid.keydown(event);
         },
         pointerdown: (event, { api, props }) => api.press(event, props),
       },

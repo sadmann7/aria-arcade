@@ -613,9 +613,9 @@ it("drags a range across rows that aren't mounted", async () => {
       "black, row 92, column 162, #000000",
     ),
   );
-  fireEvent.pointerMove(window, { clientX: 905, clientY: 655 });
+  fireEvent.pointerMove(window, { clientX: 905, clientY: 655, buttons: 1 });
   fireEvent.pointerUp(window, { clientX: 905, clientY: 655 });
-  fireEvent.pointerMove(window, { clientX: 1505, clientY: 955 });
+  fireEvent.pointerMove(window, { clientX: 1505, clientY: 955, buttons: 1 });
   const { style } = rangeBox();
   expect(style.top).toBe("45.5%");
   expect(style.left).toBe(`${(161 * 100) / 320}%`);
@@ -624,4 +624,60 @@ it("drags a range across rows that aren't mounted", async () => {
   expect(document.activeElement?.getAttribute("aria-label")).toBe(
     "black, row 92, column 162, #000000",
   );
+});
+
+function pressScreen(at: { clientX: number; clientY: number }) {
+  const grid = screen.getByRole("grid");
+  grid.getBoundingClientRect = () =>
+    ({ top: 0, left: 0, width: 1600, height: 1000 }) as DOMRect;
+  fireEvent.pointerDown(grid, { ...at, button: 0 });
+}
+
+it("leaves no range after a press that stays on one pixel", () => {
+  render(<DoomGrid />);
+  pauseOnFirstCell();
+  pressScreen({ clientX: 805, clientY: 455 });
+  fireEvent.pointerMove(window, { clientX: 806, clientY: 456, buttons: 1 });
+  fireEvent.pointerUp(window, { clientX: 806, clientY: 456 });
+  expect(rangeBox().style.display).toBe("none");
+});
+
+it("doesn't select while playing, and drops the range on play", async () => {
+  render(<DoomGrid />);
+  const cell = pauseOnFirstCell();
+  fireEvent.keyDown(cell, { key: "a", code: "KeyA", ctrlKey: true });
+  expect(rangeBox().style.width).toBe("100%");
+  fireEvent.keyDown(cell, { key: "p", code: "KeyP" });
+  await vi.waitFor(() => expect(rangeBox().style.display).toBe("none"));
+  pressScreen({ clientX: 805, clientY: 455 });
+  fireEvent.pointerMove(window, { clientX: 1205, clientY: 855, buttons: 1 });
+  expect(rangeBox().style.display).toBe("none");
+});
+
+it("stops dragging once no button is held", () => {
+  render(<DoomGrid />);
+  pauseOnFirstCell();
+  pressScreen({ clientX: 805, clientY: 455 });
+  fireEvent.pointerMove(window, { clientX: 905, clientY: 655, buttons: 0 });
+  fireEvent.pointerMove(window, { clientX: 1005, clientY: 755, buttons: 1 });
+  expect(rangeBox().style.display).toBe("none");
+});
+
+it("drops the range when a drag comes back to the pixel it started on", () => {
+  render(<DoomGrid />);
+  pauseOnFirstCell();
+  pressScreen({ clientX: 805, clientY: 455 });
+  fireEvent.pointerMove(window, { clientX: 905, clientY: 655, buttons: 1 });
+  expect(rangeBox().style.display).toBe("");
+  fireEvent.pointerMove(window, { clientX: 805, clientY: 455, buttons: 1 });
+  expect(rangeBox().style.display).toBe("none");
+});
+
+it("doesn't grow a range from Shift and End while playing", () => {
+  render(<DoomGrid />);
+  const cell = screen.getAllByRole("gridcell")[0];
+  if (!cell) throw new Error("No cells.");
+  act(() => cell.focus());
+  fireEvent.keyDown(cell, { key: "End", code: "End", shiftKey: true });
+  expect(rangeBox().style.display).toBe("none");
 });
