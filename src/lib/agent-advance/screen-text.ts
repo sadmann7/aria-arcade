@@ -6,6 +6,7 @@ const visibleColumns = 30;
 const visibleRows = 20;
 const blockTiles = 32;
 const blankTile = 0x20;
+const fillTileCount = 12;
 
 type Read16 = (address: number) => number;
 
@@ -56,18 +57,32 @@ function readLayer(read16: Read16, layer: number, scrollOf: ScrollOf) {
   if (isEightBit) return null;
   const base = vram + ((control >> 8) & 31) * screenBlockBytes;
   const size = control >> 14;
-  const lines: string[] = [];
+  const tiles: number[][] = [];
+  const counts = new Map<number, number>();
   for (let row = 0; row < visibleRows; row += 1) {
-    let line = "";
     const scanline = row * 8 + 4;
     const scroll = scrollOf(layer, scanline);
     const tileY = (scanline + scroll.y) >> 3;
+    const rowTiles: number[] = [];
     for (let col = 0; col < visibleColumns; col += 1) {
       const tileX = (col * 8 + 4 + scroll.x) >> 3;
-      line += charFor(read16(mapAddress(base, size, tileX, tileY)) & 0x3ff);
+      const tile = read16(mapAddress(base, size, tileX, tileY)) & 0x3ff;
+      rowTiles.push(tile);
+      counts.set(tile, (counts.get(tile) ?? 0) + 1);
     }
-    lines.push(line.trimEnd());
+    tiles.push(rowTiles);
   }
+  // A graphic tile repeated this often is a fill or a border, not a cursor.
+  const lines = tiles.map((rowTiles) =>
+    rowTiles
+      .map((tile) =>
+        (counts.get(tile) ?? 0) > fillTileCount && charFor(tile) === "•"
+          ? " "
+          : charFor(tile),
+      )
+      .join("")
+      .trimEnd(),
+  );
   const words = lines.filter(isWordRow).length;
   const noise = lines.filter(isNoiseRow).length;
   if (words === 0 || noise > words) return null;

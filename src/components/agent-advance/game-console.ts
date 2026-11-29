@@ -68,7 +68,7 @@ export const gameConsole = definePrimitive({
     frame: options.frame ?? 0,
   }),
   api: (context) => ({
-    press: (button: unknown, frames?: unknown) => {
+    pressButton: (button: unknown, frames?: unknown) => {
       const { onPress, holdFrames = 6 } = context.options();
       return onPress?.(toButtons(button), toFrames(frames, holdFrames));
     },
@@ -106,5 +106,5 @@ export const gameConsole = definePrimitive({
       }),
     }),
   }),
-  agent: { actions: ["press", "wait"] },
+  agent: { actions: ["pressButton", "wait"] },
 });
