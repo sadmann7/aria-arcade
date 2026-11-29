@@ -135,7 +135,7 @@ export function Arrangement({
               <WaterfallRow
                 key={item.value}
                 value={item.value}
-                className="group contents"
+                className="group col-span-3 grid grid-cols-subgrid"
               >
                 <WaterfallRowHeader className="flex items-center gap-1.5 border-b border-divider py-1.5 [padding-inline-start:calc((var(--waterfall-level)-1)*14px+8px)] pr-2 font-ui text-xs text-foreground group-data-selected:bg-primary/15">
                   {item.children ? (
