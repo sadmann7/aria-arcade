@@ -87,16 +87,16 @@ export const JAM_ROUTINES: JamRoutine[] = [
 let sharedAgent: ReturnType<typeof createAgent> | null = null;
 
 export function getDawAgent() {
-  if (!sharedAgent) {
-    sharedAgent = createAgent();
-    if (typeof window !== "undefined") {
-      Object.assign(window, { chiptuneAgent: sharedAgent });
-    }
-  }
+  sharedAgent ??= createAgent();
   return sharedAgent;
 }
 
 export function registerDawWebMcp() {
   const agent = getDawAgent();
-  return registerTools(agent, { allow: () => true });
+  Object.assign(window, { chiptuneAgent: agent });
+  const unregister = registerTools(agent, { allow: () => true });
+  return () => {
+    unregister();
+    Reflect.deleteProperty(window, "chiptuneAgent");
+  };
 }
