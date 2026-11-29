@@ -126,7 +126,7 @@ export function SpanWaterfall({
                 />
                 <WaterfallMark
                   time={200}
-                  className="pointer-events-none absolute [inset-inline-start:var(--waterfall-mark)] top-0 bottom-0 w-px bg-accent/70"
+                  className="pointer-events-none absolute [inset-inline-start:var(--waterfall-mark)] top-0 bottom-0 w-px bg-accent/70 data-outside:hidden"
                 >
                   <span className="sr-only">200ms budget</span>
                 </WaterfallMark>
@@ -176,7 +176,8 @@ export function SpanWaterfall({
                       className="absolute inset-y-1.5 rounded-[4px]"
                       style={{
                         insetInlineStart: "var(--waterfall-start)",
-                        width: "max(6px, var(--waterfall-size))",
+                        width:
+                          "max(min(6px, var(--waterfall-size) * 1000), var(--waterfall-size))",
                         backgroundColor: spanBarColor(span),
                       }}
                     />

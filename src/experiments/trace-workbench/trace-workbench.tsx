@@ -1,6 +1,5 @@
 "use client";
 
-import { createAgent, registerTools } from "@ui-sdk/react/agent";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import {
@@ -41,6 +40,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
+import { registerTraceAgent } from "./agent";
 import { LogTailer } from "./log-tailer";
 import { PayloadInspector } from "./payload-inspector";
 import { SpanWaterfall } from "./span-waterfall";
@@ -82,13 +82,7 @@ export function TraceWorkbench() {
     "payments-charge",
   );
 
-  React.useEffect(() => {
-    const agent = createAgent();
-    if (typeof window !== "undefined") {
-      Object.assign(window, { traceAgent: agent });
-    }
-    return registerTools(agent, { allow: () => true });
-  }, []);
+  React.useEffect(registerTraceAgent, []);
 
   const rawSpans = dataset === "otel" ? OTEL_SPANS : HAR_SPANS;
   const filteredSpans = filterSpans(rawSpans, parseFilterQuery(queryValue));
@@ -218,10 +212,7 @@ export function TraceWorkbench() {
               renderToken={(token) => (
                 <TokenInputToken className="mx-0.5 inline-flex items-center gap-1 rounded-[6px] border border-primary/40 bg-primary/20 px-1.5 py-0.5 font-mono text-xs text-foreground">
                   <span>{token.label}</span>
-                  <TokenInputTokenRemove
-                    aria-label={`Remove ${token.label}`}
-                    className="rounded px-0.5 text-muted-foreground hover:text-foreground"
-                  >
+                  <TokenInputTokenRemove className="rounded px-0.5 text-muted-foreground hover:text-foreground">
                     ×
                   </TokenInputTokenRemove>
                 </TokenInputToken>
@@ -365,7 +356,7 @@ export function TraceWorkbench() {
                 minSize={25}
                 className="silk-glass flex min-h-0 flex-col gap-2 overflow-hidden rounded-card p-3"
               >
-                <PayloadInspector span={activeSpan} />
+                <PayloadInspector key={activeSpan?.value} span={activeSpan} />
               </ResizablePanel>
             </Resizable>
           </ResizablePanel>

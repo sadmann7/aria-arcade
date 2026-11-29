@@ -105,4 +105,18 @@ describe("TraceWorkbench", () => {
     await user.click(screen.getByText("payment.provider: stripe"));
     expect(screen.getByText("payment.provider = stripe")).toBeDefined();
   });
+
+  test("resets the payload selection when another span is selected", async () => {
+    const user = userEvent.setup();
+    render(<TraceWorkbench />);
+
+    await user.click(screen.getByText("payment.provider: stripe"));
+    const result = await agent.act({
+      steps: [
+        { ref: "Span waterfall", action: "setValue", args: ["db-redis-cart"] },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(screen.queryByText("attr:payment.provider")).toBeNull();
+  });
 });
