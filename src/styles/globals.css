@@ -6,8 +6,6 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-archivo), var(--font-sans);
-  --font-heavy: var(--font-archivo-black), var(--font-sans);
 
   --color-background: #0b0a0d;
   --color-foreground: #f2f0f5;
@@ -61,48 +59,6 @@
 }
 
 @layer components {
-  .arcade-label {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-muted-foreground);
-  }
-
-  .arcade-keycap {
-    display: inline-block;
-    border: 1.5px solid var(--color-muted-foreground);
-    padding: 2px 7px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: var(--color-foreground);
-  }
-
-  .arcade-hint {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-muted-foreground);
-  }
-
-  .arcade-panel {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--color-border);
-    background-color: var(--color-card);
-    box-shadow: 6px 6px 0 #000000a6;
-  }
-
   .silk-glass {
     border: 1px solid #ffffff17;
     background-color: #ffffff0d;

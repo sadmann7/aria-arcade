@@ -1,25 +1,7 @@
 import "@/styles/globals.css";
 import type { Metadata, Viewport } from "next";
 
-import {
-  Archivo,
-  Archivo_Black,
-  Geist,
-  Geist_Mono,
-  Inter,
-} from "next/font/google";
-
-const archivo = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
-});
-
-const archivoBlack = Archivo_Black({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-archivo-black",
-});
+import { Geist, Geist_Mono, Inter } from "next/font/google";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -36,7 +18,7 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
-const fontVariables = [archivo, archivoBlack, geist, geistMono, inter]
+const fontVariables = [geist, geistMono, inter]
   .map((font) => font.variable)
   .join(" ");
 
