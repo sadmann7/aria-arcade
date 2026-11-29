@@ -2,7 +2,7 @@
 
 ![UI Combo](.github/logo.png)
 
-A playground of experiments built with [UI SDK](https://www.npmjs.com/package/@ui-sdk/react): deep browser tools, agent-native demos and toys.
+Interfaces you can play with: deep browser tools, agent-native demos and toys.
 
 Each experiment is one route in a single Next.js app, with its own folder in `src/experiments`.
 

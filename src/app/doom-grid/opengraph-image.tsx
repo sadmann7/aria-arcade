@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const alt =
-  "Doom grid on UI Combo: a red pixel-grid game case beside its title.";
+  "Doom grid on UI Combo: its title and description beside a gold D initial.";
 export const size = { width: 2400, height: 1260 };
 export const contentType = "image/png";
 

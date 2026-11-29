@@ -145,7 +145,7 @@ function ColorUniform({
           </div>
         </div>
         {hasArea && (
-          <ColorPickerArea className="relative h-28 w-full overflow-hidden rounded-[10px] border border-border [background:var(--color-area-background)]">
+          <ColorPickerArea className="relative h-28 w-full overflow-hidden rounded-control border border-border [background:var(--color-area-background)]">
             <ColorPickerAreaThumb className="size-4 -translate-1/2 rounded-full border-2 border-foreground shadow [background:var(--color-picker-color)]" />
           </ColorPickerArea>
         )}

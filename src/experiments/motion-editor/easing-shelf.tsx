@@ -39,7 +39,7 @@ export function EasingShelf({
       open={isOpen}
       onOpenChange={onOpenChange}
     >
-      <DrawerTrigger className="silk-glass rounded-full px-3.5 py-2 font-ui text-xs font-semibold text-foreground hover:bg-white/10">
+      <DrawerTrigger className="silk-glass rounded-control px-3.5 py-2 font-ui text-xs font-semibold text-foreground hover:bg-white/10">
         Easing &amp; asset shelf
       </DrawerTrigger>
       <DrawerBackdrop className="fixed inset-0 z-40 bg-black/55 backdrop-blur-xs" />
@@ -61,7 +61,7 @@ export function EasingShelf({
               layer.
             </DrawerDescription>
           </div>
-          <DrawerClose className="rounded-full border border-border bg-white/5 px-3 py-1.5 font-ui text-xs font-medium text-foreground hover:bg-white/10">
+          <DrawerClose className="rounded-control border border-border bg-white/5 px-3 py-1.5 font-ui text-xs font-medium text-foreground hover:bg-white/10">
             Close shelf
           </DrawerClose>
         </div>

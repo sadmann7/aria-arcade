@@ -80,7 +80,7 @@ export function ShaderPreview({ compiled, uniforms }: ShaderPreviewProps) {
         {compiled.activeDirectives.map((directive) => (
           <span
             key={directive}
-            className="rounded-full bg-background/85 px-2 py-0.5 font-mono text-[10px] text-accent"
+            className="rounded-control bg-background/85 px-2 py-0.5 font-mono text-[10px] text-accent"
           >
             {directive}
           </span>

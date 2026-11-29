@@ -37,7 +37,7 @@ export const shownControls = controls.filter((control) => control.isShown);
 export function Controls() {
   return (
     <Popover>
-      <PopoverTrigger className="silk-glass flex h-13 items-center gap-2 rounded-full px-5 font-ui text-sm leading-[18px] font-medium whitespace-nowrap text-foreground hover:bg-white/10 data-open:bg-foreground data-open:text-background">
+      <PopoverTrigger className="silk-glass flex h-13 items-center gap-2 rounded-control px-5 font-ui text-sm leading-[18px] font-medium whitespace-nowrap text-foreground hover:bg-white/10 data-open:bg-foreground data-open:text-background">
         All keys
       </PopoverTrigger>
       <PopoverContent

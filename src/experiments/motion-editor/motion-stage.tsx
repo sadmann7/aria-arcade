@@ -89,7 +89,7 @@ export function MotionStage({
   viewBox,
 }: MotionStageProps) {
   return (
-    <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-[12px] border border-border bg-background">
+    <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-control border border-border bg-background">
       <svg
         role="img"
         aria-label="Animated SVG composition"
@@ -122,7 +122,7 @@ export function MotionStage({
           );
         })}
       </svg>
-      <span className="pointer-events-none absolute right-2.5 bottom-2 rounded-full bg-background/85 px-2.5 py-0.5 font-mono text-[10px] text-secondary-foreground">
+      <span className="pointer-events-none absolute right-2.5 bottom-2 rounded-control bg-background/85 px-2.5 py-0.5 font-mono text-[10px] text-secondary-foreground">
         viewBox=&quot;{viewBox}&quot;
       </span>
     </div>

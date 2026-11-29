@@ -88,7 +88,7 @@ export function EffectPalette({
     >
       <DialogTrigger
         shortcut="mod+k"
-        className="silk-glass flex items-center gap-2 rounded-full px-3.5 py-2 font-ui text-xs font-semibold text-foreground hover:bg-white/10"
+        className="silk-glass flex items-center gap-2 rounded-control px-3.5 py-2 font-ui text-xs font-semibold text-foreground hover:bg-white/10"
       >
         <span>Effect palette</span>
         <DialogShortcut className="silk-keycap h-5 min-w-5 px-1.5 text-[10px]" />
@@ -113,7 +113,7 @@ export function EffectPalette({
               {pages.map((page) => (
                 <span
                   key={page}
-                  className="rounded-full bg-primary/20 px-2 py-0.5 font-mono text-[10px] text-primary uppercase"
+                  className="rounded-control bg-primary/20 px-2 py-0.5 font-mono text-[10px] text-primary uppercase"
                 >
                   {page}
                 </span>
@@ -143,7 +143,7 @@ export function EffectPalette({
                     key={link.value}
                     value={link.value}
                     page={link.page}
-                    className="flex items-center justify-between rounded-[8px] px-2.5 py-2 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
+                    className="flex items-center justify-between rounded-control px-2.5 py-2 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
                   >
                     <span>{link.label}</span>
                     <span aria-hidden="true" className="text-muted-foreground">
@@ -159,7 +159,7 @@ export function EffectPalette({
                 <CommandItem
                   key={preset.id}
                   value={`preset:${preset.id}`}
-                  className="rounded-[8px] px-2.5 py-2 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
+                  className="rounded-control px-2.5 py-2 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
                 >
                   {preset.label}
                 </CommandItem>
@@ -172,7 +172,7 @@ export function EffectPalette({
                   key={snippet.value}
                   value={`effect:${snippet.value}`}
                   keywords={snippet.keywords}
-                  className="rounded-[8px] px-2.5 py-2 font-mono text-xs text-foreground data-highlighted:bg-primary/20"
+                  className="rounded-control px-2.5 py-2 font-mono text-xs text-foreground data-highlighted:bg-primary/20"
                 >
                   /{snippet.label}
                 </CommandItem>
@@ -184,7 +184,7 @@ export function EffectPalette({
                 <CommandItem
                   key={asset.id}
                   value={`texture:${asset.id}`}
-                  className="rounded-[8px] px-2.5 py-2 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
+                  className="rounded-control px-2.5 py-2 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
                 >
                   {asset.label}
                 </CommandItem>
@@ -194,7 +194,7 @@ export function EffectPalette({
             {pages.length > 0 && (
               <CommandItem
                 value="back"
-                className="mt-1 rounded-[8px] border-t border-divider px-2.5 py-2 font-ui text-xs text-muted-foreground data-highlighted:bg-white/10 data-highlighted:text-foreground"
+                className="mt-1 rounded-control border-t border-divider px-2.5 py-2 font-ui text-xs text-muted-foreground data-highlighted:bg-white/10 data-highlighted:text-foreground"
               >
                 ← Back to root
               </CommandItem>

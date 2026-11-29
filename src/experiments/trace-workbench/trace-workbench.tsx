@@ -117,31 +117,25 @@ export function TraceWorkbench() {
 
   return (
     <main className="relative isolate flex min-h-dvh flex-col gap-3.5 overflow-x-clip px-4 pt-4 pb-5 sm:px-6 lg:h-dvh lg:min-h-[46rem]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-48 right-0 -z-10 h-[460px] w-[660px] max-w-full rounded-full bg-sky-500/14 blur-[150px]"
-      />
-
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/"
             aria-label="All experiments"
-            className="silk-glass grid size-10 shrink-0 place-items-center rounded-full text-foreground hover:bg-white/10"
+            className="silk-glass grid size-10 shrink-0 place-items-center text-foreground hover:border-primary/60 hover:bg-foreground/10"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]">
               <path
                 d="M15 6l-6 6 6 6"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeWidth="2"
+                strokeLinecap="square"
               />
             </svg>
           </Link>
           <div className="min-w-0">
-            <h1 className="font-ui text-lg leading-6 font-semibold tracking-[-0.01em]">
+            <h1 className="font-display text-[22px] leading-7 tracking-[-0.03em]">
               Trace Workbench
             </h1>
             <p className="font-ui text-xs leading-4 text-muted-foreground">
@@ -157,25 +151,25 @@ export function TraceWorkbench() {
             <SegmentedControl
               value={dataset}
               onValueChange={switchDataset}
-              className="relative isolate inline-flex rounded-full border border-border bg-card p-1"
+              className="relative isolate inline-flex rounded-control border border-border bg-card p-1"
             >
-              <SegmentedControlIndicator className="pointer-events-none absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-full bg-primary transition-[left,width] duration-150 data-[activation-direction=none]:transition-none" />
+              <SegmentedControlIndicator className="pointer-events-none absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-control bg-primary transition-[left,width] duration-150 data-[activation-direction=none]:transition-none" />
               <SegmentedControlItem
                 value="otel"
-                className="rounded-full px-3 py-1 font-ui text-xs font-medium text-secondary-foreground data-checked:font-semibold data-checked:text-primary-foreground"
+                className="rounded-control px-3 py-1 font-ui text-xs font-medium text-secondary-foreground data-checked:font-semibold data-checked:text-primary-foreground"
               >
                 OpenTelemetry
               </SegmentedControlItem>
               <SegmentedControlItem
                 value="har"
-                className="rounded-full px-3 py-1 font-ui text-xs font-medium text-secondary-foreground data-checked:font-semibold data-checked:text-primary-foreground"
+                className="rounded-control px-3 py-1 font-ui text-xs font-medium text-secondary-foreground data-checked:font-semibold data-checked:text-primary-foreground"
               >
                 HAR capture
               </SegmentedControlItem>
             </SegmentedControl>
           </Field>
 
-          <dl className="silk-glass flex items-center rounded-full px-1.5 py-1.5">
+          <dl className="silk-glass flex items-center rounded-control px-1.5 py-1.5">
             <div className="flex items-baseline gap-1.5 px-3">
               <dt className="font-ui text-xs text-muted-foreground">Spans</dt>
               <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
@@ -234,7 +228,7 @@ export function TraceWorkbench() {
                           key={item.value}
                           value={item.value}
                           label={item.label}
-                          className="flex items-center justify-between rounded-[8px] px-2.5 py-1.5 font-mono text-xs text-foreground data-highlighted:bg-primary/20"
+                          className="flex items-center justify-between rounded-control px-2.5 py-1.5 font-mono text-xs text-foreground data-highlighted:bg-primary/20"
                         >
                           {item.label}
                         </TriggerMenuItem>
@@ -386,7 +380,7 @@ export function TraceWorkbench() {
       <footer className="flex flex-wrap items-center justify-between gap-2">
         <ul
           aria-label="Keyboard hints"
-          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-full px-4 py-2"
+          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-control px-4 py-2"
         >
           {KEY_HINTS.map(({ key, cap, hint }) => (
             <li key={key} className="flex items-center gap-2">

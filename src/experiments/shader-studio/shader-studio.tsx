@@ -196,31 +196,25 @@ export function ShaderStudio() {
 
   return (
     <main className="relative isolate flex min-h-dvh flex-col gap-3.5 overflow-x-clip px-4 pt-4 pb-5 sm:px-6 lg:h-dvh lg:min-h-[46rem]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-44 left-1/3 -z-10 h-[460px] w-[640px] max-w-full rounded-full bg-violet-500/16 blur-[150px]"
-      />
-
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/"
             aria-label="All experiments"
-            className="silk-glass grid size-10 shrink-0 place-items-center rounded-full text-foreground hover:bg-white/10"
+            className="silk-glass grid size-10 shrink-0 place-items-center text-foreground hover:border-primary/60 hover:bg-foreground/10"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]">
               <path
                 d="M15 6l-6 6 6 6"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeWidth="2"
+                strokeLinecap="square"
               />
             </svg>
           </Link>
           <div className="min-w-0">
-            <h1 className="font-ui text-lg leading-6 font-semibold tracking-[-0.01em]">
+            <h1 className="font-display text-[22px] leading-7 tracking-[-0.03em]">
               Shader Studio
             </h1>
             <p className="font-ui text-xs leading-4 text-muted-foreground">
@@ -237,7 +231,7 @@ export function ShaderStudio() {
             onLoadTexture={loadTexture}
           />
 
-          <dl className="silk-glass flex items-center rounded-full px-1.5 py-1.5">
+          <dl className="silk-glass flex items-center rounded-control px-1.5 py-1.5">
             <div className="flex items-baseline gap-1.5 px-3">
               <dt className="font-ui text-xs text-muted-foreground">Passes</dt>
               <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
@@ -311,7 +305,7 @@ export function ShaderStudio() {
                 maxZoom={4}
                 className="flex flex-col gap-2"
               >
-                <ImageCropperViewport className="relative h-36 w-full overflow-hidden rounded-[10px] border border-border bg-background">
+                <ImageCropperViewport className="relative h-36 w-full overflow-hidden rounded-control border border-border bg-background">
                   <ImageCropperImage alt={`${texture.label} source texture`} />
                   <ImageCropperSelection className="border-2 border-primary shadow-[0_0_0_9999px_#0b0a0d99]">
                     <ImageCropperGrid className="size-full border border-white/20 opacity-0 data-dragging:opacity-100" />
@@ -425,7 +419,7 @@ export function ShaderStudio() {
                           key={item.value}
                           value={item.value}
                           label={item.label}
-                          className="rounded-[8px] px-2.5 py-1.5 font-mono text-xs text-foreground data-highlighted:bg-primary/20"
+                          className="rounded-control px-2.5 py-1.5 font-mono text-xs text-foreground data-highlighted:bg-primary/20"
                         >
                           {item.label}
                         </TriggerMenuItem>
@@ -465,7 +459,7 @@ export function ShaderStudio() {
       <footer className="flex flex-wrap items-center justify-between gap-2">
         <ul
           aria-label="Keyboard hints"
-          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-full px-4 py-2"
+          className="silk-glass flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-control px-4 py-2"
         >
           {KEY_HINTS.map(({ key, cap, hint }) => (
             <li key={key} className="flex items-center gap-2">

@@ -3,26 +3,28 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display--font-variation-settings: "wght" 700;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
-  --color-background: #0b0a0d;
-  --color-foreground: #f2f0f5;
-  --color-card: #17151c;
-  --color-muted: #2a2733;
-  --color-muted-foreground: #9a95a6;
-  --color-secondary-foreground: #c9c5d2;
-  --color-faint-foreground: #6e6979;
-  --color-border: #ffffff1f;
-  --color-divider: #ffffff14;
-  --color-input: #ffffff29;
-  --color-ring: #ff5fa2;
-  --color-primary: #ff5fa2;
-  --color-primary-foreground: #0b0a0d;
-  --color-accent: #ffc23d;
-  --color-accent-foreground: #0b0a0d;
-  --color-destructive: #e5484d;
+  --color-background: #0d0b0a;
+  --color-foreground: #ede4d3;
+  --color-card: #17130f;
+  --color-muted: #241e18;
+  --color-muted-foreground: #a99e8b;
+  --color-secondary-foreground: #cfc4b0;
+  --color-faint-foreground: #938875;
+  --color-border: #ede4d31f;
+  --color-divider: #ede4d314;
+  --color-input: #ede4d329;
+  --color-ring: #e6cf9a;
+  --color-primary: #c9a96a;
+  --color-primary-foreground: #0d0b0a;
+  --color-accent: #d96a55;
+  --color-accent-foreground: #0d0b0a;
+  --color-destructive: #e0584e;
 
   --radius-xs: 0px;
   --radius-sm: 0px;
@@ -32,11 +34,11 @@
   --radius-2xl: 0px;
   --radius-3xl: 0px;
   --radius-4xl: 0px;
-  --radius-key: 8px;
-  --radius-control: 12px;
-  --radius-card: 18px;
-  --radius-sheet: 22px;
-  --radius-stage: 28px;
+  --radius-key: 3px;
+  --radius-control: 3px;
+  --radius-card: 4px;
+  --radius-sheet: 4px;
+  --radius-stage: 6px;
 }
 
 @layer base {
@@ -60,23 +62,24 @@
 
 @layer components {
   .silk-glass {
-    border: 1px solid #ffffff17;
-    background-color: #ffffff0d;
-    box-shadow: inset 0 1px 0 #ffffff12;
+    border: 1px solid #ede4d31a;
+    background-color: #ede4d30a;
+    box-shadow: inset 0 1px 0 #ede4d30d;
   }
 
   .silk-stage {
-    border: 1px solid #ffffff14;
-    background-image: linear-gradient(180deg, #1b1822, #131118);
+    border: 1px solid #c9a96a33;
+    background-image: linear-gradient(180deg, #1a1511, #120f0c);
     box-shadow:
-      inset 0 1px 0 #ffffff14,
+      inset 0 0 0 4px #120f0c,
+      inset 0 0 0 5px #c9a96a1f,
       0 30px 80px #00000080;
   }
 
   .silk-popup {
-    border: 1px solid #ffffff1f;
+    border: 1px solid #c9a96a40;
     border-radius: var(--radius-control);
-    background-color: #1d1a24;
+    background-color: #1c1713;
     box-shadow: 0 16px 40px #00000099;
   }
 
@@ -88,7 +91,7 @@
     height: 28px;
     padding-inline: 7px;
     border-radius: var(--radius-key);
-    background-color: #ffffff14;
+    background-color: #ede4d314;
     box-shadow: inset 0 -2px 0 #00000059;
     font-family: var(--font-ui);
     font-size: 12px;

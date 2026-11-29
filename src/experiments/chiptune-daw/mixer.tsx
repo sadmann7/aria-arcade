@@ -109,7 +109,7 @@ export function Mixer({
               <SelectItem
                 key={preset.value}
                 value={preset.value}
-                className="flex items-center justify-between rounded-[8px] px-2.5 py-1.5 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
+                className="flex items-center justify-between rounded-control px-2.5 py-1.5 font-ui text-xs text-foreground data-highlighted:bg-primary/20"
               >
                 {preset.label}
                 <SelectItemIndicator className="text-primary">
@@ -129,12 +129,12 @@ export function Mixer({
             }}
             className="relative isolate inline-flex rounded-control border border-border bg-background/70 p-0.5"
           >
-            <SegmentedControlIndicator className="pointer-events-none absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[10px] bg-primary transition-[left,width] duration-150 data-[activation-direction=none]:transition-none" />
+            <SegmentedControlIndicator className="pointer-events-none absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-control bg-primary transition-[left,width] duration-150 data-[activation-direction=none]:transition-none" />
             {WAVEFORMS.map((wave) => (
               <SegmentedControlItem
                 key={wave.value}
                 value={wave.value}
-                className="rounded-[10px] px-2.5 py-1 font-ui text-xs font-medium text-secondary-foreground data-checked:font-semibold data-checked:text-primary-foreground"
+                className="rounded-control px-2.5 py-1 font-ui text-xs font-medium text-secondary-foreground data-checked:font-semibold data-checked:text-primary-foreground"
               >
                 {wave.label}
               </SegmentedControlItem>
