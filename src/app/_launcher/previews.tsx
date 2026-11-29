@@ -11,6 +11,7 @@ const ink = "#0b0a0d";
 const red = "#e5484d";
 const amber = "#ffc23d";
 const pink = "#ff5fa2";
+const violet = "#a78bfa";
 
 const doomGridCells = [
   [0.25, 0.5, 1, 1, 0.5, 0.25],
@@ -125,6 +126,27 @@ export const previews: Record<string, Preview> = {
         <rect x="52" y="72" width="4" height="4" fill={ink} />
         <rect x="60" y="72" width="4" height="4" fill={ink} />
         <rect x="68" y="72" width="4" height="4" fill={ink} />
+      </svg>
+    ),
+  },
+  "motion-editor": {
+    surface: "#f2f0f5",
+    behavior: "Waterfall · Timeline · Drawer",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <circle
+          cx="52"
+          cy="34"
+          r="24"
+          fill="none"
+          stroke={ink}
+          strokeWidth="3"
+          strokeDasharray="10 5"
+        />
+        <polygon points="52,16 68,44 36,44" fill={pink} />
+        <rect x="10" y="64" width="34" height="8" fill={ink} />
+        <rect x="48" y="64" width="46" height="8" fill={amber} />
+        <rect x="44" y="8" width="2" height="68" fill={violet} />
       </svg>
     ),
   },
