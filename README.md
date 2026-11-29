@@ -1,8 +1,8 @@
-# Aria Arcade
+# UI Combo
 
-![Aria Arcade](.github/logo.png)
+![UI Combo](.github/logo.png)
 
-A playground of fun, useless things built with [UI SDK](https://www.npmjs.com/package/@ui-sdk/react). Its behaviors, such as keyboard navigation, focus, selection, popups and drag and drop, are used as game mechanics.
+A playground of experiments built with [UI SDK](https://www.npmjs.com/package/@ui-sdk/react): deep browser tools, agent-native demos and toys.
 
 Each experiment is one route in a single Next.js app, with its own folder in `src/experiments`.
 

@@ -1,5 +1,5 @@
 name: "Feature request"
-description: Create a feature request for aria-arcade
+description: Create a feature request for ui-combo
 title: "[feat]: "
 labels: ["✨ enhancement"]
 body:
@@ -32,7 +32,7 @@ body:
     id: terms
     attributes:
       label: Before submitting
-      description: By submitting this issue, you agree to follow our [Contributing Guidelines](https://github.com/sadmann7/aria-arcade/blob/main/CONTRIBUTING.md).
+      description: By submitting this issue, you agree to follow our [Contributing Guidelines](https://github.com/sadmann7/ui-combo/blob/main/CONTRIBUTING.md).
       options:
         - label: I've made research efforts and searched the documentation
           required: true

@@ -41,9 +41,9 @@ const fontVariables = [archivo, archivoBlack, geist, geistMono, inter]
   .join(" ");
 
 export const metadata: Metadata = {
-  title: { default: "Aria Arcade", template: "%s · Aria Arcade" },
-  description: "Fun, useless things built from accessible UI behaviors.",
-  openGraph: { siteName: "Aria Arcade", type: "website" },
+  title: { default: "UI Combo", template: "%s · UI Combo" },
+  description: "A playground of experiments built with UI SDK.",
+  openGraph: { siteName: "UI Combo", type: "website" },
   twitter: { card: "summary_large_image" },
 };
 

@@ -448,7 +448,7 @@ function writeSourceArchive() {
   writeFileSync(
     join(extras, "README.txt"),
     [
-      "Source for the Doom engine that Aria Arcade's Doom grid runs in the browser.",
+      "Source for the Doom engine that UI Combo's Doom grid runs in the browser.",
       "",
       `woof/ is Woof ${woofVersion}, commit ${woofCommit}, from`,
       `${woofRepository}. Woof is under the GNU GPL, version 2, in woof/COPYING.`,
@@ -457,7 +457,7 @@ function writeSourceArchive() {
       "Apply it from inside woof/ with patch -p1 < ../doom-grid/woof.patch.",
       "",
       "doom-grid/build.mjs builds woof.js and woof.wasm with Emscripten 7.0.0",
-      "and lists every source file and compiler flag. It expects Aria Arcade's",
+      "and lists every source file and compiler flag. It expects UI Combo's",
       "layout, under src/experiments/doom-grid/engine.",
       "",
     ].join("\n"),

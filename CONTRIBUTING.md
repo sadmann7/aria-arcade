@@ -1,6 +1,6 @@
 # Contributing Guide
 
-Thank you for investing your time in contributing to Aria Arcade.
+Thank you for investing your time in contributing to UI Combo.
 
 If you have any questions, feel free to reach out to [@sadmann17](https://x.com/sadmann17).
 
@@ -18,8 +18,8 @@ Code under a license other than MIT stays inside its experiment's folder, with i
 ### Clone the project
 
 ```shell
-git clone https://github.com/sadmann7/aria-arcade
-cd aria-arcade
+git clone https://github.com/sadmann7/ui-combo
+cd ui-combo
 ```
 
 ### Create a new branch

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const alt =
-  "Infinite combobox on Aria Arcade: an amber game case of stacked dropdowns beside its title.";
+  "Infinite combobox on UI Combo: an amber game case of stacked dropdowns beside its title.";
 export const size = { width: 2400, height: 1260 };
 export const contentType = "image/png";
 

@@ -61,12 +61,12 @@ export function Launcher({ experiments }: LauncherProps) {
             aria-hidden="true"
             className="size-3.5 shrink-0 bg-primary shadow-[0_0_16px_var(--color-primary)]"
           />
-          Aria Arcade
+          UI Combo
         </h1>
         <div className="flex items-center gap-8">
           <ul className="flex items-center gap-8 max-lg:hidden">
             <li className="arcade-hint text-foreground">
-              All games · {experiments.length}
+              All experiments · {experiments.length}
             </li>
             <li className="arcade-hint">Keyboard</li>
             <li className="arcade-hint">Screen reader</li>
@@ -83,7 +83,7 @@ export function Launcher({ experiments }: LauncherProps) {
         />
       ) : (
         <p className="px-4 pt-16 text-muted-foreground sm:px-14">
-          Nothing to play yet.
+          No experiments yet.
         </p>
       )}
 
@@ -92,11 +92,11 @@ export function Launcher({ experiments }: LauncherProps) {
         className="relative z-10 flex flex-col px-4 sm:px-14"
       >
         <h2 id="launcher-shelf" className="sr-only">
-          Game shelf
+          Experiment shelf
         </h2>
         <div className="-mx-4 overflow-x-auto px-4 pt-3 lg:mx-0 lg:px-0">
           <Toolbar
-            aria-label="Game shelf"
+            aria-label="Experiment shelf"
             loop={false}
             className="flex h-[206px] w-max items-end gap-5 lg:pl-[84px]"
           >
@@ -183,17 +183,18 @@ export function Launcher({ experiments }: LauncherProps) {
                   How it works
                 </PopoverTitle>
                 <p className="text-[15px] leading-[22px] text-secondary-foreground">
-                  Every game here is built from accessible UI behaviors:
-                  keyboard navigation, focus, selection and popups are the
-                  mechanics. Arrow along the shelf to pick a game and press
-                  Enter to play. Each game lists its own keys at the bottom, and
-                  Back to shelf brings you here.
+                  Every experiment here is built with UI SDK. Arrow along the
+                  shelf to pick one and press Enter to open it. Each experiment
+                  lists its own keys at the bottom, and Back to shelf brings you
+                  here.
                 </p>
               </PopoverContent>
             </Popover>
           </li>
         </ul>
-        <p className="arcade-hint">Built with UI SDK · Next.js</p>
+        <p className="arcade-hint">
+          A playground of experiments built with UI SDK
+        </p>
       </footer>
     </main>
   );
@@ -298,7 +299,7 @@ function FeaturedBox({ title, cover }: { title: string; cover: Cover }) {
             className="flex items-center justify-between px-4 py-3 font-mono text-xs leading-4 font-medium tracking-[0.06em] uppercase"
             style={{ backgroundColor: cover.banner.surface }}
           >
-            <span style={{ color: cover.banner.ink }}>Aria Arcade</span>
+            <span style={{ color: cover.banner.ink }}>UI Combo</span>
             <span className="text-foreground">1P · Keyboard</span>
           </div>
           <div className="flex h-[310px] shrink-0 items-center justify-center [&>svg]:h-auto [&>svg]:w-full">
@@ -363,7 +364,7 @@ function ShelfBox({ title, cover }: { title: string; cover: Cover }) {
           color: cover.banner.ink,
         }}
       >
-        Aria Arcade
+        UI Combo
       </span>
       <span className="flex h-24 shrink-0 items-center justify-center [&>svg]:h-20 [&>svg]:w-[104px]">
         {cover.art}
