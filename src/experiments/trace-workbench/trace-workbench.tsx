@@ -104,12 +104,16 @@ function keepDatasetChips(
   value: TokenInputValue,
   dataset: DatasetKind,
 ): TokenInputValue {
-  return value.filter(
+  const kept = value.filter(
     (segment) =>
       typeof segment === "string" ||
       segment.type !== "service" ||
       DATASET_SERVICES[dataset].has(segment.value),
   );
+  const isBlank = kept.every(
+    (segment) => typeof segment === "string" && !segment.trim(),
+  );
+  return isBlank ? [] : kept;
 }
 
 const KEY_HINTS = [
