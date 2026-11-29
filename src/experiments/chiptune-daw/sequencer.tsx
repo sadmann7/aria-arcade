@@ -38,6 +38,7 @@ export function Sequencer({
           {JAM_ROUTINES.map((routine) => (
             <Button
               key={routine.id}
+              data-agent-confirm={`Replaces the tempo, synth settings, loop and steps with the ${routine.label.replace(/^Jam /, "")} jam.`}
               onClick={() => onJam(routine)}
               className="rounded-control border border-primary/40 bg-primary/15 px-2.5 py-1 font-ui text-xs font-medium text-foreground hover:bg-primary/25"
             >
@@ -63,6 +64,7 @@ export function Sequencer({
             </span>
             <ToggleGroup
               multiple
+              data-agent-confirm={`Replaces the ${track.label.toLowerCase()} steps you programmed.`}
               aria-label={track.groupLabel}
               value={pattern[track.id]}
               onValueChange={(next) => onTrackChange(track.id, next)}
