@@ -165,8 +165,15 @@ export function DoomGrid() {
     );
   };
 
-  const togglePause = () => {
-    setIsPaused((paused) => !paused);
+  const togglePlay = () => {
+    if (isPlaying) {
+      setIsPaused(true);
+      return;
+    }
+    setIsPaused(false);
+    stageRef.current
+      ?.querySelector<HTMLElement>('[tabindex="0"]')
+      ?.focus({ preventScroll: true });
   };
 
   const toggleFullscreen = async () => {
@@ -186,10 +193,12 @@ export function DoomGrid() {
     : !hasFrame
       ? "Loading Freedoom…"
       : isPaused
-        ? "Paused. Arrow keys move between pixels; P plays again."
+        ? isFocused
+          ? "Paused. Arrow keys move between pixels; P plays again."
+          : "Paused. Press Play to carry on."
         : isFocused
           ? null
-          : "Click the screen or tab to it to play.";
+          : "Paused. Press Play or select the screen to play.";
 
   return (
     <Shell
@@ -284,7 +293,7 @@ export function DoomGrid() {
             <span className="silk-label text-foreground">
               Doom screen · {resolutionLabel(columns)}
             </span>
-            {isPaused ? (
+            {hasFrame && !isPlaying ? (
               <span className="silk-label flex items-center gap-2 text-accent">
                 <span className="size-2 rounded-full bg-accent" />
                 Paused
@@ -341,7 +350,8 @@ export function DoomGrid() {
                 }}
               />
               <Button
-                onClick={togglePause}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={togglePlay}
                 className="flex items-center gap-2 rounded-control bg-accent px-4 py-2 font-ui text-sm leading-[18px] font-semibold text-accent-foreground hover:bg-accent/90"
               >
                 <svg
@@ -349,7 +359,7 @@ export function DoomGrid() {
                   viewBox="0 0 10 12"
                   className="h-3 w-2.5"
                 >
-                  {isPaused ? (
+                  {!isPlaying ? (
                     <polygon points="0,0 10,6 0,12" fill="currentColor" />
                   ) : (
                     <path
@@ -358,7 +368,7 @@ export function DoomGrid() {
                     />
                   )}
                 </svg>
-                {isPaused ? "Play" : "Pause"}
+                {isPlaying ? "Pause" : "Play"}
               </Button>
               {fullscreen.isEnabled ? (
                 <Button

@@ -119,4 +119,43 @@ describe("TraceWorkbench", () => {
     expect(result.ok, result.error?.message).toBe(true);
     expect(screen.queryByText("attr:payment.provider")).toBeNull();
   });
+
+  test("refuses an agent that asks for a span the waterfall doesn't show", async () => {
+    render(<TraceWorkbench />);
+    const traceAgent = (window as unknown as { traceAgent: typeof agent })
+      .traceAgent;
+
+    for (const value of ["zzz-unknown", "har-recs"]) {
+      const result = await traceAgent.act({
+        steps: [{ ref: "Span waterfall", action: "setValue", args: [value] }],
+      });
+      expect(result.ok).toBe(false);
+    }
+    expect(
+      screen.getByRole("heading", { name: "payments.captureIntent" }),
+    ).toBeDefined();
+
+    const known = await traceAgent.act({
+      steps: [
+        { ref: "Span waterfall", action: "setValue", args: ["auth-verify"] },
+      ],
+    });
+    expect(known.ok, known.error?.message).toBe(true);
+    expect(
+      screen.getByRole("heading", { name: "auth.verifySession" }),
+    ).toBeDefined();
+  });
+
+  test("keeps the selected span when a change names an unknown one", async () => {
+    render(<TraceWorkbench />);
+    const result = await agent.act({
+      steps: [
+        { ref: "Span waterfall", action: "setValue", args: ["zzz-unknown"] },
+      ],
+    });
+    expect(result.steps[0]?.result).toBe(false);
+    expect(
+      screen.getByRole("heading", { name: "payments.captureIntent" }),
+    ).toBeDefined();
+  });
 });
