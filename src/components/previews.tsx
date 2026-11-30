@@ -50,6 +50,25 @@ const snakeEmpty: [number, number, number][] = [
 ];
 
 export const previews: Record<string, Preview> = {
+  "agent-advance": {
+    surface: violet,
+    behavior: "Agent bridge · Toolbar",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="26" y="4" width="52" height="36" fill={ink} />
+        <rect x="32" y="10" width="20" height="4" fill={emerald} />
+        <rect x="32" y="18" width="30" height="4" fill={ink} stroke={sky} />
+        <rect x="32" y="26" width="16" height="4" fill={emerald} />
+        <g fill={ink}>
+          <rect x="16" y="50" width="8" height="24" />
+          <rect x="8" y="58" width="24" height="8" />
+        </g>
+        <circle cx="76" cy="66" r="6" fill={amber} />
+        <circle cx="90" cy="58" r="6" fill={amber} />
+        <rect x="44" y="60" width="16" height="4" fill={ink} />
+      </svg>
+    ),
+  },
   "calendar-snake": {
     surface: "#c9c5d2",
     behavior: "Calendar grid · Selection",
@@ -70,6 +89,38 @@ export const previews: Record<string, Preview> = {
         <rect x="62" y="55" width="12" height="12" fill={pink} />
         <rect x="17" y="40" width="12" height="12" fill={amber} />
         <rect x="77" y="10" width="27" height="12" fill={red} />
+      </svg>
+    ),
+  },
+  "containment-breach": {
+    surface: red,
+    behavior: "createAgent · Hidden · Confirm",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="6" y="8" width="92" height="10" fill={ink} />
+        <rect x="6" y="8" width="66" height="10" fill={amber} />
+        <rect x="68" y="4" width="8" height="18" fill={ink} />
+        <rect x="6" y="26" width="28" height="20" fill={ink} />
+        <rect
+          x="38"
+          y="26"
+          width="28"
+          height="20"
+          fill="none"
+          stroke={ink}
+          strokeWidth="2.5"
+          strokeDasharray="4 3"
+        />
+        <rect x="70" y="26" width="28" height="20" fill={ink} />
+        <rect x="19" y="32" width="10" height="8" fill={emerald} />
+        <rect x="75" y="32" width="10" height="8" fill={amber} />
+        <rect x="6" y="54" width="54" height="18" fill={ink} />
+        <rect x="12" y="60" width="8" height="6" fill={amber} />
+        <rect x="24" y="60" width="8" height="6" fill={amber} />
+        <rect x="36" y="60" width="8" height="6" fill={amber} />
+        <rect x="48" y="60" width="8" height="6" fill={amber} />
+        <rect x="66" y="54" width="32" height="18" fill={amber} />
+        <polygon points="82,58 90,69 74,69" fill={ink} />
       </svg>
     ),
   },
@@ -94,6 +145,86 @@ export const previews: Record<string, Preview> = {
             ),
           ),
         )}
+      </svg>
+    ),
+  },
+  "find-dungeon": {
+    surface: "#1a1511",
+    isOutlined: true,
+    behavior: "Accordion · beforematch · Tree",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect
+          x="4"
+          y="4"
+          width="96"
+          height="14"
+          fill={ink}
+          stroke="#463a2a"
+          strokeWidth="1.5"
+        />
+        <rect x="10" y="9" width="32" height="4" fill="#6b5e4c" />
+        <rect x="84" y="8" width="10" height="6" fill="#463a2a" />
+
+        <rect
+          x="4"
+          y="22"
+          width="96"
+          height="28"
+          fill="#261f16"
+          stroke={amber}
+          strokeWidth="2"
+        />
+        <rect x="10" y="28" width="44" height="5" fill={amber} />
+        <circle
+          cx="80"
+          cy="36"
+          r="5"
+          fill="none"
+          stroke={amber}
+          strokeWidth="2"
+        />
+        <path d="M84 39L92 45" stroke={amber} strokeWidth="2" />
+        <rect
+          x="10"
+          y="38"
+          width="54"
+          height="4"
+          fill="#ede4d3"
+          fillOpacity="0.65"
+        />
+
+        <rect
+          x="4"
+          y="54"
+          width="46"
+          height="10"
+          fill={ink}
+          stroke={red}
+          strokeWidth="1.5"
+        />
+        <rect x="10" y="57" width="24" height="4" fill={red} />
+
+        <rect
+          x="54"
+          y="54"
+          width="46"
+          height="22"
+          fill={ink}
+          stroke="#c9a96a"
+          strokeWidth="1.5"
+        />
+        <rect x="60" y="59" width="20" height="3.5" fill="#c9a96a" />
+        <rect x="66" y="66" width="26" height="3.5" fill={emerald} />
+        <rect
+          x="4"
+          y="68"
+          width="46"
+          height="8"
+          fill={ink}
+          stroke="#463a2a"
+          strokeWidth="1.5"
+        />
       </svg>
     ),
   },
@@ -151,6 +282,57 @@ export const previews: Record<string, Preview> = {
           <rect x="36" y="66" width="12" height="10" />
           <rect x="68" y="66" width="12" height="10" fill={pink} />
         </g>
+      </svg>
+    ),
+  },
+  "slider-3d": {
+    surface: amber,
+    behavior: "Vertical Sliders · Raycaster",
+    art: (
+      <svg viewBox="0 0 104 80">
+        {[
+          [6, 6, 68, ink],
+          [16, 12, 56, ink],
+          [26, 18, 44, red],
+          [36, 22, 36, red],
+          [46, 26, 28, red],
+          [56, 26, 28, red],
+          [66, 22, 36, sky],
+          [76, 16, 48, ink],
+          [86, 10, 60, ink],
+        ].map(([x, y, h, fill]) => (
+          <g key={String(x)}>
+            <rect
+              x={Number(x) + 3}
+              y="2"
+              width="2"
+              height="76"
+              fill={ink}
+              fillOpacity="0.18"
+            />
+            <rect
+              x={Number(x)}
+              y={Number(y)}
+              width="8"
+              height={Number(h)}
+              fill={String(fill)}
+            />
+            <rect
+              x={Number(x) - 1}
+              y={Number(y) - 2}
+              width="10"
+              height="3.5"
+              fill={ink}
+            />
+            <rect
+              x={Number(x) - 1}
+              y={Number(y) + Number(h) - 1.5}
+              width="10"
+              height="3.5"
+              fill={ink}
+            />
+          </g>
+        ))}
       </svg>
     ),
   },
@@ -236,6 +418,45 @@ export const previews: Record<string, Preview> = {
         <rect x="10" y="64" width="34" height="8" fill={ink} />
         <rect x="48" y="64" width="46" height="8" fill={amber} />
         <rect x="44" y="8" width="2" height="68" fill={violet} />
+      </svg>
+    ),
+  },
+  "popover-hell": {
+    surface: "#16111e",
+    isOutlined: true,
+    behavior: "spatialMove · Popover · AlertDialog",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <g stroke="#c9a96a" strokeOpacity="0.3" strokeWidth="1">
+          <line x1="20" y1="22" x2="52" y2="40" />
+          <line x1="52" y1="40" x2="82" y2="24" />
+          <line x1="52" y1="40" x2="26" y2="62" />
+          <line x1="52" y1="40" x2="80" y2="60" />
+        </g>
+        <circle cx="20" cy="22" r="3" fill="#c9a96a" fillOpacity="0.45" />
+        <circle cx="26" cy="62" r="3" fill="#c9a96a" fillOpacity="0.45" />
+        <circle cx="80" cy="60" r="3" fill="#c9a96a" fillOpacity="0.45" />
+        <rect
+          x="77"
+          y="19"
+          width="10"
+          height="10"
+          transform="rotate(45 82 24)"
+          fill={emerald}
+        />
+        <circle
+          cx="52"
+          cy="40"
+          r="11"
+          fill="none"
+          stroke={sky}
+          strokeWidth="2"
+        />
+        <polygon points="52,32 59,46 52,43 45,46" fill="#e6cf9a" />
+        <circle cx="28" cy="36" r="7" fill={red} />
+        <rect x="64" y="42" width="16" height="10" rx="2" fill={amber} />
+        <rect x="12" y="10" width="26" height="6" rx="2" fill={violet} />
+        <circle cx="68" cy="14" r="5" fill={pink} />
       </svg>
     ),
   },
