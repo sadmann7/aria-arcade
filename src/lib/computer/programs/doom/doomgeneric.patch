@@ -1,0 +1,77 @@
+--- a/g_game.c
++++ b/g_game.c
+@@ -2251,18 +2251,18 @@
+ 	 
+     if (timingdemo) 
+     { 
+-        float fps;
++        int fps;
+         int realtics;
+ 
+ 	endtime = I_GetTime (); 
+         realtics = endtime - starttime;
+-        fps = ((float) gametic * TICRATE) / realtics;
++        fps = gametic * TICRATE / realtics;
+ 
+         // Prevent recursive calls
+         timingdemo = false;
+         demoplayback = false;
+ 
+-	I_Error ("timed %i gametics in %i realtics (%f fps)",
++	I_Error ("timed %i gametics in %i realtics (%i fps)",
+                  gametic, realtics, fps);
+     } 
+ 	 
+--- a/m_config.c
++++ b/m_config.c
+@@ -1696,7 +1696,7 @@
+                 break;
+ 
+             case DEFAULT_FLOAT:
+-                fprintf(f, "%f", * (float *) defaults[i].location);
++                fprintf(f, "%i", * (int *) defaults[i].location);
+                 break;
+ 
+             case DEFAULT_STRING:
+@@ -1763,7 +1763,7 @@
+             break;
+ 
+         case DEFAULT_FLOAT:
+-            * (float *) def->location = (float) atof(value);
++            * (int *) def->location = atoi(value);
+             break;
+     }
+ }
+--- a/v_video.c
++++ b/v_video.c
+@@ -865,7 +865,7 @@
+     // If the mouse is turned off or acceleration is turned off, don't
+     // draw the box at all.
+ 
+-    if (!usemouse || fabs(mouse_acceleration - 1) < 0.01)
++    if (!usemouse || mouse_acceleration == 1)
+     {
+         return;
+     }
+--- a/i_video.c
++++ b/i_video.c
+@@ -114,7 +114,7 @@
+ // the values exceed the value of mouse_threshold, they are multiplied
+ // by mouse_acceleration to increase the speed.
+ 
+-float mouse_acceleration = 2.0;
++int mouse_acceleration = 2;
+ int mouse_threshold = 10;
+ 
+ // Gamma correction level to use
+--- a/i_video.h
++++ b/i_video.h
+@@ -149,7 +149,7 @@
+ extern char *video_driver;
+ extern boolean screenvisible;
+ 
+-extern float mouse_acceleration;
++extern int mouse_acceleration;
+ extern int mouse_threshold;
+ extern int vanilla_keyboard_mapping;
+ extern boolean screensaver_mode;

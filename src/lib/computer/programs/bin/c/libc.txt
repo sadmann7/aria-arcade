@@ -1,0 +1,9 @@
+32-bit division: 82972ed4
+64-bit division: 02053a3d
+[007] [STARTAN3] [10] [   04] [doo   ]
+sscanf 3: 31 15 -42
+strtol -16 493 99
+strcasecmp 1 1, strncasecmp 1
+strrchr /freedoom1.wad, strstr doom1.wad, none
+Freedoom: Phase 1, 17
+FREEDOOM: PHASE 1 1 0 1

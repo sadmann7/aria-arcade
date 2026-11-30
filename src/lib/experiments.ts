@@ -24,6 +24,12 @@ export const experiments: Experiment[] = [
       "Browser beatmaker and 8-bit synth. Arrange tracks on a Waterfall, punch 16-step drums, sculpt ADSR and EQ, and let an AI agent jam through the controls.",
   },
   {
+    slug: "computer",
+    title: "Computer",
+    description:
+      "A computer built from NAND gates, wired up in the browser: a 4-bit adder, a clock and register, a CPU, then a RISC-V core that runs Doom.",
+  },
+  {
     slug: "containment-breach",
     title: "Containment Breach",
     description:
