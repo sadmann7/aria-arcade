@@ -70,6 +70,35 @@ describe("lootReorder agent actions", () => {
     }
   });
 
+  test("says the item stayed put when the game refuses a move", () => {
+    const rows = appendRoomLootRow(
+      createInitialLootRows(),
+      "item:cursed-gold-fang",
+    );
+    const instance = lootReorder({
+      id: "test-loot-reorder-refused",
+      rows,
+      disabledKeys: [BRANCH_ROOM_LOOT, BRANCH_SATCHEL, STARTER_ITEM_ID],
+      labels: { ...labels, "item:cursed-gold-fang": "Cursed Gold Fang" },
+      onRowsChange: (_next, details) => {
+        details.cancel();
+      },
+    });
+    try {
+      expect(() => instance.api.move("item:cursed-gold-fang", null, 1)).toThrow(
+        "Cursed Gold Fang didn't move: it is still in the room.",
+      );
+      expect(() => instance.api.lootToSatchel("item:cursed-gold-fang")).toThrow(
+        "Cursed Gold Fang didn't move to the satchel: it is still in the room.",
+      );
+      expect(() =>
+        instance.api.move("item:cursed-gold-fang", BRANCH_ROOM_LOOT, 1),
+      ).toThrow(/^move takes the row to put Cursed Gold Fang before/);
+    } finally {
+      instance.destroy();
+    }
+  });
+
   test("says so when an item is already where an agent sends it", () => {
     const { instance, changes } = organizer([
       ...createInitialLootRows(),

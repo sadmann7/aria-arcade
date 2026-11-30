@@ -36,7 +36,7 @@ export interface TerminalGridController {
     startCol: number,
     endRow: number,
     endCol: number,
-  ) => boolean;
+  ) => true | string;
   clearSelection: () => boolean;
   reset: () => void;
   copySelection: () => TerminalCopyPayload | null;
@@ -345,7 +345,17 @@ export const terminalGrid = definePrimitive({
       if (!selected) emitSelection();
       revealCell(anchor);
       context.options().virtualizer.refresh();
-      return selected;
+      if (selected) return true;
+      const held = context.store.get().range;
+      if (
+        held?.anchor.row === anchor.row &&
+        held.anchor.col === anchor.col &&
+        held.end.row === end.row &&
+        held.end.col === end.col
+      ) {
+        return "That range is already selected, so nothing changed.";
+      }
+      throw new Error("selectRange didn't take: the selection is unchanged.");
     };
 
     const clearSelection = () => range.select(null, { reason: "imperative" });

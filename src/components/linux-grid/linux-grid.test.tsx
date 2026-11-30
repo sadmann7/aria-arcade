@@ -609,6 +609,22 @@ it("refuses terminal cells outside the grid instead of clamping them", async () 
   });
   expect(focus.ok).toBe(false);
   expect(focus.error?.message).toBe(outside);
+
+  const select = {
+    steps: [
+      {
+        ref: "Linux terminal screen grid",
+        action: "selectRange",
+        args: [0, 0, 1, 4],
+      },
+    ],
+  };
+  expect((await testAgent.act(select)).ok).toBe(true);
+  const again = await testAgent.act(select);
+  expect(again.ok, again.error?.message).toBe(true);
+  expect(again.steps[0]?.result).toBe(
+    "That range is already selected, so nothing changed.",
+  );
 });
 
 it("resets terminal stick-to-bottom and hides Jump to bottom after Reboot Linux", async () => {

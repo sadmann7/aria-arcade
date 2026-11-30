@@ -188,15 +188,23 @@ export const lootReorder = definePrimitive({
       return key;
     }
 
+    function placeOf(item: string) {
+      return getLootParent(context.store.get().rows, item) === BRANCH_SATCHEL
+        ? "the satchel"
+        : "the room";
+    }
+
     function moveItem(key: unknown, before: unknown, depth: unknown) {
       const item = checkItem(key);
       const keys = context.store.get().rows.map((row) => row.key);
       if (
         before !== null &&
-        (typeof before !== "string" || !keys.includes(before))
+        (typeof before !== "string" ||
+          before === BRANCH_ROOM_LOOT ||
+          !keys.includes(before))
       ) {
         throw new Error(
-          `move takes the row to put ${itemLabel(item)} before, or null for the end, not ${JSON.stringify(before)}. Rows: ${keys.join(", ")}.`,
+          `move takes the row to put ${itemLabel(item)} before, or null for the end, not ${JSON.stringify(before)}. Rows: ${keys.slice(1).join(", ")}.`,
         );
       }
       if (depth !== 1) {
@@ -205,7 +213,9 @@ export const lootReorder = definePrimitive({
         );
       }
       if (!runImperativeMove(item, before, depth)) {
-        throw new Error(`${itemLabel(item)} is already there.`);
+        throw new Error(
+          `${itemLabel(item)} didn't move: it is still in ${placeOf(item)}.`,
+        );
       }
       return true;
     }
@@ -213,7 +223,7 @@ export const lootReorder = definePrimitive({
     function moveToBranch(key: unknown, branch: string) {
       const item = checkItem(key);
       const place = branch === BRANCH_SATCHEL ? "the satchel" : "the room";
-      if (getLootParent(context.store.get().rows, item) === branch) {
+      if (placeOf(item) === place) {
         return `${itemLabel(item)} is already in ${place}, so nothing changed.`;
       }
       if (
@@ -223,7 +233,9 @@ export const lootReorder = definePrimitive({
           1,
         )
       ) {
-        throw new Error(`${itemLabel(item)} didn't move to ${place}.`);
+        throw new Error(
+          `${itemLabel(item)} didn't move to ${place}: it is still in ${placeOf(item)}.`,
+        );
       }
       return true;
     }
