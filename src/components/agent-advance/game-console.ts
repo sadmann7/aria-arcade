@@ -10,7 +10,7 @@ import { screenHeight, screenWidth } from "@/lib/agent-advance/gba";
 
 const maxFrames = 600;
 
-export interface GameConsoleOptions {
+interface GameConsoleOptions {
   value?: string;
   frame?: number;
   holdFrames?: number;
@@ -94,7 +94,9 @@ export const gameConsole = definePrimitive({
         "aria-roledescription": "game console",
       }),
       on: {
-        keydown: (event, { api }) => api.key(event, true),
+        keydown: (event, { el, api }) => {
+          if (event.target === el) api.key(event, true);
+        },
         keyup: (event, { api }) => api.key(event, false),
       },
     }),

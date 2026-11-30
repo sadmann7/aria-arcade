@@ -39,10 +39,6 @@ const keyButtons: Record<string, GbaButton> = {
   Backspace: "Select",
 };
 
-export function isButton(name: unknown): name is GbaButton {
-  return buttons.some((button) => button === name);
-}
-
 export function findButton(name: string) {
   const lower = name.trim().toLowerCase();
   return buttons.find((button) => button.toLowerCase() === lower) ?? null;

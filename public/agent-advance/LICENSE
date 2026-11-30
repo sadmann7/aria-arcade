@@ -4,11 +4,35 @@ ucity-advance.gba
   µCity Advance v1.0.3 by Antonio Niño Díaz (SkyLyrac), unmodified release build.
   Source: https://codeberg.org/SkyLyrac/ucity-advance/src/tag/v1.0.3
   Code: GPL-3.0-only (licenses/ucity-advance-gpl-3.0.txt)
-  Art and original music: CC-BY-NC-SA-4.0 (licenses/ucity-advance-cc-by-nc-sa-4.0.txt)
+  Art, sound effects and original music: CC-BY-NC-SA-4.0
+  (licenses/ucity-advance-cc-by-nc-sa-4.0.txt)
   Music from The Mod Archive: Mod Archive Distribution License
   (licenses/ucity-advance-mod-archive*.txt)
+  The CC-BY-NC-SA-4.0 art and music allow non-commercial use only, so this
+  ROM has to be removed if the site is ever used commercially.
+
+  Mod Archive tracks, as credited in the upstream audio/songs/*.txt files:
+    'no energy' by roberts/beta team
+      https://modarchive.org/index.php?request=view_by_moduleid&query=120127
+    balthasar by andy / banal
+      https://modarchive.org/index.php?request=view_by_moduleid&query=76460
+    The Mssing Lnk. by optic of trsi & dascon of trsi
+      https://modarchive.org/index.php?request=view_by_moduleid&query=113254
+    jointpeople by Anadune & Floppy
+      https://modarchive.org/index.php?request=view_by_moduleid&query=115447
+    Improvisations by Unknown
+      https://modarchive.org/index.php?request=view_by_moduleid&query=44379
+    tecjazz by AE
+      https://modarchive.org/index.php?request=view_by_moduleid&query=59910
+    Schwinging the swing by Cybelius of sonic pc
+      https://modarchive.org/index.php?request=view_by_moduleid&query=54272
 
 bios.bin
   The open replacement BIOS that ships with GBA.js by Jeffrey Pfau.
   Source: https://github.com/endrift/gbajs
   License: BSD-2-Clause (licenses/gbajs-bios-bsd-2-clause.txt)
+
+GBA.js emulator code
+  The page's console worker bundles the GBA.js 1.1.2 emulator, patched in
+  patches/gbajs@1.1.2.patch. The same BSD-2-Clause notice
+  (licenses/gbajs-bios-bsd-2-clause.txt) covers that bundled code.

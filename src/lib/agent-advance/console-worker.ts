@@ -5,7 +5,7 @@ import { readScreenText } from "./screen-text";
 
 export type ConsoleRequest =
   | { type: "start"; biosUrl: string; romUrl: string }
-  | { type: "load"; rom: ArrayBuffer }
+  | { type: "load"; id: number; rom: ArrayBuffer }
   | { type: "clock"; isRunning: boolean }
   | { type: "hold"; button: GbaButton; isDown: boolean }
   | {
@@ -19,7 +19,8 @@ export type ConsoleRequest =
 
 export type ConsoleResponse =
   | { type: "frame"; pixels: ArrayBuffer; frame: number; text: string }
-  | { type: "pressed"; id: number; frame: number; text: string }
+  | { type: "done"; id: number; frame: number; text: string }
+  | { type: "failed"; id: number; message: string }
   | { type: "error"; message: string };
 
 interface PressJob {
@@ -56,11 +57,20 @@ function post(message: ConsoleResponse, transfer: Transferable[] = []) {
   scope.postMessage(message, transfer);
 }
 
+function messageOf(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function fail(error: unknown) {
-  post({
-    type: "error",
-    message: error instanceof Error ? error.message : String(error),
-  });
+  stopClock();
+  gba = null;
+  jobs.length = 0;
+  post({ type: "error", message: messageOf(error) });
+}
+
+function dropJobs(message: string) {
+  for (const job of jobs.splice(0))
+    post({ type: "failed", id: job.id, message });
 }
 
 function postFrame() {
@@ -78,10 +88,7 @@ function postFrame() {
 }
 
 function tick() {
-  if (!gba) {
-    jobs.length = 0;
-    return;
-  }
+  if (!gba) return;
   const job = jobs[0];
   const held = new Set(heldByPlayer);
   if (job && job.hold > 0) for (const button of job.buttons) held.add(button);
@@ -97,7 +104,7 @@ function tick() {
   jobs.shift();
   postFrame();
   post({
-    type: "pressed",
+    type: "done",
     id: job.id,
     frame: gba.frame,
     text: readScreenText(gba.read16, gba.scrollOf),
@@ -142,14 +149,16 @@ function stepJobs() {
 
 function boot(rom: ArrayBuffer) {
   if (!bios) throw new Error("The BIOS hasn't loaded yet.");
+  const next = createGba(bios, rom);
   stopClock();
-  jobs.length = 0;
+  dropJobs("A new game was loaded before the press finished.");
   heldByPlayer.clear();
   pressedSinceTick.clear();
   releaseAfterTick.clear();
-  gba = createGba(bios, rom);
+  gba = next;
   postFrame();
   if (isRunning) startClock();
+  return next;
 }
 
 async function fetchFile(url: string) {
@@ -174,12 +183,26 @@ scope.addEventListener("message", (event) => {
           .catch(fail);
         break;
       case "load":
-        boot(request.rom);
+        try {
+          const loaded = boot(request.rom);
+          post({
+            type: "done",
+            id: request.id,
+            frame: loaded.frame,
+            text: readScreenText(loaded.read16, loaded.scrollOf),
+          });
+        } catch (error) {
+          post({ type: "failed", id: request.id, message: messageOf(error) });
+        }
         break;
       case "clock":
         isRunning = request.isRunning;
-        if (isRunning) startClock();
-        else stopClock();
+        if (isRunning) {
+          startClock();
+        } else {
+          stopClock();
+          stepJobs();
+        }
         break;
       case "hold":
         if (request.isDown) {
@@ -194,6 +217,14 @@ scope.addEventListener("message", (event) => {
         }
         break;
       case "press":
+        if (!gba) {
+          post({
+            type: "failed",
+            id: request.id,
+            message: "No game is running.",
+          });
+          break;
+        }
         jobs.push({
           id: request.id,
           buttons: request.buttons,
