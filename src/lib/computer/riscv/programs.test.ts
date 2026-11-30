@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { createMachine, run } from "@/lib/riscv/emulator";
+import { createMachine, run } from "./emulator";
 import {
   consoleText,
   expectedText,
   loadProgram,
   programNames,
-} from "@/lib/riscv/programs";
+} from "./programs";
 
 const gp = 3;
 const a0 = 10;

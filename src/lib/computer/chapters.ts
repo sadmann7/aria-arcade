@@ -17,7 +17,7 @@ export interface Chapter {
 export const chapters: Chapter[] = [
   {
     name: "adder",
-    href: "/adder",
+    href: "/computer/adder",
     title: "Adder",
     gates: "36 NANDs",
     summary:
@@ -30,7 +30,7 @@ export const chapters: Chapter[] = [
   },
   {
     name: "register",
-    href: "/register",
+    href: "/computer/register",
     title: "Clock and register",
     gates: "45 NANDs",
     summary:
@@ -43,7 +43,7 @@ export const chapters: Chapter[] = [
   },
   {
     name: "cpu",
-    href: "/cpu",
+    href: "/computer/cpu",
     title: "CPU",
     gates: "477 NANDs",
     summary:
@@ -56,7 +56,7 @@ export const chapters: Chapter[] = [
   },
   {
     name: "core",
-    href: "/core",
+    href: "/computer/core",
     title: "RISC-V core",
     gates: "25,500 NANDs",
     summary:
@@ -69,7 +69,7 @@ export const chapters: Chapter[] = [
   },
   {
     name: "doom",
-    href: "/doom",
+    href: "/computer/doom",
     title: "Doom",
     gates: "the same 25,500",
     summary:

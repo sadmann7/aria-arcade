@@ -11,8 +11,8 @@ import {
   ioSize,
   readIoWord,
   writeIoWord,
-} from "@/lib/riscv/devices";
-import { decode } from "@/lib/riscv/isa";
+} from "./devices";
+import { decode } from "./isa";
 
 export interface Machine {
   pc: number;

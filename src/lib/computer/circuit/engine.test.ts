@@ -1,20 +1,24 @@
 import { describe, expect, test } from "vitest";
 
-import type { Circuit, Signals } from "@/lib/circuit/circuit";
-
-import { fourBitAdder, switchesFor } from "@/lib/builds/adder";
-import { createBuilder } from "@/lib/builds/builder";
-import { fullAdderChip } from "@/lib/builds/chips";
+import { fourBitAdder, switchesFor } from "@/lib/computer/builds/adder";
+import { createBuilder } from "@/lib/computer/builds/builder";
+import { fullAdderChip } from "@/lib/computer/builds/chips";
 import {
   clockOn,
   type Instruction,
   opcodes,
   programSwitches,
   simpleCpu,
-} from "@/lib/builds/cpu";
-import { clockAndRegister, registerSwitches } from "@/lib/builds/register";
-import { compile } from "@/lib/circuit/engine";
-import { settle, step } from "@/lib/circuit/simulate";
+} from "@/lib/computer/builds/cpu";
+import {
+  clockAndRegister,
+  registerSwitches,
+} from "@/lib/computer/builds/register";
+
+import type { Circuit, Signals } from "./circuit";
+
+import { compile } from "./engine";
+import { settle, step } from "./simulate";
 
 // Replays the same switches through `step` and the engine, a tick at a time,
 // and returns the first tick where they differ, or -1.

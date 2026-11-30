@@ -2,9 +2,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 
-import { handToEmulator, handToGates } from "@/lib/builds/riscv/handoff";
-import { createGateMachine, type Mode } from "@/lib/builds/riscv/machine";
-import { assemble } from "@/lib/riscv/assemble";
+import { assemble } from "@/lib/computer/riscv/assemble";
 import {
   createDevices,
   type Devices,
@@ -12,16 +10,23 @@ import {
   screenHeight,
   screenOffset,
   screenWidth,
-} from "@/lib/riscv/devices";
-import { loadDoom } from "@/lib/riscv/doom";
+} from "@/lib/computer/riscv/devices";
+import { loadDoom } from "@/lib/computer/riscv/doom";
 import {
   createMachine,
   hex,
   type Machine,
   stepMachine,
-} from "@/lib/riscv/emulator";
-import { createFastRunner } from "@/lib/riscv/fast";
-import { consoleText, expectedText, loadProgram } from "@/lib/riscv/programs";
+} from "@/lib/computer/riscv/emulator";
+import { createFastRunner } from "@/lib/computer/riscv/fast";
+import {
+  consoleText,
+  expectedText,
+  loadProgram,
+} from "@/lib/computer/riscv/programs";
+
+import { handToEmulator, handToGates } from "./handoff";
+import { createGateMachine, type Mode } from "./machine";
 
 type GateMachine = ReturnType<typeof createGateMachine>;
 
@@ -170,8 +175,8 @@ describe("handing a program between the emulator and the gates", () => {
   test("the gates take over Doom where the emulator has drawn a frame", () => {
     const machine = createMachine(
       loadDoom(
-        readFileSync("programs/bin/doom/doom.bin"),
-        gunzipSync(readFileSync("public/doom/freedoom1.wad.gz")),
+        readFileSync("src/lib/computer/programs/doom/bin/doom.bin"),
+        gunzipSync(readFileSync("public/computer/doom/freedoom1.wad.gz")),
         "freedoom1.wad",
       ),
       0,

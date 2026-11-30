@@ -1,6 +1,7 @@
 #!/bin/sh
-# Builds the programs the emulator and gate core tests run, into bin/. Each C
-# program also runs natively, and its output is what the tests expect.
+# Builds the programs the emulator and gate core tests run, into bin/ and
+# doom/bin/. Each C program also runs natively, and its output is what the
+# tests expect.
 # Needs clang and lld 21 with the RISC-V target, and a host C compiler.
 set -eu
 cd "$(dirname "$0")"
@@ -16,8 +17,8 @@ trap 'rm -rf "$tmp"' EXIT
 cc -O2 -Wall -Werror check/arith.c -o "$tmp/arith"
 timeout 120 "$tmp/arith"
 
-rm -rf bin
-mkdir -p bin/rv32ui bin/c bin/zmmul bin/screen bin/doom
+rm -rf bin doom/bin
+mkdir -p bin/rv32ui bin/c bin/zmmul bin/screen doom/bin
 
 for source in riscv-tests/rv32ui/*.S; do
   name=$(basename "$source" .S)
@@ -78,10 +79,10 @@ for source in "$tmp"/doom/*.c doom/doom.c; do
 done
 clang $doom -fuse-ld=lld -Wl,-T,doom/link.ld -Wl,--gc-sections \
   -Wl,--build-id=none "$tmp"/doom/*.o -o "$tmp/doom.elf"
-llvm-objcopy -O binary "$tmp/doom.elf" bin/doom/doom.bin
+llvm-objcopy -O binary "$tmp/doom.elf" doom/bin/doom.bin
 llvm-objdump -d --no-show-raw-insn "$tmp/doom.elf" > "$tmp/doom.s"
 if grep -qE '^ +[0-9a-f]+:[[:space:]]+(div|rem|csr)' "$tmp/doom.s"; then
   echo "doom uses instructions outside rv32i_zmmul" >&2
   exit 1
 fi
-llvm-nm -n "$tmp/doom.elf" > bin/doom/doom.sym
+llvm-nm -n "$tmp/doom.elf" > doom/bin/doom.sym

@@ -1,20 +1,15 @@
 import { describe, expect, test } from "vitest";
 
-import type { Chip, Circuit, Layout, Signals } from "@/lib/circuit/circuit";
+import { fourBitAdder } from "@/lib/computer/builds/adder";
+import { createBuilder, defineChip } from "@/lib/computer/builds/builder";
+import { fullAdderChip } from "@/lib/computer/builds/chips";
+import { simpleCpu } from "@/lib/computer/builds/cpu";
 
-import { fourBitAdder } from "@/lib/builds/adder";
-import { createBuilder, defineChip } from "@/lib/builds/builder";
-import { fullAdderChip } from "@/lib/builds/chips";
-import { simpleCpu } from "@/lib/builds/cpu";
-import { flat } from "@/lib/circuit/chips";
-import {
-  breakChip,
-  holds,
-  makeChip,
-  pruneWires,
-  renameSignals,
-} from "@/lib/circuit/edit";
-import { step } from "@/lib/circuit/simulate";
+import type { Chip, Circuit, Layout, Signals } from "./circuit";
+
+import { flat } from "./chips";
+import { breakChip, holds, makeChip, pruneWires, renameSignals } from "./edit";
+import { step } from "./simulate";
 
 const made = { id: "made", name: "made-chip", label: "Made" };
 

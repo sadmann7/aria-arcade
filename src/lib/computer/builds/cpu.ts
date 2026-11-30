@@ -1,15 +1,16 @@
-import type { Layout, Point, Signals } from "@/lib/circuit/circuit";
+import type { Layout, Point, Signals } from "@/lib/computer/circuit/circuit";
 
-import { type Builder, createBuilder, defineChip } from "@/lib/builds/builder";
+import { powerOn } from "@/lib/computer/circuit/simulate";
+
+import { type Builder, createBuilder, defineChip } from "./builder";
 import {
   flipFlopChip,
   fullAdderChip,
   mux4Chip,
   mux8Chip,
   pickChip,
-} from "@/lib/builds/chips";
-import { nand } from "@/lib/builds/parts";
-import { powerOn } from "@/lib/circuit/simulate";
+} from "./chips";
+import { nand } from "./parts";
 
 export const words = 8;
 

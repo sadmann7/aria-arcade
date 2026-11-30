@@ -29,8 +29,8 @@ import {
   linkKey,
   linksOf,
   linkValue,
-} from "@/lib/circuit/buses";
-import { flat } from "@/lib/circuit/chips";
+} from "@/lib/computer/circuit/buses";
+import { flat } from "@/lib/computer/circuit/chips";
 import {
   busOf,
   type Chip,
@@ -48,7 +48,7 @@ import {
   type Signals,
   sizeOf,
   type Wire,
-} from "@/lib/circuit/circuit";
+} from "@/lib/computer/circuit/circuit";
 import {
   breakChip,
   canConnect,
@@ -60,9 +60,9 @@ import {
   renameSignals,
   type Scope,
   withPins,
-} from "@/lib/circuit/edit";
-import { compile } from "@/lib/circuit/engine";
-import { isSame, step } from "@/lib/circuit/simulate";
+} from "@/lib/computer/circuit/edit";
+import { compile } from "@/lib/computer/circuit/engine";
+import { isSame, step } from "@/lib/computer/circuit/simulate";
 
 // Lets the inspector rename gates and chips from outside the board.
 export function createCircuitController() {

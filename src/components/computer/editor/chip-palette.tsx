@@ -1,8 +1,8 @@
 import * as React from "react";
 
-import type { Chip } from "@/lib/circuit/circuit";
+import type { Chip } from "@/lib/computer/circuit/circuit";
 
-import { CircuitControl } from "@/components/editor/circuit-editor";
+import { CircuitControl } from "./circuit-editor";
 
 interface ChipPaletteProps {
   chips: Record<string, Chip>;

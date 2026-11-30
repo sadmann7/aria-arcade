@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
-import { builds } from "@/components/editor/builds";
-import { chapterOf, chapters } from "@/lib/chapters";
+import { builds } from "@/components/computer/editor/builds";
+
+import { chapterOf, chapters } from "./chapters";
 
 describe("chapters", () => {
   test("each link to a page and give three things to try", () => {

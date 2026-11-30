@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { fourBitAdder } from "@/lib/builds/adder";
-import { type Circuit } from "@/lib/circuit/circuit";
-import { connect, nextLabel, removeGate } from "@/lib/circuit/edit";
+import { fourBitAdder } from "@/lib/computer/builds/adder";
+
+import { type Circuit } from "./circuit";
+import { connect, nextLabel, removeGate } from "./edit";
 
 const latch: Circuit = {
   gates: [

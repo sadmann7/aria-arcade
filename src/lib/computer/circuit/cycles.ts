@@ -7,10 +7,10 @@
  * and ring oscillators can't run in it. The gates run in blocks, and a block
  * runs only when one of the gates it reads from outside has changed.
  */
-import type { Circuit, Signals } from "@/lib/circuit/circuit";
+import type { Circuit, Signals } from "./circuit";
 
-import { flat } from "@/lib/circuit/chips";
-import { parsePort } from "@/lib/circuit/circuit";
+import { flat } from "./chips";
+import { parsePort } from "./circuit";
 
 const flipFlop = "flip-flop";
 

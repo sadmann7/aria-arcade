@@ -1,5 +1,5 @@
-import { type Builder, column, defineChip } from "@/lib/builds/builder";
-import { flipFlop, fullAdder, nand } from "@/lib/builds/parts";
+import { type Builder, column, defineChip } from "./builder";
+import { flipFlop, fullAdder, nand } from "./parts";
 
 const at = (col: number, offset: number) => ({
   x: (col + 1) * column,

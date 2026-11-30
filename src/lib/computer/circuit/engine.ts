@@ -3,10 +3,10 @@
  * gate still reads the previous tick, so it ticks exactly like `step`, just
  * without building an object of signals each tick.
  */
-import type { Circuit, Signals, Wire } from "@/lib/circuit/circuit";
+import type { Circuit, Signals, Wire } from "./circuit";
 
-import { flat } from "@/lib/circuit/chips";
-import { parsePort } from "@/lib/circuit/circuit";
+import { flat } from "./chips";
+import { parsePort } from "./circuit";
 
 type Tick = (
   current: Uint8Array,

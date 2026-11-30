@@ -2,25 +2,21 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 
-import { assemble } from "@/lib/riscv/assemble";
-import { createDevices, type Devices, frameCount } from "@/lib/riscv/devices";
-import { loadDoom } from "@/lib/riscv/doom";
-import {
-  createMachine,
-  type Machine,
-  run,
-  stepMachine,
-} from "@/lib/riscv/emulator";
-import { createFastRunner } from "@/lib/riscv/fast";
+import { assemble } from "./assemble";
+import { createDevices, type Devices, frameCount } from "./devices";
+import { loadDoom } from "./doom";
+import { createMachine, type Machine, run, stepMachine } from "./emulator";
+import { createFastRunner } from "./fast";
 import {
   consoleText,
   expectedText,
   loadProgram,
   programNames,
-} from "@/lib/riscv/programs";
-import { randomProgram } from "@/lib/riscv/random";
+} from "./programs";
+import { randomProgram } from "./random";
 
-const wad = () => gunzipSync(readFileSync("public/doom/freedoom1.wad.gz"));
+const wad = () =>
+  gunzipSync(readFileSync("public/computer/doom/freedoom1.wad.gz"));
 
 function copy(machine: Machine, devices?: Devices) {
   const twin = createMachine(machine.memory.slice(), machine.pc, devices);
@@ -188,7 +184,7 @@ describe("fast runner", () => {
   });
 
   test("runs Doom's first and drawing instructions like the reference", () => {
-    const program = readFileSync("programs/bin/doom/doom.bin");
+    const program = readFileSync("src/lib/computer/programs/doom/bin/doom.bin");
     const memory = loadDoom(program, wad(), "freedoom1.wad");
     const [fast, reference] = [
       createMachine(memory.slice(), 0, createDevices()),

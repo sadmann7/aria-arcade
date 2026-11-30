@@ -9,7 +9,7 @@ import { join } from "node:path";
 export const memorySize = 0x10000;
 export const consoleStart = 0xf000;
 
-const root = join(process.cwd(), "programs", "bin");
+const root = join(process.cwd(), "src/lib/computer/programs/bin");
 
 type Folder = "rv32ui" | "c" | "zmmul" | "screen";
 

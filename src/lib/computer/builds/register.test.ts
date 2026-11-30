@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 
-import type { Signals } from "@/lib/circuit/circuit";
+import type { Signals } from "@/lib/computer/circuit/circuit";
 
-import { readNumber } from "@/lib/builds/adder";
+import { settle, step } from "@/lib/computer/circuit/simulate";
+
+import { readNumber } from "./adder";
 import {
   clockAndRegister,
   clockIsHigh,
@@ -12,8 +14,7 @@ import {
   registerBits,
   registerSwitches,
   ringLength,
-} from "@/lib/builds/register";
-import { settle, step } from "@/lib/circuit/simulate";
+} from "./register";
 
 const circuit = clockAndRegister();
 

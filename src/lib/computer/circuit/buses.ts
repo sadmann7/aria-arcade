@@ -11,7 +11,7 @@ import {
   parsePort,
   portKey,
   type Wire,
-} from "@/lib/circuit/circuit";
+} from "./circuit";
 
 export interface Link {
   key: string;

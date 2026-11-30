@@ -3,7 +3,7 @@ import {
   screenHeight,
   screenOffset,
   screenWidth,
-} from "@/lib/riscv/devices";
+} from "./devices";
 
 // The box around every pixel that isn't palette index 0, and how many of
 // them there are, for tests of programs that draw on the screen.

@@ -1,9 +1,9 @@
-import type { Builder } from "@/lib/builds/builder";
-import type { Point } from "@/lib/circuit/circuit";
+import type { Builder } from "@/lib/computer/builds/builder";
+import type { Point } from "@/lib/computer/circuit/circuit";
 
-import { column } from "@/lib/builds/builder";
-import { pickChip } from "@/lib/builds/chips";
-import { nand } from "@/lib/builds/parts";
+import { column } from "@/lib/computer/builds/builder";
+import { pickChip } from "@/lib/computer/builds/chips";
+import { nand } from "@/lib/computer/builds/parts";
 
 // Small gate shapes for the RISC-V chips, each a few NANDs. `at` places the
 // gate; ids must be unique within the chip being built.

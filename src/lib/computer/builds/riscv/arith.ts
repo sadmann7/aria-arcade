@@ -1,6 +1,7 @@
-import { column, defineChip } from "@/lib/builds/builder";
-import { fullAdderChip, mux8Chip } from "@/lib/builds/chips";
-import { bus, connectOut, gates } from "@/lib/builds/riscv/gates";
+import { column, defineChip } from "@/lib/computer/builds/builder";
+import { fullAdderChip, mux8Chip } from "@/lib/computer/builds/chips";
+
+import { bus, connectOut, gates } from "./gates";
 
 export const width = 32;
 

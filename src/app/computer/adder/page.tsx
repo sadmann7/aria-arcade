@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { EditorScreen } from "@/components/editor/editor-screen";
-import { SiteHeader } from "@/components/site-header";
+import { EditorScreen } from "@/components/computer/editor/editor-screen";
+import { SiteHeader } from "@/components/computer/site-header";
 
 export const metadata: Metadata = {
   title: "Adder · Computer",

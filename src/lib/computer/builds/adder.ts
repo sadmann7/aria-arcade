@@ -1,7 +1,7 @@
-import type { Layout } from "@/lib/circuit/circuit";
+import type { Layout } from "@/lib/computer/circuit/circuit";
 
-import { column, createBuilder } from "@/lib/builds/builder";
-import { fullAdder } from "@/lib/builds/parts";
+import { column, createBuilder } from "./builder";
+import { fullAdder } from "./parts";
 
 export const bits = 4;
 

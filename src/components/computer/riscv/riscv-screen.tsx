@@ -8,16 +8,20 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import * as React from "react";
 
-import type { ToChecker } from "@/lib/builds/riscv/check.worker";
-import type { Cpu } from "@/lib/builds/riscv/computer";
+import type { ToChecker } from "@/lib/computer/builds/riscv/check.worker";
+import type { Cpu } from "@/lib/computer/builds/riscv/computer";
 import type {
   FromWorker,
   Program,
   ToWorker,
-} from "@/lib/builds/riscv/computer.worker";
+} from "@/lib/computer/builds/riscv/computer.worker";
 
-import { Button } from "@/components/ui/button";
-import { keyCode, screenHeight, screenWidth } from "@/lib/riscv/devices";
+import { Button } from "@/components/computer/ui/button";
+import {
+  keyCode,
+  screenHeight,
+  screenWidth,
+} from "@/lib/computer/riscv/devices";
 
 const programs: { value: Program; label: string }[] = [
   { value: "square", label: "Square" },
@@ -103,7 +107,10 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
 
   React.useEffect(() => {
     const worker = new Worker(
-      new URL("../../lib/builds/riscv/computer.worker.ts", import.meta.url),
+      new URL(
+        "../../../lib/computer/builds/riscv/computer.worker.ts",
+        import.meta.url,
+      ),
       { type: "module" },
     );
     workerRef.current = worker;
@@ -139,7 +146,10 @@ export function RiscvScreen({ initialProgram }: RiscvScreenProps) {
     // A second gate core re-runs slices of the emulator in its own worker,
     // which slices reach straight from the emulator's.
     const checker = new Worker(
-      new URL("../../lib/builds/riscv/check.worker.ts", import.meta.url),
+      new URL(
+        "../../../lib/computer/builds/riscv/check.worker.ts",
+        import.meta.url,
+      ),
       { type: "module" },
     );
     checker.addEventListener("error", () =>

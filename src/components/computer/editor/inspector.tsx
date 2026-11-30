@@ -1,8 +1,8 @@
 import * as React from "react";
 
-import type { Chip, Gate } from "@/lib/circuit/circuit";
+import type { Chip, Gate } from "@/lib/computer/circuit/circuit";
 
-import { CircuitControl } from "@/components/editor/circuit-editor";
+import { CircuitControl } from "./circuit-editor";
 
 const kindNames: Record<Gate["kind"], string> = {
   switch: "Switch",

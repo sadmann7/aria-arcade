@@ -1,15 +1,16 @@
 import { describe, expect, test } from "vitest";
 
-import { lockstep } from "@/lib/builds/riscv/lockstep";
-import { keys } from "@/lib/riscv/devices";
+import { keys } from "@/lib/computer/riscv/devices";
 import {
   consoleStart,
   consoleText,
   expectedText,
   loadProgram,
   programNames,
-} from "@/lib/riscv/programs";
-import { drawnBox } from "@/lib/riscv/screen";
+} from "@/lib/computer/riscv/programs";
+import { drawnBox } from "@/lib/computer/riscv/screen";
+
+import { lockstep } from "./lockstep";
 
 describe("official rv32ui tests on the gate core", () => {
   test.each(programNames("rv32ui"))(

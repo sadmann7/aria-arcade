@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import { fourBitAdder, readSum, switchesFor } from "@/lib/builds/adder";
-import { settle } from "@/lib/circuit/simulate";
+import { settle } from "@/lib/computer/circuit/simulate";
+
+import { fourBitAdder, readSum, switchesFor } from "./adder";
 
 describe("four-bit adder", () => {
   const circuit = fourBitAdder();

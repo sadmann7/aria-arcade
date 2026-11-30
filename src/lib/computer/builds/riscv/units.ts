@@ -1,6 +1,7 @@
-import { column, defineChip } from "@/lib/builds/builder";
-import { flipFlopChip, muxChip } from "@/lib/builds/chips";
-import { bus, connectOut, gates } from "@/lib/builds/riscv/gates";
+import { column, defineChip } from "@/lib/computer/builds/builder";
+import { flipFlopChip, muxChip } from "@/lib/computer/builds/chips";
+
+import { bus, connectOut, gates } from "./gates";
 
 const width = 32;
 

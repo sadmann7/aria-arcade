@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import { benchFor, readWord, word } from "@/lib/builds/riscv/bench";
+import { decode, encode, opcodes } from "@/lib/computer/riscv/isa";
+
+import { benchFor, readWord, word } from "./bench";
 import {
   decoderChip,
   immediateChip,
@@ -8,8 +10,7 @@ import {
   register32Chip,
   registerFileChip,
   storeUnitChip,
-} from "@/lib/builds/riscv/units";
-import { decode, encode, opcodes } from "@/lib/riscv/isa";
+} from "./units";
 
 function random(seed: number) {
   let value = seed;

@@ -1,8 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import type { Signals } from "@/lib/circuit/circuit";
+import type { Signals } from "@/lib/computer/circuit/circuit";
 
-import { readNumber } from "@/lib/builds/adder";
+import { flat } from "@/lib/computer/circuit/chips";
+import { compile } from "@/lib/computer/circuit/engine";
+import { settle, step } from "@/lib/computer/circuit/simulate";
+
+import { readNumber } from "./adder";
 import {
   accumulatorLamp,
   clockIsHigh,
@@ -22,10 +26,7 @@ import {
   ringLength,
   simpleCpu,
   sumDown,
-} from "@/lib/builds/cpu";
-import { flat } from "@/lib/circuit/chips";
-import { compile } from "@/lib/circuit/engine";
-import { settle, step } from "@/lib/circuit/simulate";
+} from "./cpu";
 
 const circuit = simpleCpu();
 

@@ -1,4 +1,6 @@
-import type { Layout, Signals } from "@/lib/circuit/circuit";
+import type { Layout, Signals } from "@/lib/computer/circuit/circuit";
+
+import { powerOn } from "@/lib/computer/circuit/simulate";
 
 import {
   clockPin,
@@ -9,8 +11,7 @@ import {
   readDataSwitch,
   registerBit,
   riscvCore,
-} from "@/lib/builds/riscv/core";
-import { powerOn } from "@/lib/circuit/simulate";
+} from "./core";
 
 export { clockPin };
 

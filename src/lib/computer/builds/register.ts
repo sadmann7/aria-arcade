@@ -1,8 +1,9 @@
-import type { Layout, Signals } from "@/lib/circuit/circuit";
+import type { Layout, Signals } from "@/lib/computer/circuit/circuit";
 
-import { column, createBuilder } from "@/lib/builds/builder";
-import { flipFlop } from "@/lib/builds/parts";
-import { powerOn } from "@/lib/circuit/simulate";
+import { powerOn } from "@/lib/computer/circuit/simulate";
+
+import { column, createBuilder } from "./builder";
+import { flipFlop } from "./parts";
 
 export const registerBits = 4;
 

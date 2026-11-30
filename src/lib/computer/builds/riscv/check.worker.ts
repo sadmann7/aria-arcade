@@ -1,4 +1,4 @@
-import { createSliceChecker, type Slice } from "@/lib/builds/riscv/check";
+import { createSliceChecker, type Slice } from "./check";
 
 export interface ToChecker {
   type: "port";

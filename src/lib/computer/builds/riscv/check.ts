@@ -5,10 +5,15 @@
  * on its own gate core, in another worker, and the PC, registers and count
  * must come out the same.
  */
-import { handToGates } from "@/lib/builds/riscv/handoff";
-import { type CoreState, createGateMachine } from "@/lib/builds/riscv/machine";
-import { createDevices } from "@/lib/riscv/devices";
-import { createMachine, hex, type Machine } from "@/lib/riscv/emulator";
+import { createDevices } from "@/lib/computer/riscv/devices";
+import {
+  createMachine,
+  hex,
+  type Machine,
+} from "@/lib/computer/riscv/emulator";
+
+import { handToGates } from "./handoff";
+import { type CoreState, createGateMachine } from "./machine";
 
 export interface Slice {
   start: CoreState;

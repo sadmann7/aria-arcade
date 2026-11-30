@@ -5,7 +5,17 @@
  * on the core's read lines while the clock is high. With devices, addresses
  * from `ioBase` reach the screen, keys and timer, as on the emulator.
  */
-import type { Signals } from "@/lib/circuit/circuit";
+import type { Signals } from "@/lib/computer/circuit/circuit";
+
+import { compileCycles } from "@/lib/computer/circuit/cycles";
+import { compile } from "@/lib/computer/circuit/engine";
+import { powerOn } from "@/lib/computer/circuit/simulate";
+import {
+  type Devices,
+  ioBase,
+  readIoWord,
+  writeIoWord,
+} from "@/lib/computer/riscv/devices";
 
 import {
   addressLamp,
@@ -19,16 +29,7 @@ import {
   registerBit,
   riscvCore,
   writeDataLamp,
-} from "@/lib/builds/riscv/core";
-import { compileCycles } from "@/lib/circuit/cycles";
-import { compile } from "@/lib/circuit/engine";
-import { powerOn } from "@/lib/circuit/simulate";
-import {
-  type Devices,
-  ioBase,
-  readIoWord,
-  writeIoWord,
-} from "@/lib/riscv/devices";
+} from "./core";
 
 let shared: ReturnType<typeof build> | undefined;
 

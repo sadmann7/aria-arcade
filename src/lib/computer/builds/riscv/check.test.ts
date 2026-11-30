@@ -2,17 +2,14 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 
-import {
-  createSliceChecker,
-  type Slice,
-  takeSlice,
-} from "@/lib/builds/riscv/check";
-import { createComputer } from "@/lib/builds/riscv/computer";
-import { createDevices, frameCount, keys } from "@/lib/riscv/devices";
-import { loadDoom } from "@/lib/riscv/doom";
-import { createMachine, type Machine } from "@/lib/riscv/emulator";
-import { createFastRunner } from "@/lib/riscv/fast";
-import { loadProgram } from "@/lib/riscv/programs";
+import { createDevices, frameCount, keys } from "@/lib/computer/riscv/devices";
+import { loadDoom } from "@/lib/computer/riscv/doom";
+import { createMachine, type Machine } from "@/lib/computer/riscv/emulator";
+import { createFastRunner } from "@/lib/computer/riscv/fast";
+import { loadProgram } from "@/lib/computer/riscv/programs";
+
+import { createSliceChecker, type Slice, takeSlice } from "./check";
+import { createComputer } from "./computer";
 
 function check(slice: Slice | undefined) {
   if (!slice) throw new Error("No slice.");
@@ -72,8 +69,8 @@ describe("checking the emulator on the gates", () => {
   test("re-runs slices of Doom and finds them equal", () => {
     const machine = createMachine(
       loadDoom(
-        readFileSync("programs/bin/doom/doom.bin"),
-        gunzipSync(readFileSync("public/doom/freedoom1.wad.gz")),
+        readFileSync("src/lib/computer/programs/doom/bin/doom.bin"),
+        gunzipSync(readFileSync("public/computer/doom/freedoom1.wad.gz")),
         "freedoom1.wad",
       ),
       0,
@@ -105,8 +102,8 @@ describe("checking the emulator on the gates", () => {
 
     const doom = createMachine(
       loadDoom(
-        readFileSync("programs/bin/doom/doom.bin"),
-        gunzipSync(readFileSync("public/doom/freedoom1.wad.gz")),
+        readFileSync("src/lib/computer/programs/doom/bin/doom.bin"),
+        gunzipSync(readFileSync("public/computer/doom/freedoom1.wad.gz")),
         "freedoom1.wad",
       ),
       0,

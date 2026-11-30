@@ -7,11 +7,12 @@
  * For `mulh` and `mulhsu` the high half and A are signed, and for `mulh` the
  * last step subtracts, since B's top bit weighs -2^31.
  */
-import { column, defineChip } from "@/lib/builds/builder";
-import { flipFlopChip } from "@/lib/builds/chips";
-import { adder32Chip } from "@/lib/builds/riscv/arith";
-import { bus, connectOut, gates } from "@/lib/builds/riscv/gates";
-import { register32Chip } from "@/lib/builds/riscv/units";
+import { column, defineChip } from "@/lib/computer/builds/builder";
+import { flipFlopChip } from "@/lib/computer/builds/chips";
+
+import { adder32Chip } from "./arith";
+import { bus, connectOut, gates } from "./gates";
+import { register32Chip } from "./units";
 
 const width = 32;
 const counterBits = 6;

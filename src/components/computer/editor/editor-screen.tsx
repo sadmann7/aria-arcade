@@ -2,9 +2,11 @@
 
 import * as React from "react";
 
-import { ChapterGuide } from "@/components/chapter-guide";
-import { type BuildName, builds } from "@/components/editor/builds";
-import { ChipPalette } from "@/components/editor/chip-palette";
+import { ChapterGuide } from "@/components/computer/chapter-guide";
+import { facePorts, portKey } from "@/lib/computer/circuit/circuit";
+
+import { type BuildName, builds } from "./builds";
+import { ChipPalette } from "./chip-palette";
 import {
   CircuitCrumb,
   CircuitDraft,
@@ -19,11 +21,10 @@ import {
   CircuitWorld,
   createCircuitController,
   linksOn,
-} from "@/components/editor/circuit-editor";
-import { ClockToolbar } from "@/components/editor/clock-toolbar";
-import { GateFace, gateVariants } from "@/components/editor/gate-face";
-import { Inspector } from "@/components/editor/inspector";
-import { facePorts, portKey } from "@/lib/circuit/circuit";
+} from "./circuit-editor";
+import { ClockToolbar } from "./clock-toolbar";
+import { GateFace, gateVariants } from "./gate-face";
+import { Inspector } from "./inspector";
 
 const card =
   "pointer-events-auto rounded-xl border border-border bg-popover backdrop-blur-sm";

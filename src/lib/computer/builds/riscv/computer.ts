@@ -5,9 +5,6 @@
  * as they can. Switching CPU hands the running program over between
  * instructions.
  */
-import { takeSlice } from "@/lib/builds/riscv/check";
-import { handToEmulator, handToGates } from "@/lib/builds/riscv/handoff";
-import { createGateMachine } from "@/lib/builds/riscv/machine";
 import {
   createDevices,
   type Devices,
@@ -15,9 +12,13 @@ import {
   pushKey,
   screenHeight,
   screenWidth,
-} from "@/lib/riscv/devices";
-import { createMachine } from "@/lib/riscv/emulator";
-import { createFastRunner } from "@/lib/riscv/fast";
+} from "@/lib/computer/riscv/devices";
+import { createMachine } from "@/lib/computer/riscv/emulator";
+import { createFastRunner } from "@/lib/computer/riscv/fast";
+
+import { takeSlice } from "./check";
+import { handToEmulator, handToGates } from "./handoff";
+import { createGateMachine } from "./machine";
 
 export type Cpu = "emulator" | "gates";
 

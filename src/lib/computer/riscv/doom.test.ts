@@ -10,16 +10,17 @@ import {
   screenHeight,
   screenOffset,
   screenWidth,
-} from "@/lib/riscv/devices";
-import { doomConsole, loadDoom, textAt } from "@/lib/riscv/doom";
-import { createMachine } from "@/lib/riscv/emulator";
-import { createFastRunner } from "@/lib/riscv/fast";
+} from "./devices";
+import { doomConsole, loadDoom, textAt } from "./doom";
+import { createMachine } from "./emulator";
+import { createFastRunner } from "./fast";
 
-const wad = () => gunzipSync(readFileSync("public/doom/freedoom1.wad.gz"));
+const wad = () =>
+  gunzipSync(readFileSync("public/computer/doom/freedoom1.wad.gz"));
 
 function boot() {
   const memory = loadDoom(
-    readFileSync("programs/bin/doom/doom.bin"),
+    readFileSync("src/lib/computer/programs/doom/bin/doom.bin"),
     wad(),
     "freedoom1.wad",
   );

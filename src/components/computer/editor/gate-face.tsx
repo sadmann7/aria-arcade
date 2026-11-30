@@ -7,8 +7,8 @@ import {
   type GateKind,
   pinLabel,
   portOffset,
-} from "@/lib/circuit/circuit";
-import { cn } from "@/lib/cn";
+} from "@/lib/computer/circuit/circuit";
+import { cn } from "@/lib/computer/cn";
 
 const kinds: Record<GateKind, string> = {
   switch: "cursor-pointer data-on:border-signal data-on:text-foreground",

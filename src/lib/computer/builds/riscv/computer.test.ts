@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 
-import { createComputer } from "@/lib/builds/riscv/computer";
-import { createDevices, frameCount, keys } from "@/lib/riscv/devices";
-import { createMachine, stepMachine } from "@/lib/riscv/emulator";
-import { loadProgram } from "@/lib/riscv/programs";
+import { createDevices, frameCount, keys } from "@/lib/computer/riscv/devices";
+import { createMachine, stepMachine } from "@/lib/computer/riscv/emulator";
+import { loadProgram } from "@/lib/computer/riscv/programs";
+
+import { createComputer } from "./computer";
 
 describe("a computer switching cpu", () => {
   test("keeps the square running from where it was", () => {

@@ -1,6 +1,11 @@
-import { createGateMachine } from "@/lib/builds/riscv/machine";
-import { createDevices, type Devices, pushKey } from "@/lib/riscv/devices";
-import { createMachine, hex, stepMachine } from "@/lib/riscv/emulator";
+import {
+  createDevices,
+  type Devices,
+  pushKey,
+} from "@/lib/computer/riscv/devices";
+import { createMachine, hex, stepMachine } from "@/lib/computer/riscv/emulator";
+
+import { createGateMachine } from "./machine";
 
 export interface KeyEvent {
   at: number;

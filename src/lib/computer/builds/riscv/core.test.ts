@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { riscvCore } from "@/lib/builds/riscv/core";
-import { lockstep } from "@/lib/builds/riscv/lockstep";
-import { createGateMachine } from "@/lib/builds/riscv/machine";
-import { flat } from "@/lib/circuit/chips";
-import { assemble } from "@/lib/riscv/assemble";
-import { randomProgram } from "@/lib/riscv/random";
+import { flat } from "@/lib/computer/circuit/chips";
+import { assemble } from "@/lib/computer/riscv/assemble";
+import { randomProgram } from "@/lib/computer/riscv/random";
+
+import { riscvCore } from "./core";
+import { lockstep } from "./lockstep";
+import { createGateMachine } from "./machine";
 
 function compare(source: string, size = 4096) {
   return lockstep(assemble(source, size).memory);

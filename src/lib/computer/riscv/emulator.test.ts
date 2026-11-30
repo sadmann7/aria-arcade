@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { assemble } from "@/lib/riscv/assemble";
-import { createMachine, load, run } from "@/lib/riscv/emulator";
-import { decode, encode, opcodes } from "@/lib/riscv/isa";
-import { randomProgram } from "@/lib/riscv/random";
+import { assemble } from "./assemble";
+import { createMachine, load, run } from "./emulator";
+import { decode, encode, opcodes } from "./isa";
+import { randomProgram } from "./random";
 
 function exec(source: string, memorySize = 4096) {
   const { memory, labels } = assemble(`${source}\n ecall`, memorySize);

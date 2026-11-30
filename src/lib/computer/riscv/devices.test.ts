@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { assemble } from "@/lib/riscv/assemble";
+import { assemble } from "./assemble";
 import {
   createDevices,
   drawScreen,
@@ -11,10 +11,10 @@ import {
   pushKey,
   screenHeight,
   screenWidth,
-} from "@/lib/riscv/devices";
-import { createMachine, run, stepMachine } from "@/lib/riscv/emulator";
-import { loadProgram } from "@/lib/riscv/programs";
-import { drawnBox } from "@/lib/riscv/screen";
+} from "./devices";
+import { createMachine, run, stepMachine } from "./emulator";
+import { loadProgram } from "./programs";
+import { drawnBox } from "./screen";
 
 function exec(source: string) {
   const devices = createDevices();

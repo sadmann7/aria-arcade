@@ -1,5 +1,6 @@
-import type { createBuilder } from "@/lib/builds/builder";
-import type { Point, Signals } from "@/lib/circuit/circuit";
+import type { Point, Signals } from "@/lib/computer/circuit/circuit";
+
+import type { createBuilder } from "./builder";
 
 type Builder = ReturnType<typeof createBuilder>;
 

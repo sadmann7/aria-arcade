@@ -1,8 +1,9 @@
-import type { CheckStats } from "@/lib/builds/riscv/check";
-import type { SliceJob, SliceResult } from "@/lib/builds/riscv/check.worker";
+import { doomClock, loadDoom } from "@/lib/computer/riscv/doom";
 
-import { type Cpu, createComputer } from "@/lib/builds/riscv/computer";
-import { doomClock, loadDoom } from "@/lib/riscv/doom";
+import type { CheckStats } from "./check";
+import type { SliceJob, SliceResult } from "./check.worker";
+
+import { type Cpu, createComputer } from "./computer";
 
 export type Program = "square" | "doom";
 
@@ -59,7 +60,7 @@ function fetchOnce(url: string, missing: string) {
 
 async function memoryFor(program: Program) {
   const binary = await fetchOnce(
-    `/riscv/programs/${program}.bin`,
+    `/computer/programs/${program}.bin`,
     `The ${program} program didn't load.`,
   );
   if (program === "square") {
@@ -67,7 +68,10 @@ async function memoryFor(program: Program) {
     memory.set(binary);
     return memory;
   }
-  const wad = await fetchOnce(`/doom/${wadName}.gz`, "Freedoom didn't load.");
+  const wad = await fetchOnce(
+    `/computer/doom/${wadName}.gz`,
+    "Freedoom didn't load.",
+  );
   return loadDoom(binary, wad, wadName);
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { type Circuit } from "@/lib/circuit/circuit";
-import { settle, step } from "@/lib/circuit/simulate";
+import { type Circuit } from "./circuit";
+import { settle, step } from "./simulate";
 
 const latch: Circuit = {
   gates: [

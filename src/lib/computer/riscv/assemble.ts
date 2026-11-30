@@ -4,7 +4,7 @@
  * (`li`, `la`, `mv`, `j`, `call`, `ret`, `nop`, `not`, `neg`, `beqz`, `bnez`,
  * `bgt`, `ble`). Labels resolve to byte addresses from 0.
  */
-import { byName, encode, type Fields } from "@/lib/riscv/isa";
+import { byName, encode, type Fields } from "./isa";
 
 const abi = [
   "zero",

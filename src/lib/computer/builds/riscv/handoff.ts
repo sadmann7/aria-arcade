@@ -1,11 +1,12 @@
+import type { Machine } from "@/lib/computer/riscv/emulator";
+
 /**
  * Moves a running program between the emulator and the gate core at an
  * instruction boundary: the PC, the registers, the count of instructions
  * retired, and memory when the two don't already share it. Devices go with
  * the program only if both were made with the same ones.
  */
-import type { createGateMachine } from "@/lib/builds/riscv/machine";
-import type { Machine } from "@/lib/riscv/emulator";
+import type { createGateMachine } from "./machine";
 
 type GateMachine = ReturnType<typeof createGateMachine>;
 

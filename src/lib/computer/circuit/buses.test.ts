@@ -1,13 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { simpleCpu } from "@/lib/builds/cpu";
-import { registerFileChip } from "@/lib/builds/riscv/units";
-import {
-  formatValue,
-  linksOf,
-  linkValue,
-  shownPort,
-} from "@/lib/circuit/buses";
+import { simpleCpu } from "@/lib/computer/builds/cpu";
+import { registerFileChip } from "@/lib/computer/builds/riscv/units";
+
+import { formatValue, linksOf, linkValue, shownPort } from "./buses";
 import {
   busOf,
   type Chip,
@@ -17,7 +13,7 @@ import {
   portOffset,
   portsOf,
   sizeOf,
-} from "@/lib/circuit/circuit";
+} from "./circuit";
 
 const cpu = simpleCpu();
 const chips = cpu.chips ?? {};

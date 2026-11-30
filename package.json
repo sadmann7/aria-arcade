@@ -7,6 +7,8 @@
   "packageManager": "pnpm@12.18.0",
   "scripts": {
     "build": "next build",
+    "computer:programs": "sh src/lib/computer/programs/build.sh",
+    "computer:wad": "sh src/lib/computer/programs/wad.sh",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck",
     "dev": "next dev",
     "format": "oxfmt --write",

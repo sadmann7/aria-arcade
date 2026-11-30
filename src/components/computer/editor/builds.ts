@@ -1,6 +1,25 @@
 import type * as React from "react";
 
-import type { Layout, Signals } from "@/lib/circuit/circuit";
+import type { Layout, Signals } from "@/lib/computer/circuit/circuit";
+
+import { fourBitAdder, readNumber, readSum } from "@/lib/computer/builds/adder";
+import {
+  accumulatorLamp,
+  dataBits,
+  pcBits,
+  pcLamp,
+  simpleCpu,
+} from "@/lib/computer/builds/cpu";
+import {
+  clockAndRegister,
+  qLamp,
+  registerBits,
+} from "@/lib/computer/builds/register";
+import {
+  coreBoard,
+  readPc,
+  readRegister,
+} from "@/lib/computer/builds/riscv/board";
 
 import {
   AdderReadout,
@@ -8,17 +27,7 @@ import {
   CpuReadout,
   type ReadoutProps,
   RegisterReadout,
-} from "@/components/editor/readout";
-import { fourBitAdder, readNumber, readSum } from "@/lib/builds/adder";
-import {
-  accumulatorLamp,
-  dataBits,
-  pcBits,
-  pcLamp,
-  simpleCpu,
-} from "@/lib/builds/cpu";
-import { clockAndRegister, qLamp, registerBits } from "@/lib/builds/register";
-import { coreBoard, readPc, readRegister } from "@/lib/builds/riscv/board";
+} from "./readout";
 
 export type BuildName = "adder" | "register" | "cpu" | "core";
 

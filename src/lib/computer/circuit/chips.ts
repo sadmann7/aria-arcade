@@ -14,7 +14,7 @@ import {
   portsOf,
   type Signals,
   type Wire,
-} from "@/lib/circuit/circuit";
+} from "./circuit";
 
 const deepest = 64;
 

@@ -7,7 +7,7 @@ import {
   portKey,
   type Signals,
   type Wire,
-} from "@/lib/circuit/circuit";
+} from "@/lib/computer/circuit/circuit";
 
 export const column = 128;
 

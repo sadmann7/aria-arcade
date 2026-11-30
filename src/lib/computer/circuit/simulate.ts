@@ -2,7 +2,7 @@
  * Every NAND reads its inputs from the previous tick, so each tick moves a
  * signal through one gate.
  */
-import { flat } from "@/lib/circuit/chips";
+import { flat } from "./chips";
 import {
   type Circuit,
   type GateKind,
@@ -11,7 +11,7 @@ import {
   portKey,
   type Signals,
   type Wire,
-} from "@/lib/circuit/circuit";
+} from "./circuit";
 
 interface Compiled {
   id: string;

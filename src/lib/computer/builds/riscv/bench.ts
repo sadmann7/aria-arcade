@@ -1,9 +1,9 @@
-import type { ChipBuild } from "@/lib/builds/builder";
-import type { Signals } from "@/lib/circuit/circuit";
+import type { ChipBuild } from "@/lib/computer/builds/builder";
+import type { Signals } from "@/lib/computer/circuit/circuit";
 
-import { createBuilder } from "@/lib/builds/builder";
-import { compile } from "@/lib/circuit/engine";
-import { powerOn } from "@/lib/circuit/simulate";
+import { createBuilder } from "@/lib/computer/builds/builder";
+import { compile } from "@/lib/computer/circuit/engine";
+import { powerOn } from "@/lib/computer/circuit/simulate";
 
 // Wraps a chip in a switch per input pin and a lamp per output pin, so tests
 // can set its inputs, let it settle and read its outputs.

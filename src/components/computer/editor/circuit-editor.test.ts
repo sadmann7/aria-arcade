@@ -2,14 +2,19 @@
 import { mount } from "@ui-sdk/core/testing";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { circuitEditor, linksOn } from "@/components/editor/circuit-editor";
-import { fourBitAdder } from "@/lib/builds/adder";
-import { createBuilder, defineChip } from "@/lib/builds/builder";
-import { fullAdderChip } from "@/lib/builds/chips";
-import { clockAndRegister } from "@/lib/builds/register";
-import { flat } from "@/lib/circuit/chips";
-import { facePorts, type Layout, portKey } from "@/lib/circuit/circuit";
-import { step } from "@/lib/circuit/simulate";
+import { fourBitAdder } from "@/lib/computer/builds/adder";
+import { createBuilder, defineChip } from "@/lib/computer/builds/builder";
+import { fullAdderChip } from "@/lib/computer/builds/chips";
+import { clockAndRegister } from "@/lib/computer/builds/register";
+import { flat } from "@/lib/computer/circuit/chips";
+import {
+  facePorts,
+  type Layout,
+  portKey,
+} from "@/lib/computer/circuit/circuit";
+import { step } from "@/lib/computer/circuit/simulate";
+
+import { circuitEditor, linksOn } from "./circuit-editor";
 
 type View = ReturnType<typeof mount<typeof circuitEditor>>;
 

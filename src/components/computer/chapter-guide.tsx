@@ -8,8 +8,8 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import { type ChapterName, chapterOf, chapters } from "@/lib/chapters";
-import { cn } from "@/lib/cn";
+import { type ChapterName, chapterOf, chapters } from "@/lib/computer/chapters";
+import { cn } from "@/lib/computer/cn";
 
 const trigger =
   "flex w-full cursor-pointer items-center justify-between gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring after:size-1.5 after:shrink-0 after:rotate-45 after:border-r after:border-b after:border-current after:text-muted-foreground after:transition-transform after:duration-150 data-open:after:-rotate-135";
@@ -72,7 +72,7 @@ export function ChapterGuide({
           </Link>
         ) : (
           <Link
-            href="/"
+            href="/computer"
             className="flex items-center justify-between rounded-md border-t border-border pt-2.5 font-medium hover:text-signal focus-visible:outline-2 focus-visible:outline-ring"
           >
             <span>Back to the start</span>

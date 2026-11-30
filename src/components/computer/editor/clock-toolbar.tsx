@@ -1,8 +1,9 @@
 import * as React from "react";
 
-import { CircuitControl } from "@/components/editor/circuit-editor";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
+import { buttonVariants } from "@/components/computer/ui/button";
+import { cn } from "@/lib/computer/cn";
+
+import { CircuitControl } from "./circuit-editor";
 
 const clock = [
   { value: "run", label: "Run" },

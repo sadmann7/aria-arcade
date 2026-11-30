@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { adder32Chip, aluChip, shifterChip } from "@/lib/builds/riscv/arith";
-import { benchFor, readWord, word } from "@/lib/builds/riscv/bench";
-import { flat } from "@/lib/circuit/chips";
+import { flat } from "@/lib/computer/circuit/chips";
+
+import { adder32Chip, aluChip, shifterChip } from "./arith";
+import { benchFor, readWord, word } from "./bench";
 
 function random(seed: number) {
   let value = seed;

@@ -6,15 +6,9 @@
  * memory and the last few instructions before a limit. Code changed by
  * anything but the runner itself needs a new runner.
  */
-import { ioBase, ioSize, readIoWord, timerOffset } from "@/lib/riscv/devices";
-import {
-  load,
-  type Machine,
-  mulhu,
-  stepMachine,
-  store,
-} from "@/lib/riscv/emulator";
-import { decode, type Decoded } from "@/lib/riscv/isa";
+import { ioBase, ioSize, readIoWord, timerOffset } from "./devices";
+import { load, type Machine, mulhu, stepMachine, store } from "./emulator";
+import { decode, type Decoded } from "./isa";
 
 const longestBlock = 64;
 

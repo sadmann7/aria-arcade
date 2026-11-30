@@ -5,13 +5,18 @@
  * multiplier's 32 steps and writes the product. Memory sits outside the
  * gates and answers on clock edges, like synchronous RAM: see `machine.ts`.
  */
-import type { Layout } from "@/lib/circuit/circuit";
+import type { Layout } from "@/lib/computer/circuit/circuit";
 
-import { column, createBuilder, defineChip } from "@/lib/builds/builder";
-import { flipFlopChip } from "@/lib/builds/chips";
-import { adder32Chip, aluChip } from "@/lib/builds/riscv/arith";
-import { bus, connectOut, gates } from "@/lib/builds/riscv/gates";
-import { multiplierChip } from "@/lib/builds/riscv/multiply";
+import {
+  column,
+  createBuilder,
+  defineChip,
+} from "@/lib/computer/builds/builder";
+import { flipFlopChip } from "@/lib/computer/builds/chips";
+
+import { adder32Chip, aluChip } from "./arith";
+import { bus, connectOut, gates } from "./gates";
+import { multiplierChip } from "./multiply";
 import {
   decoderChip,
   immediateChip,
@@ -19,7 +24,7 @@ import {
   register32Chip,
   registerFileChip,
   storeUnitChip,
-} from "@/lib/builds/riscv/units";
+} from "./units";
 
 const width = 32;
 

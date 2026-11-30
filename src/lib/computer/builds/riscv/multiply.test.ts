@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 
-import { benchFor, readWord, word } from "@/lib/builds/riscv/bench";
-import { multiplierChip } from "@/lib/builds/riscv/multiply";
-import { flat } from "@/lib/circuit/chips";
-import { mulhu } from "@/lib/riscv/emulator";
+import { flat } from "@/lib/computer/circuit/chips";
+import { mulhu } from "@/lib/computer/riscv/emulator";
+
+import { benchFor, readWord, word } from "./bench";
+import { multiplierChip } from "./multiply";
 
 const edges = [0, 1, -1, 3, 0x7fffffff, -0x80000000, 0x80000001];
 

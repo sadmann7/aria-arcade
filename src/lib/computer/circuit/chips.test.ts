@@ -1,7 +1,5 @@
 import { describe, expect, test } from "vitest";
 
-import type { Circuit, Signals } from "@/lib/circuit/circuit";
-
 import {
   aSwitch,
   bits,
@@ -12,12 +10,19 @@ import {
   readSum,
   sumLamp,
   switchesFor,
-} from "@/lib/builds/adder";
-import { createBuilder, defineChip } from "@/lib/builds/builder";
-import { flipFlopChip, fullAdderChip } from "@/lib/builds/chips";
-import { clockAndRegister, dSwitch, qLamp } from "@/lib/builds/register";
-import { flat } from "@/lib/circuit/chips";
-import { powerOn, step } from "@/lib/circuit/simulate";
+} from "@/lib/computer/builds/adder";
+import { createBuilder, defineChip } from "@/lib/computer/builds/builder";
+import { flipFlopChip, fullAdderChip } from "@/lib/computer/builds/chips";
+import {
+  clockAndRegister,
+  dSwitch,
+  qLamp,
+} from "@/lib/computer/builds/register";
+
+import type { Circuit, Signals } from "./circuit";
+
+import { flat } from "./chips";
+import { powerOn, step } from "./simulate";
 
 function trace(circuit: Circuit, start: Signals, switches: Signals[]) {
   const reads: Signals[] = [];

@@ -12,7 +12,7 @@ import {
   type Signals,
   sizeOf,
   type Wire,
-} from "@/lib/circuit/circuit";
+} from "./circuit";
 
 export function canConnect(circuit: Circuit, from: string, to: string) {
   const source = parsePort(from);

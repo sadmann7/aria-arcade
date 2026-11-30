@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
 
+import { compile } from "@/lib/computer/circuit/engine";
+import { assemble } from "@/lib/computer/riscv/assemble";
+import { decode, disassemble } from "@/lib/computer/riscv/isa";
+
 import {
   boardInstruction,
   clockPin,
@@ -8,10 +12,7 @@ import {
   readInstruction,
   readPc,
   readRegister,
-} from "@/lib/builds/riscv/board";
-import { compile } from "@/lib/circuit/engine";
-import { assemble } from "@/lib/riscv/assemble";
-import { decode, disassemble } from "@/lib/riscv/isa";
+} from "./board";
 
 describe("the core on the board", () => {
   test("counts x1 up by one for every four flips of the clock", () => {

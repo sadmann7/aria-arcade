@@ -2,8 +2,6 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 
-import { handToGates } from "@/lib/builds/riscv/handoff";
-import { createGateMachine } from "@/lib/builds/riscv/machine";
 import {
   createDevices,
   type Devices,
@@ -11,10 +9,13 @@ import {
   screenHeight,
   screenOffset,
   screenWidth,
-} from "@/lib/riscv/devices";
-import { loadDoom } from "@/lib/riscv/doom";
-import { createMachine } from "@/lib/riscv/emulator";
-import { createFastRunner } from "@/lib/riscv/fast";
+} from "@/lib/computer/riscv/devices";
+import { loadDoom } from "@/lib/computer/riscv/doom";
+import { createMachine } from "@/lib/computer/riscv/emulator";
+import { createFastRunner } from "@/lib/computer/riscv/fast";
+
+import { handToGates } from "./handoff";
+import { createGateMachine } from "./machine";
 
 interface Shown {
   count: number;
@@ -46,8 +47,8 @@ describe.runIf(process.env.GATES_FRAME)("doom on the gates", () => {
     const emulated = recorder(() => machine.count);
     const machine = createMachine(
       loadDoom(
-        readFileSync("programs/bin/doom/doom.bin"),
-        gunzipSync(readFileSync("public/doom/freedoom1.wad.gz")),
+        readFileSync("src/lib/computer/programs/doom/bin/doom.bin"),
+        gunzipSync(readFileSync("public/computer/doom/freedoom1.wad.gz")),
         "freedoom1.wad",
         process.env.GATES_ARGUMENTS ?? "",
       ),

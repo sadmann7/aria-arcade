@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
-import { ChapterGuide } from "@/components/chapter-guide";
-import { RiscvScreen } from "@/components/riscv/riscv-screen";
-import { SiteHeader } from "@/components/site-header";
+import { ChapterGuide } from "@/components/computer/chapter-guide";
+import { RiscvScreen } from "@/components/computer/riscv/riscv-screen";
+import { SiteHeader } from "@/components/computer/site-header";
 
 export const metadata: Metadata = {
   title: "Doom · Computer",

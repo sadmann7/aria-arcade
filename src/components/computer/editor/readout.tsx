@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import type { Signals } from "@/lib/circuit/circuit";
+import type { Signals } from "@/lib/computer/circuit/circuit";
 
 import {
   aSwitch,
@@ -9,7 +9,7 @@ import {
   carryIn,
   readNumber,
   readSum,
-} from "@/lib/builds/adder";
+} from "@/lib/computer/builds/adder";
 import {
   accumulatorLamp,
   clockLamp as cpuClockLamp,
@@ -24,7 +24,7 @@ import {
   readProgram,
   wordBits,
   zeroLamp,
-} from "@/lib/builds/cpu";
+} from "@/lib/computer/builds/cpu";
 import {
   clockLamp,
   clockOn,
@@ -32,16 +32,16 @@ import {
   load,
   qLamp,
   registerBits,
-} from "@/lib/builds/register";
+} from "@/lib/computer/builds/register";
 import {
   clockPin,
   phaseOf,
   readInstruction,
   readPc,
   readRegister,
-} from "@/lib/builds/riscv/board";
-import { cn } from "@/lib/cn";
-import { disassemble } from "@/lib/riscv/isa";
+} from "@/lib/computer/builds/riscv/board";
+import { cn } from "@/lib/computer/cn";
+import { disassemble } from "@/lib/computer/riscv/isa";
 
 export interface ReadoutProps {
   className?: string;
