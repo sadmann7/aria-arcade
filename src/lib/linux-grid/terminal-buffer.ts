@@ -25,7 +25,7 @@ export interface TerminalSnapshot {
   hasShellPrompt: boolean;
 }
 
-const PROMPT = String.raw`(?:~|\/|[\w.-]*[a-z_][\w.-]*)%|~ #`;
+const PROMPT = String.raw`(?:~|\/|[\w.-]*[a-z_][\w.-]*)?%|~ #`;
 const PROMPT_PATTERN = new RegExp(`^(?:${PROMPT}) `, "i");
 const BARE_PROMPT_PATTERN = new RegExp(`^(?:${PROMPT})$`, "i");
 

@@ -127,12 +127,14 @@ describe("createTerminalBuffer", () => {
 
   it("tints and classifies prompts in any working directory", () => {
     const buffer = createTerminalBuffer();
-    buffer.writeText("/% ls\r\netc% ");
+    buffer.writeText("/% ls\r\n% pwd\r\netc% ");
     const snapshot = buffer.getSnapshot();
 
     expect(snapshot.hasShellPrompt).toBe(true);
     expect(snapshot.rows[0]?.tones.slice(0, 2)).toBe("22");
+    expect(snapshot.rows[1]?.tones.slice(0, 1)).toBe("2");
     expect(snapshot.dmesg.map((entry) => entry.kind)).toEqual([
+      "shell",
       "shell",
       "shell",
     ]);
