@@ -246,7 +246,8 @@ describe("TraceWorkbench", () => {
         { ref: "Span waterfall", action: "setValue", args: ["zzz-unknown"] },
       ],
     });
-    expect(result.steps[0]?.result).toBe(false);
+    expect(result.ok).toBe(false);
+    expect(result.error?.message).toMatch(/didn't take/);
     expect(
       screen.getByRole("heading", { name: "payments.captureIntent" }),
     ).toBeDefined();
