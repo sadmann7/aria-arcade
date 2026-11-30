@@ -1,10 +1,21 @@
 "use client";
 
+import { Toggle } from "@ui-sdk/react/toggle";
 import { Toolbar, ToolbarLink } from "@ui-sdk/react/toolbar";
 import Link from "next/link";
 import * as React from "react";
 
 import type { Experiment } from "@/lib/experiments";
+import {
+  isSoundOn,
+  playShelfSound,
+  readSoundStyle,
+  setSoundOn,
+  type ShelfSound,
+  type SoundStyle,
+  subscribeSound,
+  takeLaunched,
+} from "@/lib/shelf-sounds";
 
 import { Mark } from "./mark";
 import { fallbackPreview, previews } from "./previews";
@@ -21,6 +32,16 @@ export function Launcher({ experiments }: LauncherProps) {
   );
   const active = experiments[activeIndex];
   const shelfRef = React.useRef<HTMLDivElement>(null);
+  const soundStyle = React.useSyncExternalStore(
+    subscribeNothing,
+    readSoundStyle,
+    (): SoundStyle => "silent",
+  );
+  const isSoundEnabled = React.useSyncExternalStore(
+    subscribeSound,
+    isSoundOn,
+    () => false,
+  );
   const [overflow, setOverflow] = React.useState({
     hasBefore: false,
     hasAfter: false,
@@ -74,6 +95,39 @@ export function Launcher({ experiments }: LauncherProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [activeIndex]);
 
+  React.useEffect(() => {
+    if (takeLaunched()) playShelfSound(readSoundStyle(), "back");
+  }, []);
+
+  function play(sound: ShelfSound) {
+    playShelfSound(soundStyle, sound);
+  }
+
+  function onShelfFocus(event: React.FocusEvent<HTMLDivElement>) {
+    const from = event.relatedTarget;
+    if (from instanceof Node && event.currentTarget.contains(from)) {
+      play("move");
+    } else if (event.target.matches(":focus-visible")) {
+      play("select");
+    }
+  }
+
+  function onLaunch(event: React.MouseEvent) {
+    if (
+      event.button === 0 &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey
+    )
+      play("launch");
+  }
+
+  function onSoundChange(isOn: boolean) {
+    setSoundOn(isOn);
+    if (isOn) playShelfSound(soundStyle, "select");
+  }
+
   function onPage(direction: 1 | -1) {
     const shelf = shelfRef.current;
     if (!shelf) return;
@@ -95,6 +149,12 @@ export function Launcher({ experiments }: LauncherProps) {
             UI Combo
           </p>
           <nav aria-label="Links" className="flex items-center gap-6">
+            {soundStyle === "silent" ? null : (
+              <SoundToggle
+                isOn={isSoundEnabled}
+                onPressedChange={onSoundChange}
+              />
+            )}
             <a
               href="https://github.com/sadmann7/ui-combo"
               className="font-ui text-sm leading-[18px] font-medium text-secondary-foreground hover:text-foreground"
@@ -171,6 +231,7 @@ export function Launcher({ experiments }: LauncherProps) {
                 <Toolbar
                   ref={shelfRef}
                   aria-label="Experiments"
+                  onFocus={onShelfFocus}
                   data-has-before={overflow.hasBefore ? "" : undefined}
                   data-has-after={overflow.hasAfter ? "" : undefined}
                   className="-mx-4 flex snap-x snap-proximity scroll-px-4 [scrollbar-width:thin] [scrollbar-color:var(--color-primary)_transparent] items-end gap-6 overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_var(--fade-before),black_calc(100%-var(--fade-after)),transparent)] px-4 pt-6 pb-4 [--fade-after:0px] [--fade-before:0px] data-has-after:[--fade-after:64px] data-has-before:[--fade-before:64px] sm:-mx-2 sm:scroll-px-2 sm:px-2"
@@ -181,6 +242,7 @@ export function Launcher({ experiments }: LauncherProps) {
                       experiment={experiment}
                       isActive={experiment.slug === active.slug}
                       onActivate={() => setActiveSlug(experiment.slug)}
+                      onLaunch={onLaunch}
                     />
                   ))}
                 </Toolbar>
@@ -191,7 +253,7 @@ export function Launcher({ experiments }: LauncherProps) {
                     </p>
                   ))}
                 </div>
-                <Detail experiment={active} />
+                <Detail experiment={active} onLaunch={onLaunch} />
               </>
             ) : (
               <p className="font-ui text-base text-muted-foreground">
@@ -217,6 +279,10 @@ export function Launcher({ experiments }: LauncherProps) {
   );
 }
 
+function subscribeNothing() {
+  return () => {};
+}
+
 const browseSteps: Record<string, number> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -230,9 +296,15 @@ interface CartridgeProps {
   experiment: Experiment;
   isActive: boolean;
   onActivate: () => void;
+  onLaunch: (event: React.MouseEvent) => void;
 }
 
-function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
+function Cartridge({
+  experiment,
+  isActive,
+  onActivate,
+  onLaunch,
+}: CartridgeProps) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
 
   return (
@@ -241,6 +313,7 @@ function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
       aria-describedby={`launcher-${experiment.slug}`}
       data-active={isActive ? "" : undefined}
       onFocus={onActivate}
+      onClick={onLaunch}
       className="group relative flex h-[272px] w-[196px] shrink-0 snap-start outline-none after:absolute after:inset-x-0 after:-bottom-3 after:h-[3px] after:bg-ring after:opacity-0 focus-visible:after:opacity-100 data-active:-translate-y-4 motion-safe:transition-[translate] motion-safe:duration-200"
     >
       <span
@@ -308,7 +381,44 @@ function ShelfButton({ children, ...props }: React.ComponentProps<"button">) {
   );
 }
 
-function Detail({ experiment }: { experiment: Experiment }) {
+interface SoundToggleProps {
+  isOn: boolean;
+  onPressedChange: (isOn: boolean) => void;
+}
+
+function SoundToggle({ isOn, onPressedChange }: SoundToggleProps) {
+  return (
+    <Toggle
+      pressed={isOn}
+      onPressedChange={onPressedChange}
+      className="flex items-center gap-2 font-ui text-sm leading-[18px] font-medium text-secondary-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:underline data-pressed:text-primary"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="size-4"
+      >
+        <path d="M2.5 6h2.5l3.5-3v10l-3.5-3h-2.5z" />
+        {isOn ? (
+          <path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9" />
+        ) : (
+          <path d="m11 6 3.5 4m0-4L11 10" />
+        )}
+      </svg>
+      Sound
+    </Toggle>
+  );
+}
+
+interface DetailProps {
+  experiment: Experiment;
+  onLaunch: (event: React.MouseEvent) => void;
+}
+
+function Detail({ experiment, onLaunch }: DetailProps) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
 
   return (
@@ -326,6 +436,7 @@ function Detail({ experiment }: { experiment: Experiment }) {
       </div>
       <Link
         href={`/${experiment.slug}`}
+        onClick={onLaunch}
         className="flex h-11 items-center gap-2.5 bg-primary px-[18px] font-ui text-sm leading-[18px] font-semibold text-primary-foreground hover:bg-ring"
       >
         Play <span className="sr-only">{experiment.title}</span>
