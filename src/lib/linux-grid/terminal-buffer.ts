@@ -17,15 +17,20 @@ export interface TerminalRowData {
 }
 
 export interface TerminalSnapshot {
-  version: number;
-  cols: number;
   rowCount: number;
   cursorRow: number;
   cursorCol: number;
   rows: TerminalRowData[];
   dmesg: DmesgEntry[];
   hasShellPrompt: boolean;
-  totalBytes: number;
+}
+
+const PROMPT = String.raw`(?:~|\/|[\w.-]*[a-z_][\w.-]*)?%|~ #`;
+const PROMPT_PATTERN = new RegExp(`^(?:${PROMPT}) `, "i");
+const BARE_PROMPT_PATTERN = new RegExp(`^(?:${PROMPT})$`, "i");
+
+export function isBarePrompt(line: string) {
+  return BARE_PROMPT_PATTERN.test(line.trim());
 }
 
 type ParserState = "normal" | "esc" | "csi";
@@ -44,7 +49,9 @@ function createBlankRow(): MutableRow {
 
 function classifyLineKind(line: string): DmesgEntry["kind"] {
   const trimmed = line.trim();
-  if (/^(~%|~ #|\/root%|root@)/.test(trimmed)) return "shell";
+  if (PROMPT_PATTERN.test(`${trimmed} `) || trimmed.startsWith("root@")) {
+    return "shell";
+  }
   if (/(failed|error|panic|oops|no such file)/i.test(trimmed)) return "warn";
   if (
     /^(Linux version|Booting the kernel|Decompressing Linux|SeaBIOS|early console|Run \/init|Enable networking)/i.test(
@@ -76,9 +83,9 @@ function defaultToneForLine(line: string): CellTone {
 
 function applySemanticLineTones(row: MutableRow): CellTone[] {
   const text = row.chars.join("");
-  const promptMatch = /^((?:~%|~ #|\/root%)\s)/.exec(text);
+  const promptMatch = PROMPT_PATTERN.exec(text);
   if (promptMatch) {
-    const promptLen = promptMatch[1]?.length ?? 0;
+    const promptLen = promptMatch[0].length;
     return row.tones.map((tone, col) => {
       if (tone !== "0") return tone;
       if (col < promptLen) return "2";
@@ -111,6 +118,7 @@ export interface TerminalBuffer {
   readCell: (row: number, col: number) => string;
   getRowText: (row: number) => string;
   getRowCount: () => number;
+  getNextLineId: () => number;
   getSnapshot: () => TerminalSnapshot;
 }
 
@@ -123,17 +131,18 @@ export function createTerminalBuffer(
   let activeTone: CellTone = "0";
   let parserState: ParserState = "normal";
   let csiParams = "";
-  let version = 1;
-  let totalBytes = 0;
   let hasShellPrompt = false;
   let dmesg: DmesgEntry[] = [];
   let nextDmesgId = 1;
   let pendingLine = "";
   let cachedSnapshot: TerminalSnapshot | null = null;
+  let rowsAdded = 0;
+  let freshScreenAt: number | null = null;
 
   const ensureRow = (index: number) => {
     while (rows.length <= index) {
       rows.push(createBlankRow());
+      rowsAdded += 1;
     }
     if (rows.length > maxRows) {
       const drop = rows.length - maxRows;
@@ -145,9 +154,7 @@ export function createTerminalBuffer(
   const pushDmesgLine = (line: string) => {
     const cleaned = line.trimEnd();
     if (!cleaned) return;
-    if (/(?:~%|~ #|\/root%)\s*$/.test(cleaned)) {
-      hasShellPrompt = true;
-    }
+    if (BARE_PROMPT_PATTERN.test(cleaned)) hasShellPrompt = true;
     dmesg.push({
       id: nextDmesgId++,
       text: cleaned,
@@ -167,6 +174,29 @@ export function createTerminalBuffer(
   };
 
   const screenBaseRow = () => Math.max(0, rows.length - TERMINAL_SCREEN_ROWS);
+
+  const clearRow = (row: MutableRow | undefined, fromCol: number) => {
+    if (!row) return;
+    for (let col = fromCol; col < TERMINAL_COLS; col += 1) {
+      row.chars[col] = " ";
+      row.tones[col] = "0";
+    }
+  };
+
+  const startFreshScreen = () => {
+    if (pendingLine.trim()) pushDmesgLine(pendingLine);
+    pendingLine = "";
+    const screenRow = cursorRow - screenBaseRow();
+    if (freshScreenAt === rowsAdded) {
+      for (let row = screenBaseRow(); row < rows.length; row += 1) {
+        clearRow(rows[row], 0);
+      }
+    } else {
+      ensureRow(rows.length + TERMINAL_SCREEN_ROWS - 1);
+      freshScreenAt = rowsAdded;
+    }
+    cursorRow = screenBaseRow() + Math.max(0, screenRow);
+  };
 
   const handleCsi = (command: string) => {
     const raw = csiParams.replace(/^\?/, "");
@@ -198,23 +228,15 @@ export function createTerminalBuffer(
     }
 
     if (command === "J") {
-      if (first === 2 || first === 3) {
-        if (pendingLine.trim()) {
-          pushDmesgLine(pendingLine);
-          pendingLine = "";
-        }
-        const blank = createBlankRow();
-        rows.push(blank);
-        cursorRow = rows.length - 1;
-        cursorCol = 0;
-        ensureRow(cursorRow);
-      } else {
-        const row = rows[cursorRow];
-        if (row) {
-          for (let col = cursorCol; col < TERMINAL_COLS; col += 1) {
-            row.chars[col] = " ";
-            row.tones[col] = "0";
-          }
+      const isAtHome = cursorRow === screenBaseRow() && cursorCol === 0;
+      if (first === 2 || (first === 0 && isAtHome)) {
+        startFreshScreen();
+        return;
+      }
+      if (first === 0) {
+        clearRow(rows[cursorRow], cursorCol);
+        for (let row = cursorRow + 1; row < rows.length; row += 1) {
+          clearRow(rows[row], 0);
         }
       }
       return;
@@ -253,7 +275,6 @@ export function createTerminalBuffer(
   };
 
   const writeChar = (code: number) => {
-    totalBytes += 1;
     cachedSnapshot = null;
 
     if (parserState === "esc") {
@@ -330,21 +351,19 @@ export function createTerminalBuffer(
         char +
         pendingLine.slice(cursorCol);
     }
-    if (/(?:~%|~ #|\/root%)\s$/.test(pendingLine)) {
+    if (char === " " && BARE_PROMPT_PATTERN.test(pendingLine.trimEnd())) {
       hasShellPrompt = true;
     }
   };
 
   const writeByte = (byte: number) => {
     writeChar(byte & 0xff);
-    version += 1;
   };
 
   const writeText = (text: string) => {
     for (let i = 0; i < text.length; i += 1) {
       writeChar(text.charCodeAt(i) & 0xff);
     }
-    version += 1;
   };
 
   const reset = () => {
@@ -354,13 +373,12 @@ export function createTerminalBuffer(
     activeTone = "0";
     parserState = "normal";
     csiParams = "";
-    version += 1;
-    totalBytes = 0;
     hasShellPrompt = false;
     dmesg = [];
     nextDmesgId = 1;
     pendingLine = "";
     cachedSnapshot = null;
+    freshScreenAt = null;
   };
 
   const readCell = (row: number, col: number) => {
@@ -375,6 +393,8 @@ export function createTerminalBuffer(
   };
 
   const getRowCount = () => rows.length;
+
+  const getNextLineId = () => nextDmesgId;
 
   const getSnapshot = (): TerminalSnapshot => {
     if (cachedSnapshot) return cachedSnapshot;
@@ -395,15 +415,12 @@ export function createTerminalBuffer(
           ]
         : [...dmesg];
     cachedSnapshot = {
-      version,
-      cols: TERMINAL_COLS,
       rowCount: rows.length,
       cursorRow,
       cursorCol,
       rows: serializedRows,
       dmesg: currentDmesg,
       hasShellPrompt,
-      totalBytes,
     };
     return cachedSnapshot;
   };
@@ -415,6 +432,7 @@ export function createTerminalBuffer(
     readCell,
     getRowText,
     getRowCount,
+    getNextLineId,
     getSnapshot,
   };
 }

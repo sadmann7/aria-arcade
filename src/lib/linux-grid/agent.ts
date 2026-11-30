@@ -13,20 +13,9 @@ function askPerson(step: AgentAction) {
 let sharedAgent: ReturnType<typeof createAgent> | null = null;
 let browserAgent: ReturnType<typeof createAgent> | null = null;
 
-export function getLinuxGridAgent() {
+function getLinuxGridAgent() {
   sharedAgent ??= createAgent({ allow: askPerson });
   return sharedAgent;
-}
-
-interface WebMcpDocument {
-  modelContext?: { registerTool?: unknown };
-}
-
-export function hasWebMcp() {
-  return (
-    typeof (document as WebMcpDocument).modelContext?.registerTool ===
-    "function"
-  );
 }
 
 export function registerLinuxGridWebMcp() {
