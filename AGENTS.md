@@ -10,7 +10,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - A `TODO:` links the issue that tracks it. No bare `#123`.
 - No section dividers, commented-out code, or test step labels.
 
-`ui-combo/comment-style` in `lint/comment-style.ts` enforces the mechanical parts.
+`ui-arcade/comment-style` in `lint/comment-style.ts` enforces the mechanical parts.
 
 ## Skills
 
@@ -20,7 +20,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 
 ## Project
 
-UI Combo is a playground of experiments built with Next.js, Tailwind CSS and UI SDK: deep browser tools, such as a trace waterfall inspector or a beatmaker, agent-native demos built on `createAgent` and WebMCP, and toys, such as the games already here.
+UI Arcade is a playground of experiments built with Next.js, Tailwind CSS and UI SDK: deep browser tools, such as a trace waterfall inspector or a beatmaker, agent-native demos built on `createAgent` and WebMCP, and toys, such as the games already here.
 
 - `src/app`: the gallery at `/`, one thin route per experiment and their metadata images.
 - `src/styles/globals.css`: the color tokens, which use shadcn/ui role names.

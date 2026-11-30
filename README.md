@@ -1,8 +1,10 @@
-# UI Combo
+# UI Arcade
 
-![UI Combo](.github/logo.png)
+![UI Arcade](.github/logo.png)
 
 Interfaces you can play with: deep browser tools, agent-native demos and toys.
+
+Play it at [ui-arcade.com](https://ui-arcade.com).
 
 Each experiment is one route in a single Next.js app, with its own folders in `src/components`, `src/hooks` and `src/lib`.
 

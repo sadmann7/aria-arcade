@@ -1,6 +1,6 @@
 # Review
 
-UI Combo is a set of standalone experiments, so a mistake rarely breaks more than one route. The costly ones leak across that line: an experiment that breaks another one or the gallery, GPL code that escapes its folder into the MIT app, or an experiment that only works with a mouse when UI SDK gives it the keyboard for free.
+UI Arcade is a set of standalone experiments, so a mistake rarely breaks more than one route. The costly ones leak across that line: an experiment that breaks another one or the gallery, GPL code that escapes its folder into the MIT app, or an experiment that only works with a mouse when UI SDK gives it the keyboard for free.
 
 ## Checks
 

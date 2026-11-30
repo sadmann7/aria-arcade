@@ -26,7 +26,7 @@ export function Fallback({
             className="flex items-center gap-3 font-display text-[22px] leading-[26px] tracking-[-0.03em]"
           >
             <Mark className="size-[30px] shrink-0" />
-            UI Combo
+            UI Arcade
           </Link>
         </header>
         <main className="flex max-w-[640px] flex-col gap-5">
