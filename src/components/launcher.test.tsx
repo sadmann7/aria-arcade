@@ -16,7 +16,11 @@ beforeAll(() => {
   window.matchMedia ??= () => ({ matches: false }) as unknown as MediaQueryList;
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  window.history.replaceState(null, "");
+});
 
 function cartridges() {
   return within(
@@ -139,6 +143,27 @@ it("keeps the detail panel on the focused cartridge while the pointer hovers ano
   expect(
     screen.queryByRole("link", { name: `Play ${third.title}` }),
   ).toBeNull();
+});
+
+it("puts focus back on the cartridge a history entry opened", () => {
+  const [, second] = experiments;
+  if (!second) throw new Error("Needs two experiments.");
+  window.history.replaceState(
+    {
+      launcherPlace: { slug: second.slug, shelfScroll: 240, pageScroll: 300 },
+    },
+    "",
+  );
+  const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+
+  render(<Launcher experiments={experiments} />);
+  expect(document.activeElement).toBe(cartridges()[1]);
+  expect(screen.getByRole("toolbar").scrollLeft).toBe(240);
+  expect(
+    screen.getByRole("link", { name: `Play ${second.title}` }),
+  ).toHaveProperty("pathname", `/${second.slug}`);
+  expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 300 }));
+  expect(window.history.state).not.toHaveProperty("launcherPlace");
 });
 
 function layOutShelf(scrollLeft: number) {
