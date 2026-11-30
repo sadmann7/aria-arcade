@@ -8,6 +8,7 @@ import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import * as React from "react";
 
+import { useStickToBottom } from "@/hooks/linux-grid/use-stick-to-bottom";
 import {
   TERMINAL_COLS,
   type TerminalRowData,
@@ -43,11 +44,11 @@ const COL_INDICES = Array.from({ length: TERMINAL_COLS }, (_, index) => index);
 const TONE_CLASS: Record<string, string> = {
   "0": "text-foreground",
   "1": "text-muted-foreground",
-  "2": "text-emerald-400 font-semibold",
-  "3": "text-amber-300 font-medium",
+  "2": "text-primary font-semibold",
+  "3": "text-ring font-medium",
   "4": "text-accent font-medium",
-  "5": "text-sky-300",
-  "6": "text-[#fff8eb] font-medium",
+  "5": "text-secondary-foreground",
+  "6": "text-foreground font-semibold",
 };
 
 interface TerminalScreenRowProps {
@@ -96,13 +97,13 @@ const TerminalScreenRow = React.memo(function TerminalScreenRow({
               className={[
                 "inline-block w-[1ch] h-[18px] text-center align-top outline-none",
                 TONE_CLASS[tone] ?? "text-foreground",
-                "data-selected:bg-emerald-500/25 data-selected:text-[#fff8eb]",
-                "data-active:bg-primary/35 data-active:text-[#fff8eb] data-active:shadow-[inset_0_0_0_1px_#e6cf9a]",
-                "data-cursor:bg-amber-300/25 data-shell-cursor:bg-emerald-400/80 data-shell-cursor:text-background",
-                "[&[data-range-edge~='top']]:border-t [&[data-range-edge~='top']]:border-emerald-400",
-                "[&[data-range-edge~='bottom']]:border-b [&[data-range-edge~='bottom']]:border-emerald-400",
-                "[&[data-range-edge~='left']]:border-l [&[data-range-edge~='left']]:border-emerald-400",
-                "[&[data-range-edge~='right']]:border-r [&[data-range-edge~='right']]:border-emerald-400",
+                "data-selected:bg-primary/20 data-selected:text-foreground",
+                "data-active:bg-primary/35 data-active:text-foreground data-active:shadow-[inset_0_0_0_1px_var(--color-ring)]",
+                "data-cursor:bg-ring/25 data-shell-cursor:bg-primary/80 data-shell-cursor:text-primary-foreground",
+                "[&[data-range-edge~='top']]:border-t [&[data-range-edge~='top']]:border-primary",
+                "[&[data-range-edge~='bottom']]:border-b [&[data-range-edge~='bottom']]:border-primary",
+                "[&[data-range-edge~='left']]:border-l [&[data-range-edge~='left']]:border-primary",
+                "[&[data-range-edge~='right']]:border-r [&[data-range-edge~='right']]:border-primary",
               ].join(" ")}
             >
               {ch}
@@ -155,11 +156,6 @@ export function TerminalWindow({
   const [scrolledUpAtGeneration, setScrolledUpAtGeneration] = React.useState<
     number | null
   >(null);
-  const scrollerRef = React.useRef<HTMLDivElement | null>(null);
-  const stickBottomRef = React.useRef(true);
-  const lastBootGenerationRef = React.useRef(bootGeneration);
-  const isAutoScrollingRef = React.useRef(false);
-  const autoScrollRafRef = React.useRef<number | null>(null);
 
   const isScrolledUp = scrolledUpAtGeneration === bootGeneration;
 
@@ -169,70 +165,35 @@ export function TerminalWindow({
     () => EMPTY_VIRTUAL_ITEMS,
   );
 
-  const releaseAutoScrollNextFrame = React.useCallback(() => {
-    if (autoScrollRafRef.current !== null) {
-      cancelAnimationFrame(autoScrollRafRef.current);
-    }
-    autoScrollRafRef.current = requestAnimationFrame(() => {
-      autoScrollRafRef.current = null;
-      isAutoScrollingRef.current = false;
-    });
-  }, []);
-
-  React.useEffect(() => {
-    return () => {
-      if (autoScrollRafRef.current !== null) {
-        cancelAnimationFrame(autoScrollRafRef.current);
-        autoScrollRafRef.current = null;
-      }
-    };
-  }, []);
-
-  React.useLayoutEffect(() => {
-    if (lastBootGenerationRef.current !== bootGeneration) {
-      lastBootGenerationRef.current = bootGeneration;
-      stickBottomRef.current = true;
-    }
-    virtualizer.refresh();
-    if (stickBottomRef.current && snapshot.rowCount > 0) {
-      isAutoScrollingRef.current = true;
+  const scroller = useStickToBottom<HTMLDivElement>({
+    resetKey: bootGeneration,
+    contentKey: `${snapshot.rowCount}:${snapshot.cursorRow}`,
+    threshold: 36,
+    onContentChange: () => virtualizer.refresh(),
+    scrollToEnd: () => {
       virtualizer.scrollToIndex(
         Math.min(snapshot.rowCount - 1, Math.max(0, snapshot.cursorRow)),
         { align: "end" },
       );
-      const el = scrollerRef.current;
-      if (el) el.scrollTop = el.scrollHeight;
-      releaseAutoScrollNextFrame();
-    }
-  }, [
-    bootGeneration,
-    snapshot.rowCount,
-    snapshot.cursorRow,
-    virtualizer,
-    releaseAutoScrollNextFrame,
-  ]);
+    },
+  });
 
   const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
-    if (isAutoScrollingRef.current) return;
-    const el = event.currentTarget;
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    const isNearBottom = distanceFromBottom <= 36;
-    stickBottomRef.current = isNearBottom;
+    const isNearBottom = scroller.handleScroll(event);
+    if (isNearBottom === null) return;
     setScrolledUpAtGeneration(
       !isNearBottom && snapshot.rowCount > 24 ? bootGeneration : null,
     );
   };
 
   const jumpToBottom = () => {
-    stickBottomRef.current = true;
     setScrolledUpAtGeneration(null);
-    isAutoScrollingRef.current = true;
-    if (snapshot.rowCount > 0) {
-      virtualizer.scrollToIndex(snapshot.rowCount - 1, { align: "end" });
-    }
-    const el = scrollerRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-    releaseAutoScrollNextFrame();
+    scroller.jumpToBottom();
+  };
+
+  const followOutput = () => {
+    scroller.stick();
+    setScrolledUpAtGeneration(null);
   };
 
   const toggleMode = () => {
@@ -251,8 +212,7 @@ export function TerminalWindow({
     event.preventDefault();
     const trimmed = commandText.trim();
     if (!trimmed) return;
-    stickBottomRef.current = true;
-    setScrolledUpAtGeneration(null);
+    followOutput();
     onRunCommand(trimmed);
     setCommandText("");
   };
@@ -288,18 +248,18 @@ export function TerminalWindow({
             onModeChange("select");
           }
         }}
-        className="flex h-full w-full flex-col overflow-hidden rounded-card border border-primary/35 bg-[#120f0c]/95 shadow-[0_24px_60px_#00000099]"
+        className="flex h-full w-full flex-col overflow-hidden rounded-card border border-primary/35 bg-background/95 shadow-[0_24px_60px_#00000099]"
       >
         <DesktopCanvasTitlebar
           id="titlebar-terminal"
           window="terminal"
           aria-label="Move tty0 Linux Kernel Grid window"
-          className="flex shrink-0 cursor-grab items-center justify-between gap-2 border-b border-border bg-[#1c1713] px-3 py-2 active:cursor-grabbing"
+          className="flex shrink-0 cursor-grab items-center justify-between gap-2 border-b border-border bg-muted px-3 py-2 active:cursor-grabbing"
         >
           <div className="flex min-w-0 items-center gap-2">
             <span
               aria-hidden="true"
-              className={`size-2 shrink-0 rounded-full ${isReady ? "bg-emerald-400" : "animate-pulse bg-amber-400"}`}
+              className={`size-2 shrink-0 rounded-full ${isReady ? "bg-primary" : "animate-pulse bg-ring"}`}
             />
             <DialogTitle className="truncate font-mono text-xs leading-4 font-semibold text-foreground">
               tty0 · Linux Kernel Grid
@@ -311,14 +271,14 @@ export function TerminalWindow({
           <div className="flex shrink-0 items-center gap-1.5">
             <span
               data-mode={mode}
-              className="hidden rounded-control border border-primary/35 bg-primary/15 px-2 py-0.5 font-mono text-[11px] leading-4 font-medium text-primary data-[mode=shell]:border-emerald-400/40 data-[mode=shell]:bg-emerald-500/15 data-[mode=shell]:text-emerald-300 sm:inline-block"
+              className="hidden rounded-control border border-primary/35 bg-primary/15 px-2 py-0.5 font-mono text-[11px] leading-4 font-medium text-primary data-[mode=shell]:border-ring/40 data-[mode=shell]:bg-ring/15 data-[mode=shell]:text-ring sm:inline-block"
             >
               {mode === "shell" ? "Shell Input" : "Grid Select"}
             </span>
             <Button
               type="button"
               onClick={toggleMode}
-              className="rounded-control border border-border bg-white/6 px-2 py-0.5 font-ui text-[11px] leading-4 font-medium text-foreground hover:bg-white/12"
+              className="rounded-control border border-border bg-foreground/5 px-2 py-0.5 font-ui text-[11px] leading-4 font-medium text-foreground hover:bg-foreground/10"
             >
               {mode === "shell"
                 ? "Switch to Grid Select"
@@ -327,15 +287,14 @@ export function TerminalWindow({
           </div>
         </DesktopCanvasTitlebar>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-divider bg-[#17130f] px-2.5 py-1.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-divider bg-card px-2.5 py-1.5">
           <div className="flex flex-wrap items-center gap-1">
             {QUICK_COMMANDS.map((item) => (
               <Button
                 key={item.label}
                 type="button"
                 onClick={() => {
-                  stickBottomRef.current = true;
-                  setScrolledUpAtGeneration(null);
+                  followOutput();
                   onRunCommand(item.command);
                 }}
                 className="rounded-control border border-border bg-background/70 px-2 py-0.5 font-mono text-[11px] leading-4 text-secondary-foreground hover:border-primary/50 hover:text-foreground"
@@ -355,16 +314,16 @@ export function TerminalWindow({
             <Button
               type="button"
               onClick={onTriggerPaste}
-              className="rounded-control border border-border bg-white/6 px-2 py-0.5 font-ui text-[11px] leading-4 font-medium text-secondary-foreground hover:bg-white/12 hover:text-foreground"
+              className="rounded-control border border-border bg-foreground/5 px-2 py-0.5 font-ui text-[11px] leading-4 font-medium text-secondary-foreground hover:bg-foreground/10 hover:text-foreground"
             >
               Paste clipboard
             </Button>
           </div>
         </div>
 
-        <div className="relative flex min-h-0 flex-1 flex-col bg-[#0b0908]">
+        <div className="relative flex min-h-0 flex-1 flex-col bg-background">
           <TerminalGridRoot
-            ref={scrollerRef}
+            ref={scroller.ref}
             aria-label="Linux terminal screen grid"
             data-scroll-pane=""
             rows={snapshot.rowCount}
@@ -411,7 +370,7 @@ export function TerminalWindow({
             <Button
               type="button"
               onClick={jumpToBottom}
-              className="absolute right-3 bottom-2 rounded-control border border-primary/50 bg-[#1c1713]/95 px-2.5 py-1 font-ui text-[11px] leading-4 font-medium text-primary shadow-md hover:bg-primary/20"
+              className="absolute right-3 bottom-2 rounded-control border border-primary/50 bg-muted/95 px-2.5 py-1 font-ui text-[11px] leading-4 font-medium text-primary shadow-md hover:bg-primary/20"
             >
               Jump to bottom
             </Button>
@@ -420,11 +379,11 @@ export function TerminalWindow({
 
         <form
           onSubmit={handleSubmitCommand}
-          className="flex shrink-0 items-center gap-2 border-t border-border bg-[#17130f] px-2.5 py-1.5"
+          className="flex shrink-0 items-center gap-2 border-t border-border bg-card px-2.5 py-1.5"
         >
           <span
             aria-hidden="true"
-            className="font-mono text-xs leading-4 font-semibold text-emerald-400"
+            className="font-mono text-xs leading-4 font-semibold text-primary"
           >
             ~%
           </span>

@@ -20,6 +20,13 @@ declare global {
 }
 globalThis.__UI_SDK_STRICT__ = true;
 
+const said: string[] = [];
+
+vi.mock("@ui-sdk/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@ui-sdk/core")>()),
+  announce: (text: string) => said.push(text),
+}));
+
 let approveConfirm = false;
 const testAgent = createAgent({
   allow: (step) => !step.confirm || approveConfirm,
@@ -60,6 +67,7 @@ beforeAll(() => {
 
 afterEach(() => {
   approveConfirm = false;
+  said.length = 0;
   cleanup();
   vi.restoreAllMocks();
 });
@@ -83,7 +91,16 @@ it("names every control in createAgent, gates Reboot Linux with confirm, and cle
   expect(
     screen.getByRole("link", { name: "Back to gallery" }).getAttribute("href"),
   ).toBe("/");
-  expect(screen.getByText(/Run pnpm setup:linux/)).toBeTruthy();
+  expect(
+    screen
+      .getByText(
+        "The Linux image couldn't load, so a demo shell is running instead.",
+      )
+      .closest('[role="status"]'),
+  ).toBeTruthy();
+  expect(screen.queryByText(/pnpm setup:linux/)).toBeNull();
+  expect(screen.queryByText(/^Real x86 Linux/)).toBeNull();
+  expect(screen.queryByText("Boot")).toBeNull();
 
   const components = testAgent
     .snapshot()
@@ -587,4 +604,36 @@ it("resets terminal stick-to-bottom and hides Jump to bottom after Reboot Linux"
 
   expect(screen.queryByRole("button", { name: "Jump to bottom" })).toBeNull();
   expect(grid.scrollTop).toBe(2000);
+});
+
+it("announces the output of each command once it settles", async () => {
+  const user = userEvent.setup();
+  render(<LinuxGrid />);
+  await waitForDemoBoot();
+  await waitFor(() =>
+    expect(said).toContain("Demo Kernel Shell booted and ready."),
+  );
+
+  await user.type(
+    screen.getByRole("textbox", { name: "Shell command" }),
+    "uname -a{Enter}",
+  );
+  await waitFor(() =>
+    expect(said).toContain("Linux demo-kernel 5.6.15 #16 i686 GNU/Linux"),
+  );
+
+  const grid = screen.getByRole("grid", {
+    name: "Linux terminal screen grid",
+  });
+  const cell = grid.querySelector<HTMLElement>('[role="gridcell"]');
+  if (!cell) throw new Error("Expected gridcell.");
+  act(() => cell.focus());
+  fireEvent.keyDown(cell, { key: "i", code: "KeyI" });
+  for (const ch of "id") {
+    fireEvent.keyDown(cell, { key: ch });
+  }
+  fireEvent.keyDown(cell, { key: "Enter", code: "Enter" });
+  await waitFor(() =>
+    expect(said).toContain("uid=0(root) gid=0(root) groups=0(root)"),
+  );
 });

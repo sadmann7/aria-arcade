@@ -83,20 +83,20 @@ export function InspectorWindow({
         inline
         initialFocus="none"
         finalFocus="none"
-        className="flex h-full w-full flex-col overflow-hidden rounded-card border border-border bg-[#120f0c]/95 shadow-[0_20px_50px_#00000088]"
+        className="flex h-full w-full flex-col overflow-hidden rounded-card border border-border bg-background/95 shadow-[0_20px_50px_#00000088]"
       >
         <DesktopCanvasTitlebar
           id="titlebar-inspector"
           window="inspector"
           aria-label="Move x86 Grid Inspector and Clipboard window"
-          className="flex shrink-0 cursor-grab items-center justify-between gap-2 border-b border-border bg-[#1c1713] px-3 py-2 active:cursor-grabbing"
+          className="flex shrink-0 cursor-grab items-center justify-between gap-2 border-b border-border bg-muted px-3 py-2 active:cursor-grabbing"
         >
           <DialogTitle className="truncate font-mono text-xs leading-4 font-semibold text-foreground">
             x86 · Grid Inspector &amp; Clipboard
           </DialogTitle>
           <span
             data-runtime={runtimeKind}
-            className="shrink-0 rounded-control border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] leading-3 font-medium text-emerald-300 data-[runtime=demo]:border-amber-400/40 data-[runtime=demo]:bg-amber-400/15 data-[runtime=demo]:text-amber-200"
+            className="shrink-0 rounded-control border border-primary/40 bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] leading-3 font-medium text-primary data-[runtime=demo]:border-accent/40 data-[runtime=demo]:bg-accent/15 data-[runtime=demo]:text-accent"
           >
             {runtimeKind === "v86"
               ? "v86 WASM · Buildroot x86"
@@ -136,7 +136,7 @@ export function InspectorWindow({
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-muted-foreground">Range</dt>
-                <dd className="text-emerald-300">
+                <dd className="text-primary">
                   {bounds
                     ? `R${bounds.top + 1}:C${bounds.left + 1}→R${bounds.bottom + 1}:C${bounds.right + 1}`
                     : "—"}
@@ -180,7 +180,7 @@ export function InspectorWindow({
             </div>
             <pre
               data-testid="cells-to-text-preview"
-              className="max-h-28 min-h-14 overflow-auto rounded-control border border-divider bg-[#0b0908] p-2 font-mono text-[10.5px] leading-4 break-words whitespace-pre-wrap text-emerald-300"
+              className="max-h-28 min-h-14 overflow-auto rounded-control border border-divider bg-background p-2 font-mono text-[10.5px] leading-4 break-words whitespace-pre-wrap text-primary"
             >
               {previewText ||
                 "Drag or Shift+Arrow over Linux cells to extract text."}
@@ -189,9 +189,9 @@ export function InspectorWindow({
 
           <section className="flex flex-col gap-2 rounded-control border border-border bg-card/90 p-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-ui text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <h3 className="font-ui text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 textToCells() Paste
-              </span>
+              </h3>
               <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                 {parsedPaste.lines.length} lines · {parsedCellTotal} cells
               </span>
@@ -203,7 +203,7 @@ export function InspectorWindow({
                 value={pasteDraft}
                 onValueChange={(value) => onPasteDraftChange(value)}
                 placeholder={"uname -a\nls /"}
-                className="w-full resize-none rounded-control border border-input bg-[#0b0908] p-2 font-mono text-[11px] leading-4 text-foreground placeholder:text-faint-foreground"
+                className="w-full resize-none rounded-control border border-input bg-background p-2 font-mono text-[11px] leading-4 text-foreground placeholder:text-faint-foreground"
               />
             </Field>
             <div className="flex justify-end">
@@ -231,21 +231,21 @@ export function InspectorWindow({
               <Button
                 type="button"
                 onClick={onTile}
-                className="rounded-control border border-border bg-white/6 px-2 py-1 font-ui text-[11px] leading-4 font-medium text-foreground hover:bg-white/12"
+                className="rounded-control border border-border bg-foreground/5 px-2 py-1 font-ui text-[11px] leading-4 font-medium text-foreground hover:bg-foreground/10"
               >
                 Tile
               </Button>
               <Button
                 type="button"
                 onClick={onCascade}
-                className="rounded-control border border-border bg-white/6 px-2 py-1 font-ui text-[11px] leading-4 font-medium text-foreground hover:bg-white/12"
+                className="rounded-control border border-border bg-foreground/5 px-2 py-1 font-ui text-[11px] leading-4 font-medium text-foreground hover:bg-foreground/10"
               >
                 Cascade
               </Button>
               <Button
                 type="button"
                 onClick={onResetCanvas}
-                className="rounded-control border border-border bg-white/6 px-2 py-1 font-ui text-[11px] leading-4 font-medium text-foreground hover:bg-white/12"
+                className="rounded-control border border-border bg-foreground/5 px-2 py-1 font-ui text-[11px] leading-4 font-medium text-foreground hover:bg-foreground/10"
               >
                 Reset Canvas
               </Button>
@@ -254,28 +254,28 @@ export function InspectorWindow({
               <Button
                 type="button"
                 onClick={() => onPan(80, 0)}
-                className="rounded-control border border-border bg-background/70 px-1.5 py-1 font-ui text-[11px] leading-4 text-secondary-foreground hover:bg-white/10 hover:text-foreground"
+                className="rounded-control border border-border bg-background/70 px-1.5 py-1 font-ui text-[11px] leading-4 text-secondary-foreground hover:bg-foreground/10 hover:text-foreground"
               >
                 Pan left
               </Button>
               <Button
                 type="button"
                 onClick={() => onPan(0, 80)}
-                className="rounded-control border border-border bg-background/70 px-1.5 py-1 font-ui text-[11px] leading-4 text-secondary-foreground hover:bg-white/10 hover:text-foreground"
+                className="rounded-control border border-border bg-background/70 px-1.5 py-1 font-ui text-[11px] leading-4 text-secondary-foreground hover:bg-foreground/10 hover:text-foreground"
               >
                 Pan up
               </Button>
               <Button
                 type="button"
                 onClick={() => onPan(0, -80)}
-                className="rounded-control border border-border bg-background/70 px-1.5 py-1 font-ui text-[11px] leading-4 text-secondary-foreground hover:bg-white/10 hover:text-foreground"
+                className="rounded-control border border-border bg-background/70 px-1.5 py-1 font-ui text-[11px] leading-4 text-secondary-foreground hover:bg-foreground/10 hover:text-foreground"
               >
                 Pan down
               </Button>
               <Button
                 type="button"
                 onClick={() => onPan(-80, 0)}
-                className="rounded-control border border-border bg-background/70 px-1.5 py-1 font-ui text-[11px] leading-4 text-secondary-foreground hover:bg-white/10 hover:text-foreground"
+                className="rounded-control border border-border bg-background/70 px-1.5 py-1 font-ui text-[11px] leading-4 text-secondary-foreground hover:bg-foreground/10 hover:text-foreground"
               >
                 Pan right
               </Button>

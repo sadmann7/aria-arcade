@@ -43,7 +43,8 @@ import { TERMINAL_ROW_HEIGHT, TerminalWindow } from "./terminal-window";
 
 const KEY_HINTS = [
   { key: "Arrows", caps: ["↑", "↓", "←", "→"], hint: "Grid cells" },
-  { key: "Shift + Drag", caps: ["Shift", "Drag"], hint: "Select block" },
+  { key: "Drag", caps: ["Drag"], hint: "Select block" },
+  { key: "Shift + Click", caps: ["Shift", "Click"], hint: "Extend block" },
   { key: "Copy", caps: ["Ctrl", "C"], hint: "cellsToText" },
   { key: "Shell mode", caps: ["i", "Enter"], hint: "Shell input" },
   { key: "Escape", caps: ["Esc"], hint: "Exit shell" },
@@ -153,7 +154,6 @@ export function LinuxGrid() {
   const [activeRowTracker] = React.useState(() =>
     createActiveRowTracker(getRowCount),
   );
-  const announcedReadyRef = React.useRef(false);
   const layoutModeRef = React.useRef<"desktop" | "mobile" | null>(null);
 
   const [virtualizer] = React.useState(() =>
@@ -173,17 +173,6 @@ export function LinuxGrid() {
       unregister();
     };
   }, []);
-
-  React.useEffect(() => {
-    if (vm.bootPhase === "ready" && !announcedReadyRef.current) {
-      announcedReadyRef.current = true;
-      announce(
-        vm.runtimeKind === "v86"
-          ? "x86 Buildroot Linux booted and ready."
-          : "Demo Kernel Shell ready.",
-      );
-    }
-  }, [vm.bootPhase, vm.runtimeKind]);
 
   React.useEffect(() => {
     const frame = canvasFrameRef.current;
@@ -211,57 +200,45 @@ export function LinuxGrid() {
     return () => observer.disconnect();
   }, [canvasController]);
 
-  const readCellAt = React.useCallback(
-    (cell: GridCell) => readVmCell(cell.row, cell.col),
-    [readVmCell],
-  );
+  const readCellAt = (cell: GridCell) => readVmCell(cell.row, cell.col);
 
-  const handleModeChange = React.useCallback((next: TerminalMode) => {
+  const handleModeChange = (next: TerminalMode) => {
     setMode(next);
     announce(
       next === "shell"
         ? "Shell Input mode. Type commands for Linux; press Escape to return to Grid Select."
         : "Grid Select mode. Arrow keys navigate cells; Shift and arrows select a block.",
     );
-  }, []);
+  };
 
-  const handleSelectionChange = React.useCallback(
-    (next: TerminalSelectionSnapshot) => {
-      activeRowTracker.set(next.active?.row ?? null);
-      virtualizer.refresh();
-      setSelection(next);
-    },
-    [activeRowTracker, virtualizer],
-  );
+  const handleSelectionChange = (next: TerminalSelectionSnapshot) => {
+    activeRowTracker.set(next.active?.row ?? null);
+    virtualizer.refresh();
+    setSelection(next);
+  };
 
-  const handleCopyText = React.useCallback((payload: TerminalCopyPayload) => {
+  const handleCopyText = (payload: TerminalCopyPayload) => {
     setLastCopiedText(payload.text);
     const rows = payload.bounds.bottom - payload.bounds.top + 1;
     const cols = payload.bounds.right - payload.bounds.left + 1;
     announce(`Copied ${rows} by ${cols} cell block with cellsToText.`);
-  }, []);
+  };
 
-  const executePasteText = React.useCallback(
-    (rawText: string) => {
-      const { lines } = parseShellPaste(rawText);
-      if (lines.length === 0) return;
-      for (const line of lines) {
-        runVmCommand(line);
-      }
-      announce(
-        `Sent ${lines.length} ${lines.length === 1 ? "line" : "lines"} to Linux shell via textToCells.`,
-      );
-    },
-    [runVmCommand],
-  );
+  const executePasteText = (rawText: string) => {
+    const { lines } = parseShellPaste(rawText);
+    if (lines.length === 0) return;
+    for (const line of lines) {
+      runVmCommand(line);
+    }
+    announce(
+      `Sent ${lines.length} ${lines.length === 1 ? "line" : "lines"} to Linux shell via textToCells.`,
+    );
+  };
 
-  const handlePasteRows = React.useCallback(
-    (_rows: string[][], rawText: string) => {
-      setPasteDraft(rawText);
-      executePasteText(rawText);
-    },
-    [executePasteText],
-  );
+  const handlePasteRows = (_rows: string[][], rawText: string) => {
+    setPasteDraft(rawText);
+    executePasteText(rawText);
+  };
 
   const triggerCopySelection = () => {
     const payload = terminalController.copySelection();
@@ -321,7 +298,6 @@ export function LinuxGrid() {
   };
 
   const handleReboot = () => {
-    announcedReadyRef.current = false;
     activeRowTracker.set(null);
     terminalController.reset();
     setSelection(EMPTY_SELECTION);
@@ -358,7 +334,7 @@ export function LinuxGrid() {
               </h1>
               <span
                 data-runtime={vm.runtimeKind}
-                className="rounded-control border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] leading-4 font-medium text-emerald-300 data-[runtime=demo]:border-amber-400/40 data-[runtime=demo]:bg-amber-400/15 data-[runtime=demo]:text-amber-200"
+                className="rounded-control border border-primary/40 bg-primary/15 px-2 py-0.5 font-mono text-[11px] leading-4 font-medium text-primary data-[runtime=demo]:border-accent/40 data-[runtime=demo]:bg-accent/15 data-[runtime=demo]:text-accent"
               >
                 {vm.runtimeKind === "v86"
                   ? "v86 x86 Linux"
@@ -368,8 +344,9 @@ export function LinuxGrid() {
               </span>
             </div>
             <p className="font-ui text-xs leading-4 text-muted-foreground">
-              Real x86 Linux rendered in a virtualized ARIA grid inside movable
-              UI SDK dialogs
+              {vm.runtimeKind === "demo"
+                ? "A demo shell standing in for x86 Linux, rendered in a virtualized ARIA grid inside movable UI SDK dialogs"
+                : "Real x86 Linux rendered in a virtualized ARIA grid inside movable UI SDK dialogs"}
             </p>
           </div>
         </div>
@@ -384,14 +361,16 @@ export function LinuxGrid() {
                 {totalCells.toLocaleString("en-US")}
               </dd>
             </div>
-            <div className="flex shrink-0 items-baseline gap-1.5 border-l border-border px-2.5">
-              <dt className="font-ui text-[11px] leading-4 text-muted-foreground">
-                Boot
-              </dt>
-              <dd className="font-mono text-sm leading-5 font-semibold text-foreground tabular-nums">
-                {vm.bootMs ? `${(vm.bootMs / 1000).toFixed(1)}s` : "…"}
-              </dd>
-            </div>
+            {vm.runtimeKind === "demo" ? null : (
+              <div className="flex shrink-0 items-baseline gap-1.5 border-l border-border px-2.5">
+                <dt className="font-ui text-[11px] leading-4 text-muted-foreground">
+                  Boot
+                </dt>
+                <dd className="font-mono text-sm leading-5 font-semibold text-foreground tabular-nums">
+                  {vm.bootMs ? `${(vm.bootMs / 1000).toFixed(1)}s` : "…"}
+                </dd>
+              </div>
+            )}
             <div className="flex shrink-0 items-baseline gap-1.5 border-l border-border px-2.5">
               <dt className="font-ui text-[11px] leading-4 text-muted-foreground">
                 Zoom
@@ -439,7 +418,7 @@ export function LinuxGrid() {
       {vm.isMissingEngine ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-amber-400/35 bg-amber-400/10 px-3 py-2 font-ui text-xs leading-4 text-amber-200"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-accent/40 bg-accent/10 px-3 py-2 font-ui text-xs leading-4 text-foreground"
         >
           <span>{MISSING_ENGINE_BANNER}</span>
         </div>
@@ -459,7 +438,7 @@ export function LinuxGrid() {
         aria-label="Linux Grid workspace canvas"
         controller={canvasController}
         onViewportChange={setViewport}
-        className="silk-stage min-h-[1140px] w-full flex-1 rounded-stage bg-[radial-gradient(#ede4d314_1px,transparent_1px)] bg-[length:20px_20px] md:min-h-[600px]"
+        className="silk-stage min-h-[1140px] w-full flex-1 rounded-stage bg-[radial-gradient(var(--color-divider)_1px,transparent_1px)] bg-[length:20px_20px] md:min-h-[600px]"
       >
         <div
           aria-hidden="true"

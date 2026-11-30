@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { attachV86Emulator, type V86Instance } from "./v86-client";
+import { attachV86Emulator, bootLinuxVm, type V86Instance } from "./v86-client";
 
 function createFakeV86() {
   const listeners = new Map<string, Set<(arg: unknown) => void>>();
@@ -98,5 +98,78 @@ describe("attachV86Emulator", () => {
     expect(onVgaResize).toHaveBeenCalledWith(80, 25);
 
     await handle.destroy();
+  });
+});
+
+describe("bootLinuxVm", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubManifest(response: Response | Error) {
+    vi.stubGlobal("window", { location: { origin: "http://localhost" } });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        if (response instanceof Error) throw response;
+        return response;
+      }),
+    );
+  }
+
+  it("falls back to the demo shell when the engine manifest is missing", async () => {
+    stubManifest(new Response("Not found", { status: 404 }));
+    const onError = vi.fn();
+    const result = await bootLinuxVm({ onSerialBytes: () => {}, onError });
+
+    expect(result.isMissingEngine).toBe(true);
+    expect(result.handle.kind).toBe("demo");
+    expect(onError).not.toHaveBeenCalled();
+    await result.handle.destroy();
+  });
+
+  it("falls back to the demo shell when the manifest is not JSON or the fetch fails", async () => {
+    stubManifest(
+      new Response("<html></html>", {
+        headers: { "content-type": "text/html" },
+      }),
+    );
+    const html = await bootLinuxVm({ onSerialBytes: () => {} });
+    expect(html.handle.kind).toBe("demo");
+    await html.handle.destroy();
+
+    stubManifest(new TypeError("Failed to fetch"));
+    const offline = await bootLinuxVm({ onSerialBytes: () => {} });
+    expect(offline.handle.kind).toBe("demo");
+    await offline.handle.destroy();
+  });
+
+  it("reports the error and falls back when libv86 fails to import", async () => {
+    stubManifest(
+      Response.json({
+        v86: { version: "0.5.494" },
+        kernel: { image: "buildroot-bzimage.bin" },
+      }),
+    );
+    const onError = vi.fn();
+    const result = await bootLinuxVm({ onSerialBytes: () => {}, onError });
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(result.isMissingEngine).toBe(true);
+    expect(result.handle.kind).toBe("demo");
+    await result.handle.destroy();
+  });
+
+  it("returns an inert handle without booting when aborted during the manifest check", async () => {
+    stubManifest(new Response("Not found", { status: 404 }));
+    const controller = new AbortController();
+    controller.abort();
+    const onSerialBytes = vi.fn();
+    const result = await bootLinuxVm({ onSerialBytes }, controller.signal);
+    await Promise.resolve();
+
+    result.handle.sendInput("ls\n");
+    expect(onSerialBytes).not.toHaveBeenCalled();
+    await result.handle.destroy();
   });
 });

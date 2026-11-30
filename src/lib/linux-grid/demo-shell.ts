@@ -125,7 +125,7 @@ const DEMO_BOOT_LINES: readonly string[] = [
   "Freeing unused kernel image (initmem) memory: 2576K",
   "Write protecting kernel text and read-only data: 4920k",
   "Run /init as init process",
-  "Demo Kernel Shell active (run pnpm setup:linux for real v86 x86 Linux).",
+  "Demo Kernel Shell active: the x86 Linux image is unavailable.",
   "~% ",
 ];
 

@@ -1,14 +1,18 @@
 "use client";
 
+import { announce } from "@ui-sdk/core";
 import * as React from "react";
 
 import type { LinuxVmHandle, VmRuntimeKind } from "@/lib/linux-grid/demo-shell";
 
+import { describeCommandOutput } from "@/lib/linux-grid/output-announcement";
 import {
   createTerminalBuffer,
   type TerminalSnapshot,
 } from "@/lib/linux-grid/terminal-buffer";
 import { bootLinuxVm } from "@/lib/linux-grid/v86-client";
+
+const OUTPUT_QUIET_MS = 400;
 
 export type BootPhase = "loading" | "booting" | "ready";
 
@@ -26,7 +30,6 @@ export interface LinuxVmState {
   runCommand: (command: string) => void;
   reboot: () => void;
   readCell: (row: number, col: number) => string;
-  getRowText: (row: number) => string;
   getRowCount: () => number;
 }
 
@@ -39,6 +42,8 @@ export function useLinuxVm(): LinuxVmState {
   const bootStartRef = React.useRef(0);
   const vgaWritesRef = React.useRef(0);
   const bootCompletedRef = React.useRef(false);
+  const commandLineIdRef = React.useRef<number | null>(null);
+  const outputTimerRef = React.useRef<number | null>(null);
 
   const [runtimeKind, setRuntimeKind] = React.useState<
     VmRuntimeKind | "loading"
@@ -59,7 +64,20 @@ export function useLinuxVm(): LinuxVmState {
     buffer.reset();
     vgaWritesRef.current = 0;
     bootCompletedRef.current = false;
+    commandLineIdRef.current = null;
     bootStartRef.current = performance.now();
+
+    const announceOutput = () => {
+      outputTimerRef.current = null;
+      const mark = commandLineIdRef.current;
+      if (isCancelled || mark === null) return;
+      const { dmesg } = buffer.getSnapshot();
+      const message = describeCommandOutput(dmesg, mark);
+      if (message) announce(message);
+      const lastLine = dmesg.at(-1);
+      commandLineIdRef.current =
+        !lastLine || lastLine.kind === "shell" ? null : lastLine.id;
+    };
 
     const flush = () => {
       rafRef.current = null;
@@ -73,6 +91,22 @@ export function useLinuxVm(): LinuxVmState {
         setBootMs(
           Math.max(1, Math.round(performance.now() - bootStartRef.current)),
         );
+        const system =
+          handleRef.current?.kind === "v86"
+            ? "x86 Buildroot Linux"
+            : "Demo Kernel Shell";
+        announce(
+          `${system} ${bootGeneration > 0 ? "rebooted" : "booted"} and ready.`,
+        );
+      }
+      if (commandLineIdRef.current !== null) {
+        if (outputTimerRef.current !== null) {
+          clearTimeout(outputTimerRef.current);
+        }
+        outputTimerRef.current = window.setTimeout(
+          announceOutput,
+          OUTPUT_QUIET_MS,
+        );
       }
     };
 
@@ -83,7 +117,7 @@ export function useLinuxVm(): LinuxVmState {
 
     const start = async () => {
       await pendingDestroyRef.current;
-      if (isCancelled || bootGeneration < 0) return;
+      if (isCancelled) return;
       const result = await bootLinuxVm(
         {
           onSerialBytes: (bytes) => {
@@ -135,6 +169,10 @@ export function useLinuxVm(): LinuxVmState {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
+      if (outputTimerRef.current !== null) {
+        clearTimeout(outputTimerRef.current);
+        outputTimerRef.current = null;
+      }
       const active = handleRef.current;
       handleRef.current = null;
       if (active) {
@@ -143,17 +181,23 @@ export function useLinuxVm(): LinuxVmState {
     };
   }, [buffer, bootGeneration]);
 
-  const sendInput = React.useCallback((text: string) => {
-    handleRef.current?.sendInput(text);
-  }, []);
+  const markCommand = () => {
+    commandLineIdRef.current ??= buffer.getNextLineId();
+  };
 
-  const runCommand = React.useCallback((command: string) => {
+  const sendInput = (text: string) => {
+    if (/[\r\n]/.test(text)) markCommand();
+    handleRef.current?.sendInput(text);
+  };
+
+  const runCommand = (command: string) => {
     const cleaned = command.replace(/\r?\n$/, "");
+    markCommand();
     handleRef.current?.sendInput(`${cleaned}\n`);
-  }, []);
+  };
 
   // v86 only loads bzimage during initial construction, so reboot builds a fresh VM.
-  const reboot = React.useCallback(() => {
+  const reboot = () => {
     buffer.reset();
     vgaWritesRef.current = 0;
     bootCompletedRef.current = false;
@@ -164,19 +208,11 @@ export function useLinuxVm(): LinuxVmState {
     setErrorMessage(null);
     setSnapshot(buffer.getSnapshot());
     setBootGeneration((generation) => generation + 1);
-  }, [buffer]);
+  };
 
-  const readCell = React.useCallback(
-    (row: number, col: number) => buffer.readCell(row, col),
-    [buffer],
-  );
+  const readCell = (row: number, col: number) => buffer.readCell(row, col);
 
-  const getRowText = React.useCallback(
-    (row: number) => buffer.getRowText(row),
-    [buffer],
-  );
-
-  const getRowCount = React.useCallback(() => buffer.getRowCount(), [buffer]);
+  const getRowCount = () => buffer.getRowCount();
 
   return {
     runtimeKind,
@@ -192,7 +228,6 @@ export function useLinuxVm(): LinuxVmState {
     runCommand,
     reboot,
     readCell,
-    getRowText,
     getRowCount,
   };
 }
