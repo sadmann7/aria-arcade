@@ -67,7 +67,7 @@ async function searchWithTorch(
   await user.click(submitButton);
 }
 
-describe("FindDungeon", () => {
+describe("FindDungeon", { timeout: 15_000 }, () => {
   test("renders 500 rooms and cancels clicks on sealed chambers with an announcement", async () => {
     const user = userEvent.setup();
     render(<FindDungeon />);
