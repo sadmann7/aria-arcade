@@ -5,6 +5,7 @@ import {
   isPerimeterCell,
   isWallCollapsed,
   MAP_SIZE,
+  PORTAL_MATERIAL,
   projectWallRange,
   RELICS,
   WALL_MATERIALS,
@@ -13,7 +14,6 @@ import {
 } from "./world";
 
 export interface RayColumn {
-  index: number;
   bottom: number;
   top: number;
   perpDist: number;
@@ -21,8 +21,6 @@ export interface RayColumn {
   mapY: number;
   material: WallMaterialId;
   materialName: string;
-  side: 0 | 1;
-  wallX: number;
   isWarped: boolean;
   isBedrock: boolean;
   colorCss: string;
@@ -31,20 +29,19 @@ export interface RayColumn {
 
 export interface ProjectedRelic {
   id: string;
-  name: string;
   screenXPercent: number;
   sizePercent: number;
   distance: number;
   isVisible: boolean;
 }
 
-export interface RayFrame {
+interface RayFrame {
   columns: RayColumn[];
   relics: ProjectedRelic[];
   centerHit: RayColumn | null;
 }
 
-export const FOV_RADIANS = (64 * Math.PI) / 180;
+const FOV_RADIANS = (64 * Math.PI) / 180;
 export const RESOLUTION_CHOICES = [24, 48, 72, 96] as const;
 export type ResolutionColumns = (typeof RESOLUTION_CHOICES)[number];
 export const DEFAULT_COLUMNS: ResolutionColumns = 48;
@@ -143,7 +140,7 @@ export function castFrame(world: WorldState, columnCount: number): RayFrame {
       if (cell > 0) {
         const isBedrock = isPerimeterCell(mapX, mapY);
         const warp = warps[cellKey(mapX, mapY)];
-        if (isBedrock || cell === 5 || !isWallCollapsed(warp)) {
+        if (isBedrock || cell === PORTAL_MATERIAL || !isWallCollapsed(warp)) {
           hitMaterial = toMaterialId(cell);
           break;
         }
@@ -174,7 +171,6 @@ export function castFrame(world: WorldState, columnCount: number): RayFrame {
     );
 
     columns.push({
-      index: i,
       bottom,
       top,
       perpDist,
@@ -182,8 +178,6 @@ export function castFrame(world: WorldState, columnCount: number): RayFrame {
       mapY,
       material: hitMaterial,
       materialName: WALL_MATERIALS[hitMaterial].name,
-      side,
-      wallX,
       isWarped,
       isBedrock,
       colorCss,
@@ -204,7 +198,6 @@ export function castFrame(world: WorldState, columnCount: number): RayFrame {
     if (transformY <= 0.25) {
       relics.push({
         id: relic.id,
-        name: relic.name,
         screenXPercent: 50,
         sizePercent: 0,
         distance: Math.hypot(spriteX, spriteY),
@@ -223,7 +216,6 @@ export function castFrame(world: WorldState, columnCount: number): RayFrame {
 
     relics.push({
       id: relic.id,
-      name: relic.name,
       screenXPercent: clamp(screenXRatio * 100, 0, 100),
       sizePercent: clamp(24 / transformY, 5, 34),
       distance: transformY,
