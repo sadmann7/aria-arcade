@@ -1,7 +1,6 @@
 import type { TreeItemData, TreeReorderRow } from "@ui-sdk/core";
 
 export const TOTAL_ROOMS = 500;
-export const STRATA_COUNT = 10;
 export const ROOMS_PER_STRATUM = 50;
 export const MAX_HP = 100;
 export const MIMIC_DAMAGE = 20;
@@ -35,12 +34,13 @@ export type RoomKind =
   | "lore"
   | "chamber";
 
-export type LootKind = "starter" | "key" | "healing" | "cursed";
+type LootKind = "starter" | "key" | "healing" | "cursed";
 
 export interface LootItem {
   id: string;
   name: string;
   kind: LootKind;
+  shortName?: string;
   description: string;
   roomId: string;
   healAmount?: number;
@@ -72,12 +72,11 @@ export interface DungeonStratum {
   rooms: DungeonRoom[];
 }
 
-export interface DungeonMap {
+interface DungeonMap {
   strata: DungeonStratum[];
   rooms: DungeonRoom[];
   roomById: Record<string, DungeonRoom>;
   lootById: Record<string, LootItem>;
-  requiredKeyIds: readonly string[];
   stairsRoomId: string;
 }
 
@@ -624,6 +623,7 @@ export function createDungeon(seed = 5001337): DungeonMap {
       loot: {
         id: "item:obsidian-key",
         name: "Obsidian Key",
+        shortName: "Obsidian",
         kind: "key",
         description: "Key 1 of 3. Carved from volcanic archive glass.",
         roomId: "room-073",
@@ -636,6 +636,7 @@ export function createDungeon(seed = 5001337): DungeonMap {
       loot: {
         id: "item:brass-sigil",
         name: "Brass Sigil",
+        shortName: "Brass",
         kind: "key",
         description: "Key 2 of 3. Stamped with the clockmaker's crest.",
         roomId: "room-268",
@@ -648,6 +649,7 @@ export function createDungeon(seed = 5001337): DungeonMap {
       loot: {
         id: "item:starlight-key",
         name: "Starlight Key",
+        shortName: "Starlight",
         kind: "key",
         description: "Key 3 of 3. Forged from fallen meteoric crystal.",
         roomId: "room-384",
@@ -678,13 +680,9 @@ export function createDungeon(seed = 5001337): DungeonMap {
   const rooms: DungeonRoom[] = [];
   const strata: DungeonStratum[] = [];
 
-  for (let stratumIndex = 0; stratumIndex < STRATA_COUNT; stratumIndex++) {
+  for (const [stratumIndex, meta] of STRATA_META.entries()) {
     const code = String(stratumIndex + 1).padStart(2, "0");
     const stratumId = `stratum-${code}`;
-    const meta = STRATA_META[stratumIndex] ?? {
-      name: `Stratum ${code}`,
-      subtitle: "Subterranean halls",
-    };
     const startRoom = stratumIndex * ROOMS_PER_STRATUM + 1;
     const endRoom = startRoom + ROOMS_PER_STRATUM - 1;
     const stratumRooms: DungeonRoom[] = [];
@@ -796,15 +794,10 @@ export function createDungeon(seed = 5001337): DungeonMap {
         };
       } else {
         const adjective =
-          CHAMBER_ADJECTIVES[
-            Math.floor(random() * CHAMBER_ADJECTIVES.length)
-          ] ?? "Quiet";
-        const noun =
-          CHAMBER_NOUNS[Math.floor(random() * CHAMBER_NOUNS.length)] ??
-          "Alcove";
+          CHAMBER_ADJECTIVES[Math.floor(random() * CHAMBER_ADJECTIVES.length)];
+        const noun = CHAMBER_NOUNS[Math.floor(random() * CHAMBER_NOUNS.length)];
         const detail =
-          CHAMBER_DETAILS[Math.floor(random() * CHAMBER_DETAILS.length)] ??
-          "Cold basalt flagstones slope toward a dry drainage grate lined with grey mortar.";
+          CHAMBER_DETAILS[Math.floor(random() * CHAMBER_DETAILS.length)];
         room = {
           id,
           number: roomNumber,
@@ -839,7 +832,6 @@ export function createDungeon(seed = 5001337): DungeonMap {
     rooms,
     roomById,
     lootById,
-    requiredKeyIds: REQUIRED_KEY_IDS,
     stairsRoomId: "room-489",
   };
 }
@@ -930,31 +922,28 @@ export function getLootParent(
   return null;
 }
 
-export function getRoomLootItemIds(rows: readonly TreeReorderRow[]): string[] {
-  const normalized = normalizeLootRows(rows);
-  const satchelIndex = normalized.findIndex(
-    (row) => row.key === BRANCH_SATCHEL,
-  );
-  return normalized
-    .slice(1, satchelIndex === -1 ? normalized.length : satchelIndex)
-    .map((row) => row.key);
+export function splitLootRows(rows: readonly TreeReorderRow[]) {
+  const keys = normalizeLootRows(rows).map((row) => row.key);
+  const satchelIndex = keys.indexOf(BRANCH_SATCHEL);
+  return {
+    roomLootIds: keys.slice(1, satchelIndex),
+    satchelIds: keys.slice(satchelIndex + 1),
+  };
 }
 
-export function getSatchelItemIds(rows: readonly TreeReorderRow[]): string[] {
-  const normalized = normalizeLootRows(rows);
-  const satchelIndex = normalized.findIndex(
-    (row) => row.key === BRANCH_SATCHEL,
-  );
-  if (satchelIndex === -1) return [];
-  return normalized.slice(satchelIndex + 1).map((row) => row.key);
+export function countHeldKeys(satchelIds: readonly string[]) {
+  return REQUIRED_KEY_IDS.filter((id) => satchelIds.includes(id)).length;
+}
+
+export function withExpandedBranch(branches: string[], branch: string) {
+  return branches.includes(branch) ? branches : [...branches, branch];
 }
 
 export function lootRowsToTreeData(
   rows: readonly TreeReorderRow[],
   lootById: Record<string, LootItem>,
 ): TreeItemData[] {
-  const roomLootIds = getRoomLootItemIds(rows);
-  const satchelIds = getSatchelItemIds(rows);
+  const { roomLootIds, satchelIds } = splitLootRows(rows);
   return [
     {
       value: BRANCH_ROOM_LOOT,

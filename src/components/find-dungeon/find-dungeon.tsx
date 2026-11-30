@@ -11,60 +11,48 @@ import {
   type AccordionValueChangeReason,
   createAccordionController,
 } from "@ui-sdk/react/accordion";
-import { Button } from "@ui-sdk/react/button";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import {
-  createInputController,
-  Input,
-  InputClear,
-  InputGroup,
-} from "@ui-sdk/react/input";
-import {
-  shortcuts,
-  useShortcut,
-  useShortcutHint,
-} from "@ui-sdk/react/shortcuts";
-import { Toggle } from "@ui-sdk/react/toggle";
-import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
-import Link from "next/link";
+import { createInputController } from "@ui-sdk/react/input";
 import * as React from "react";
 
-import { hasWebMcp, registerDungeonWebMcp } from "@/lib/find-dungeon/agent";
-import {
-  createDungeonAudio,
-  type DungeonAudio,
-} from "@/lib/find-dungeon/audio";
+import { useDungeonAudio } from "@/hooks/find-dungeon/use-dungeon-audio";
+import { useDungeonWebMcp } from "@/hooks/find-dungeon/use-dungeon-web-mcp";
+import { useScrollFrame } from "@/hooks/find-dungeon/use-scroll-frame";
 import {
   appendRoomLootRow,
   BRANCH_ROOM_LOOT,
   BRANCH_SATCHEL,
+  countHeldKeys,
   createDungeon,
   createInitialLootRows,
   CURSED_BITE_DAMAGE,
   type DungeonRoom,
+  type DungeonStratum,
   formatRoomNumber,
   getLootParent,
-  getRoomLootItemIds,
-  getSatchelItemIds,
   HEAL_AMOUNT,
   MAX_HP,
   MIMIC_DAMAGE,
   normalizeLootRows,
   removeLootRow,
   REQUIRED_KEY_IDS,
+  splitLootRows,
   TOTAL_ROOMS,
+  withExpandedBranch,
 } from "@/lib/find-dungeon/dungeon";
+
+import { DungeonArchive } from "./dungeon-archive";
+import { type ChronicleEntry, DungeonChronicle } from "./dungeon-chronicle";
+import { DungeonHud } from "./dungeon-hud";
+import styles from "./find-dungeon.module.css";
 import {
   createLootReorderController,
   type LootReorderChangeDetails,
-} from "@/lib/find-dungeon/loot-reorder";
-
-import { DungeonArchive } from "./dungeon-archive";
-import styles from "./find-dungeon.module.css";
+} from "./loot-reorder";
 import { LootSatchel } from "./loot-satchel";
+import { RunSummary } from "./run-summary";
+import { TorchSearch } from "./torch-search";
 
 const DUNGEON = createDungeon();
-const DUNGEON_SCOPE = "find-dungeon";
 
 const LOOT_LABELS: Record<string, string> = {
   [BRANCH_ROOM_LOOT]: "Discovered Room Loot",
@@ -81,13 +69,10 @@ const KEY_HINTS = [
   { key: "Enter", cap: "Enter", hint: "Quick loot or drink" },
 ];
 
-type RunStatus = "exploring" | "escaped" | "fallen";
+const RUN_ENDED_MESSAGE =
+  "Run ended. Press Play again or Reset dungeon to explore sealed rooms.";
 
-interface ChronicleEntry {
-  id: number;
-  tone: "neutral" | "gold" | "heal" | "danger";
-  message: string;
-}
+type RunStatus = "exploring" | "escaped" | "fallen";
 
 interface DungeonState {
   runId: number;
@@ -126,8 +111,7 @@ function createInitialState(runId = 1): DungeonState {
       {
         id: 1,
         tone: "gold",
-        message:
-          "Entered Threshold Halls. 499 chambers lie sealed in darkness.",
+        message: `Entered Threshold Halls. ${TOTAL_ROOMS - 1} chambers lie sealed in darkness.`,
       },
     ],
     nextLogId: 2,
@@ -148,18 +132,6 @@ function pushChronicle(
   };
 }
 
-function subscribeToNothing() {
-  return () => {};
-}
-
-function isEditableElement(element: Element | null) {
-  if (!element) return false;
-  return (
-    element.closest("input, textarea, select, [contenteditable='true']") !==
-    null
-  );
-}
-
 export function FindDungeon() {
   const [game, setGame] = React.useState<DungeonState>(() =>
     createInitialState(1),
@@ -168,7 +140,6 @@ export function FindDungeon() {
   const [selectedLootId, setSelectedLootId] = React.useState<string | null>(
     null,
   );
-  const [hasSound, setHasSound] = React.useState(true);
 
   const [torchInputController] = React.useState(createInputController);
   const [reorderController] = React.useState(createLootReorderController);
@@ -184,27 +155,18 @@ export function FindDungeon() {
   );
 
   const archiveRef = React.useRef<HTMLDivElement>(null);
-  const audioRef = React.useRef<DungeonAudio | null>(null);
-  const scrollRafRef = React.useRef<number | null>(null);
-  const hasSoundRef = React.useRef(hasSound);
   const gameRef = React.useRef<DungeonState>(game);
   const searchCursorRef = React.useRef<{ query: string; index: number }>({
     query: "",
     index: -1,
   });
 
-  React.useEffect(() => {
-    hasSoundRef.current = hasSound;
-  }, [hasSound]);
+  const { hasSound, setHasSound, playSound } = useDungeonAudio();
+  const scheduleScroll = useScrollFrame();
+  const isWebMcpReady = useDungeonWebMcp();
 
-  const scheduleScroll = React.useCallback((callback: () => void) => {
-    if (scrollRafRef.current !== null) {
-      cancelAnimationFrame(scrollRafRef.current);
-    }
-    scrollRafRef.current = requestAnimationFrame(() => {
-      scrollRafRef.current = null;
-      callback();
-    });
+  React.useEffect(() => {
+    prepareAnnouncements(document);
   }, []);
 
   const commitGame = React.useCallback(
@@ -217,49 +179,8 @@ export function FindDungeon() {
     [],
   );
 
-  const isWebMcpReady = React.useSyncExternalStore(
-    subscribeToNothing,
-    hasWebMcp,
-    () => false,
-  );
-
-  React.useEffect(() => {
-    prepareAnnouncements(document);
-    audioRef.current = createDungeonAudio();
-    const unregister = registerDungeonWebMcp();
-    shortcuts.setScope(DUNGEON_SCOPE, true);
-    return () => {
-      if (scrollRafRef.current !== null) {
-        cancelAnimationFrame(scrollRafRef.current);
-        scrollRafRef.current = null;
-      }
-      shortcuts.setScope(DUNGEON_SCOPE, false);
-      unregister();
-      audioRef.current?.dispose();
-      audioRef.current = null;
-    };
-  }, []);
-
-  useShortcut(
-    "/",
-    () => {
-      torchInputController.focus();
-    },
-    {
-      scope: DUNGEON_SCOPE,
-      description: "Focus Torch Search",
-      when: () => !isEditableElement(document.activeElement),
-    },
-  );
-
-  const torchShortcutHint = useShortcutHint("/");
-
-  const satchelIds = React.useMemo(
-    () => getSatchelItemIds(game.lootRows),
-    [game.lootRows],
-  );
-  const roomLootIds = React.useMemo(
-    () => getRoomLootItemIds(game.lootRows),
+  const { roomLootIds, satchelIds } = React.useMemo(
+    () => splitLootRows(game.lootRows),
     [game.lootRows],
   );
   const satchelIdSet = React.useMemo(() => new Set(satchelIds), [satchelIds]);
@@ -267,24 +188,13 @@ export function FindDungeon() {
     () => new Set(roomLootIds),
     [roomLootIds],
   );
-  const keysInSatchel = REQUIRED_KEY_IDS.filter((id) =>
-    satchelIdSet.has(id),
-  ).length;
-  const hasFoundStairs = game.discoveredIds.has(DUNGEON.stairsRoomId);
+  const heldKeyCount = countHeldKeys(satchelIds);
   const hasProgress =
     game.discoveredIds.size > 1 ||
     game.hp < MAX_HP ||
     game.mimicsTriggered > 0 ||
     game.status !== "exploring" ||
     satchelIds.length > 1;
-
-  const playSound = React.useCallback(
-    (action: (audio: DungeonAudio) => void) => {
-      if (!hasSoundRef.current || !audioRef.current) return;
-      action(audioRef.current);
-    },
-    [],
-  );
 
   const onOpenStrataChange = React.useCallback(
     (next: string[]) => {
@@ -308,9 +218,7 @@ export function FindDungeon() {
 
       if (snapshot.status !== "exploring") {
         details.cancel();
-        announce(
-          "Run ended. Press Play again or Reset dungeon to explore sealed rooms.",
-        );
+        announce(RUN_ENDED_MESSAGE);
         return;
       }
 
@@ -358,9 +266,10 @@ export function FindDungeon() {
 
       if (room.loot) {
         nextLootRows = appendRoomLootRow(snapshot.lootRows, room.loot.id);
-        if (!nextExpandedBranches.includes(BRANCH_ROOM_LOOT)) {
-          nextExpandedBranches = [...nextExpandedBranches, BRANCH_ROOM_LOOT];
-        }
+        nextExpandedBranches = withExpandedBranch(
+          nextExpandedBranches,
+          BRANCH_ROOM_LOOT,
+        );
       }
 
       if (room.kind === "mimic") {
@@ -492,11 +401,10 @@ export function FindDungeon() {
               ...current,
               hp: Math.min(MAX_HP, current.hp + heal),
               lootRows: withoutItem,
-              expandedLootBranches: current.expandedLootBranches.includes(
+              expandedLootBranches: withExpandedBranch(
+                current.expandedLootBranches,
                 BRANCH_SATCHEL,
-              )
-                ? current.expandedLootBranches
-                : [...current.expandedLootBranches, BRANCH_SATCHEL],
+              ),
               consumedItemIds: nextConsumed,
               torchStatus: message,
               ...pushChronicle(current, "heal", message),
@@ -512,11 +420,10 @@ export function FindDungeon() {
         commitGame((current) => ({
           ...current,
           lootRows: normalized,
-          expandedLootBranches: current.expandedLootBranches.includes(
+          expandedLootBranches: withExpandedBranch(
+            current.expandedLootBranches,
             BRANCH_SATCHEL,
-          )
-            ? current.expandedLootBranches
-            : [...current.expandedLootBranches, BRANCH_SATCHEL],
+          ),
           torchStatus: message,
           ...pushChronicle(current, "heal", message),
         }));
@@ -527,22 +434,19 @@ export function FindDungeon() {
 
       if (movedItem.kind === "key") {
         details.silent();
-        const nextSatchelIds = getSatchelItemIds(normalized);
-        const keyCount = REQUIRED_KEY_IDS.filter((id) =>
-          nextSatchelIds.includes(id),
-        ).length;
+        const keyCount = countHeldKeys(splitLootRows(normalized).satchelIds);
+        const keyProgress = `${keyCount}/${REQUIRED_KEY_IDS.length} keys`;
         const message =
           keyCount === REQUIRED_KEY_IDS.length
-            ? `Looted ${movedItem.name} into Satchel (3/3 keys). All keys held — find the descending stairs!`
-            : `Looted ${movedItem.name} into Satchel (${keyCount}/3 keys).`;
+            ? `Looted ${movedItem.name} into Satchel (${keyProgress}). All keys held — find the descending stairs!`
+            : `Looted ${movedItem.name} into Satchel (${keyProgress}).`;
         commitGame((current) => ({
           ...current,
           lootRows: normalized,
-          expandedLootBranches: current.expandedLootBranches.includes(
+          expandedLootBranches: withExpandedBranch(
+            current.expandedLootBranches,
             BRANCH_SATCHEL,
-          )
-            ? current.expandedLootBranches
-            : [...current.expandedLootBranches, BRANCH_SATCHEL],
+          ),
           torchStatus: message,
           ...pushChronicle(current, "gold", message),
         }));
@@ -591,7 +495,10 @@ export function FindDungeon() {
   function onTorchSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const snapshot = gameRef.current;
-    if (snapshot.status !== "exploring") return;
+    if (snapshot.status !== "exploring") {
+      announce(RUN_ENDED_MESSAGE);
+      return;
+    }
     const normalized = torchQuery.trim().toLowerCase();
     if (!normalized) {
       const message = "Enter a keyword to cast torchlight into sealed rooms.";
@@ -660,17 +567,18 @@ export function FindDungeon() {
       announce(message);
     }
 
+    if (gameRef.current.status !== "exploring") return;
     scheduleScroll(() => {
       targetPanel.scrollIntoView({ block: "center", behavior: "smooth" });
     });
   }
 
-  function onJumpToStratum(stratumId: string, label: string) {
-    strataController.open(stratumId);
-    announce(`Jumped to ${label}`);
+  function onJumpToStratum(stratum: DungeonStratum) {
+    strataController.open(stratum.id);
+    announce(`Jumped to Stratum ${stratum.code}: ${stratum.name}`);
     scheduleScroll(() => {
       const section = archiveRef.current?.querySelector<HTMLElement>(
-        `[data-stratum-section="${stratumId}"]`,
+        `[data-stratum-section="${stratum.id}"]`,
       );
       section?.scrollIntoView({ block: "start", behavior: "smooth" });
     });
@@ -679,10 +587,7 @@ export function FindDungeon() {
   function onEscape() {
     const snapshot = gameRef.current;
     if (snapshot.status !== "exploring") return;
-    const currentSatchel = getSatchelItemIds(snapshot.lootRows);
-    const heldKeys = REQUIRED_KEY_IDS.filter((id) =>
-      currentSatchel.includes(id),
-    ).length;
+    const heldKeys = countHeldKeys(splitLootRows(snapshot.lootRows).satchelIds);
     if (
       !snapshot.discoveredIds.has(DUNGEON.stairsRoomId) ||
       heldKeys < REQUIRED_KEY_IDS.length
@@ -707,7 +612,9 @@ export function FindDungeon() {
     setTorchQuery("");
     setSelectedLootId(null);
     searchCursorRef.current = { query: "", index: -1 };
-    announce("Dungeon reset. 499 chambers sealed in darkness again.");
+    announce(
+      `Dungeon reset. ${TOTAL_ROOMS - 1} chambers sealed in darkness again.`,
+    );
   }
 
   function onPlayAgain() {
@@ -715,133 +622,18 @@ export function FindDungeon() {
     torchInputController.focus();
   }
 
-  const hpPercent = Math.max(0, Math.min(100, (game.hp / MAX_HP) * 100));
-
   return (
     <main className="relative isolate flex min-h-dvh flex-col gap-3.5 overflow-x-clip px-4 pt-4 pb-5 sm:px-6 lg:h-dvh lg:min-h-[46rem]">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <Link
-            href="/"
-            aria-label="Back to gallery"
-            className="silk-glass grid size-10 shrink-0 place-items-center rounded-control text-foreground hover:border-primary/60 hover:bg-foreground/10"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]">
-              <path
-                d="M15 6l-6 6 6 6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="square"
-              />
-            </svg>
-          </Link>
-          <div className="min-w-0">
-            <h1 className="font-display text-[22px] leading-7 tracking-[-0.03em] text-foreground">
-              Ctrl+F Dungeon
-            </h1>
-            <p className="font-ui text-xs leading-4 text-muted-foreground">
-              500 sealed accordion rooms · Browser Find is your torch · Drag
-              keys into your Satchel
-            </p>
-          </div>
-        </div>
-
-        <div className="flex max-w-full flex-wrap items-center gap-2">
-          <dl className="silk-glass flex flex-wrap items-center rounded-control px-1.5 py-1.5">
-            <div className="flex items-center gap-2 px-2.5">
-              <dt className="font-ui text-xs text-muted-foreground">HP</dt>
-              <dd className="flex items-center gap-2 font-mono text-sm font-semibold tabular-nums">
-                <span
-                  className={
-                    game.hp <= 40
-                      ? "text-destructive"
-                      : game.hp < MAX_HP
-                        ? "text-amber-300"
-                        : "text-emerald-300"
-                  }
-                >
-                  {game.hp}/{MAX_HP}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-white/10 sm:inline-block"
-                >
-                  <span
-                    className={`block h-full transition-[width] duration-200 ${
-                      game.hp <= 40
-                        ? "bg-destructive"
-                        : game.hp < MAX_HP
-                          ? "bg-amber-300"
-                          : "bg-emerald-400"
-                    }`}
-                    style={{ width: `${hpPercent}%` }}
-                  />
-                </span>
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1.5 border-l border-divider px-2.5">
-              <dt className="font-ui text-xs text-muted-foreground">Keys</dt>
-              <dd
-                className={`font-mono text-sm font-semibold tabular-nums ${
-                  keysInSatchel === REQUIRED_KEY_IDS.length
-                    ? "text-primary"
-                    : "text-foreground"
-                }`}
-              >
-                {keysInSatchel}/{REQUIRED_KEY_IDS.length}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1.5 border-l border-divider px-2.5">
-              <dt className="font-ui text-xs text-muted-foreground">Rooms</dt>
-              <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
-                {game.discoveredIds.size}/{TOTAL_ROOMS}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1.5 border-l border-divider px-2.5">
-              <dt className="font-ui text-xs text-muted-foreground">Mimics</dt>
-              <dd
-                className={`font-mono text-sm font-semibold tabular-nums ${
-                  game.mimicsTriggered > 0
-                    ? "text-destructive"
-                    : "text-foreground"
-                }`}
-              >
-                {game.mimicsTriggered}
-              </dd>
-            </div>
-          </dl>
-
-          <Toggle
-            aria-label="Sound effects"
-            pressed={hasSound}
-            onPressedChange={(pressed) => {
-              setHasSound(pressed);
-              announce(pressed ? "Sound effects on" : "Sound effects muted");
-            }}
-            className="silk-glass flex h-9 items-center gap-1.5 rounded-control px-3 font-ui text-xs font-medium text-secondary-foreground hover:bg-white/10 data-pressed:border-primary/45 data-pressed:text-foreground"
-          >
-            {(state) => (
-              <>
-                <span aria-hidden="true">{state.pressed ? "♪" : "✕"}</span>
-                <span>Sound</span>
-              </>
-            )}
-          </Toggle>
-
-          <Button
-            data-agent-confirm={
-              hasProgress
-                ? "Resets all 500 rooms, satchel inventory, and HP to the start."
-                : undefined
-            }
-            onClick={onResetDungeon}
-            className="silk-glass h-9 rounded-control px-3 font-ui text-xs font-medium text-secondary-foreground hover:border-destructive/50 hover:bg-destructive/12 hover:text-foreground"
-          >
-            Reset dungeon
-          </Button>
-        </div>
-      </header>
+      <DungeonHud
+        hp={game.hp}
+        heldKeyCount={heldKeyCount}
+        discoveredCount={game.discoveredIds.size}
+        mimicsTriggered={game.mimicsTriggered}
+        hasSound={hasSound}
+        onSoundChange={setHasSound}
+        hasProgress={hasProgress}
+        onReset={onResetDungeon}
+      />
 
       <div className="silk-stage relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden rounded-stage p-3 sm:p-4">
         {game.dangerNonce > 0 ? (
@@ -851,157 +643,33 @@ export function FindDungeon() {
             className={`pointer-events-none absolute inset-0 z-10 rounded-stage ${styles.mimicFlash}`}
           />
         ) : null}
-        <div className="flex flex-col gap-2.5 border-b border-divider pb-3">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-            <form
-              onSubmit={onTorchSearchSubmit}
-              className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap lg:flex-[1.1]"
-            >
-              <Field className="flex min-w-0 flex-1 items-center gap-2">
-                <FieldLabel className="shrink-0 font-ui text-xs font-semibold text-primary">
-                  Torch search
-                </FieldLabel>
-                <InputGroup className="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control border border-input bg-background/85 px-2.5 focus-within:border-primary">
-                  <span
-                    aria-hidden="true"
-                    className="text-xs text-primary/80 select-none"
-                  >
-                    ⌕
-                  </span>
-                  <Input
-                    controller={torchInputController}
-                    type="search"
-                    value={torchQuery}
-                    onValueChange={setTorchQuery}
-                    aria-keyshortcuts={torchShortcutHint.ariaKeyshortcuts}
-                    placeholder="Type a clue (obsidian key, ember flask, descending stairs)…"
-                    className="h-full min-w-0 flex-1 bg-transparent font-ui text-xs text-foreground outline-none placeholder:text-faint-foreground"
-                  />
-                  <InputClear
-                    aria-label="Clear torch query"
-                    className="grid size-5 shrink-0 place-items-center rounded-control text-xs text-muted-foreground hover:bg-white/10 hover:text-foreground"
-                  >
-                    <span aria-hidden="true">×</span>
-                  </InputClear>
-                </InputGroup>
-              </Field>
-              <Button
-                type="submit"
-                disabled={game.status !== "exploring"}
-                focusableWhenDisabled
-                className="h-9 shrink-0 rounded-control bg-primary px-3.5 font-ui text-xs font-semibold text-primary-foreground hover:bg-primary/90 data-disabled:cursor-not-allowed data-disabled:bg-white/10 data-disabled:text-muted-foreground"
-              >
-                Cast torch
-              </Button>
-            </form>
-
-            <p className="min-w-0 rounded-control border border-divider bg-background/60 px-2.5 py-2 font-mono text-[11px] leading-4 text-secondary-foreground lg:flex-1">
-              {game.torchStatus}
-            </p>
-          </div>
-
-          <Toolbar
-            aria-label="Dungeon strata jump"
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            <span className="mr-1 font-ui text-[11px] font-medium text-muted-foreground">
-              Strata:
-            </span>
-            {DUNGEON.strata.map((stratum) => {
-              const foundInStratum = stratum.rooms.filter((room) =>
-                game.discoveredIds.has(room.id),
-              ).length;
-              const isOpen = game.openStrata.includes(stratum.id);
-              return (
-                <ToolbarButton
-                  key={stratum.id}
-                  aria-label={`Jump ${stratum.code}`}
-                  onClick={() =>
-                    onJumpToStratum(
-                      stratum.id,
-                      `Stratum ${stratum.code}: ${stratum.name}`,
-                    )
-                  }
-                  className={`rounded-control border px-2 py-1 font-mono text-[11px] leading-3.5 tabular-nums transition-colors ${
-                    isOpen
-                      ? "border-primary/50 bg-primary/18 text-foreground"
-                      : foundInStratum > 0
-                        ? "border-primary/25 bg-card text-secondary-foreground hover:border-primary/45"
-                        : "border-divider bg-background/60 text-muted-foreground hover:border-border hover:text-foreground"
-                  }`}
-                >
-                  {stratum.code}
-                  {foundInStratum > 0 ? (
-                    <span className="ml-1 text-primary">·{foundInStratum}</span>
-                  ) : null}
-                </ToolbarButton>
-              );
-            })}
-          </Toolbar>
-        </div>
+        {game.status !== "exploring" ? (
+          <RunSummary
+            status={game.status}
+            hp={game.hp}
+            discoveredCount={game.discoveredIds.size}
+            mimicsTriggered={game.mimicsTriggered}
+            onPlayAgain={onPlayAgain}
+          />
+        ) : null}
+        <TorchSearch
+          inputController={torchInputController}
+          query={torchQuery}
+          onQueryChange={setTorchQuery}
+          onSubmit={onTorchSearchSubmit}
+          isRunOver={game.status !== "exploring"}
+          status={game.torchStatus}
+          strata={DUNGEON.strata}
+          discoveredIds={game.discoveredIds}
+          openStrata={game.openStrata}
+          onJumpToStratum={onJumpToStratum}
+        />
 
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div
             ref={archiveRef}
             className="flex min-h-0 flex-col gap-3 overflow-y-auto pr-0.5"
           >
-            {game.status === "escaped" ? (
-              <section
-                aria-label="Escape summary"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-primary bg-primary/16 p-4"
-              >
-                <div className="flex flex-col gap-1">
-                  <h2 className="font-display text-lg leading-6 text-primary">
-                    Sanctum Cleared — You Escaped!
-                  </h2>
-                  <p className="font-ui text-xs leading-5 text-foreground">
-                    You carried all 3 keys through the Descending Stairs with{" "}
-                    <strong className="font-mono">{game.hp} HP</strong>,{" "}
-                    <strong className="font-mono">
-                      {game.discoveredIds.size}/{TOTAL_ROOMS}
-                    </strong>{" "}
-                    rooms illuminated, and{" "}
-                    <strong className="font-mono">
-                      {game.mimicsTriggered}
-                    </strong>{" "}
-                    {game.mimicsTriggered === 1 ? "mimic" : "mimics"} triggered.
-                  </p>
-                </div>
-                <Button
-                  onClick={onPlayAgain}
-                  className="rounded-control bg-primary px-4 py-2 font-ui text-xs font-semibold text-primary-foreground hover:bg-primary/90"
-                >
-                  Play again
-                </Button>
-              </section>
-            ) : null}
-
-            {game.status === "fallen" ? (
-              <section
-                aria-label="Defeat summary"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive bg-destructive/16 p-4"
-              >
-                <div className="flex flex-col gap-1">
-                  <h2 className="font-display text-lg leading-6 text-destructive">
-                    Claimed by the Archive
-                  </h2>
-                  <p className="font-ui text-xs leading-5 text-foreground">
-                    Mimic ambushes drained your vitality after illuminating{" "}
-                    <strong className="font-mono">
-                      {game.discoveredIds.size}/{TOTAL_ROOMS}
-                    </strong>{" "}
-                    rooms. Avoid greedy words on your next descent.
-                  </p>
-                </div>
-                <Button
-                  onClick={onPlayAgain}
-                  className="rounded-control bg-destructive px-4 py-2 font-ui text-xs font-semibold text-primary-foreground hover:bg-destructive/90"
-                >
-                  Play again
-                </Button>
-              </section>
-            ) : null}
-
             <a
               href="#find-dungeon-satchel"
               className="sr-only focus:not-sr-only focus:inline-flex focus:w-fit focus:items-center focus:rounded-control focus:border focus:border-primary focus:bg-card focus:px-3 focus:py-1.5 focus:font-ui focus:text-xs focus:font-semibold focus:text-primary"
@@ -1029,6 +697,9 @@ export function FindDungeon() {
             <LootSatchel
               key={game.runId}
               lootRows={game.lootRows}
+              roomLootIds={roomLootIds}
+              satchelIds={satchelIds}
+              heldKeyCount={heldKeyCount}
               lootById={DUNGEON.lootById}
               lootLabels={LOOT_LABELS}
               expandedBranches={game.expandedLootBranches}
@@ -1040,43 +711,13 @@ export function FindDungeon() {
               onSelectedLootChange={setSelectedLootId}
               onLootRowsChange={onLootRowsChange}
               onConsumeItem={onConsumeItem}
-              hasFoundStairs={hasFoundStairs}
+              hasFoundStairs={game.discoveredIds.has(DUNGEON.stairsRoomId)}
               isEscaped={game.status === "escaped"}
               isFallen={game.status === "fallen"}
               onEscape={onEscape}
             />
 
-            <section
-              aria-label="Dungeon chronicle"
-              className="silk-glass flex min-h-36 flex-1 flex-col gap-2 rounded-card p-3"
-            >
-              <div className="flex items-center justify-between border-b border-divider pb-2">
-                <h2 className="font-display text-sm leading-5 text-foreground">
-                  Chronicle
-                </h2>
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {game.chronicle.length} events
-                </span>
-              </div>
-              <ol className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto font-mono text-[11px] leading-4">
-                {game.chronicle.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className={`rounded-control border px-2 py-1.5 ${
-                      entry.tone === "danger"
-                        ? "border-destructive/35 bg-destructive/10 text-destructive"
-                        : entry.tone === "gold"
-                          ? "border-primary/35 bg-primary/10 text-primary"
-                          : entry.tone === "heal"
-                            ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-300"
-                            : "border-divider bg-background/50 text-secondary-foreground"
-                    }`}
-                  >
-                    {entry.message}
-                  </li>
-                ))}
-              </ol>
-            </section>
+            <DungeonChronicle entries={game.chronicle} />
           </aside>
         </div>
       </div>

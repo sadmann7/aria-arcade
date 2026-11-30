@@ -2,7 +2,7 @@
 
 import { createParts } from "@ui-sdk/react/primitive";
 
-import { lootReorder } from "@/lib/find-dungeon/loot-reorder";
+import { lootReorder } from "./loot-reorder";
 
 const { Root: LootReorderRoot } = createParts(lootReorder, { root: "div" });
 
