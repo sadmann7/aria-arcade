@@ -18,6 +18,12 @@ export const experiments: Experiment[] = [
       "Browser beatmaker and 8-bit synth. Arrange tracks on a Waterfall, punch 16-step drums, sculpt ADSR and EQ, and let an AI agent jam through the controls.",
   },
   {
+    slug: "containment-breach",
+    title: "Containment Breach",
+    description:
+      "Fight an adversarial createAgent AI over the same live reactor controls using data-agent-hidden stealth, redacted OTP codes, firewall confirm gates and details.cancel().",
+  },
+  {
     slug: "doom-grid",
     title: "Doom grid",
     description:

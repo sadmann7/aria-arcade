@@ -73,6 +73,38 @@ export const previews: Record<string, Preview> = {
       </svg>
     ),
   },
+  "containment-breach": {
+    surface: red,
+    behavior: "createAgent · Hidden · Confirm",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="6" y="8" width="92" height="10" fill={ink} />
+        <rect x="6" y="8" width="66" height="10" fill={amber} />
+        <rect x="68" y="4" width="8" height="18" fill={ink} />
+        <rect x="6" y="26" width="28" height="20" fill={ink} />
+        <rect
+          x="38"
+          y="26"
+          width="28"
+          height="20"
+          fill="none"
+          stroke={ink}
+          strokeWidth="2.5"
+          strokeDasharray="4 3"
+        />
+        <rect x="70" y="26" width="28" height="20" fill={ink} />
+        <rect x="19" y="32" width="10" height="8" fill={emerald} />
+        <rect x="75" y="32" width="10" height="8" fill={amber} />
+        <rect x="6" y="54" width="54" height="18" fill={ink} />
+        <rect x="12" y="60" width="8" height="6" fill={amber} />
+        <rect x="24" y="60" width="8" height="6" fill={amber} />
+        <rect x="36" y="60" width="8" height="6" fill={amber} />
+        <rect x="48" y="60" width="8" height="6" fill={amber} />
+        <rect x="66" y="54" width="32" height="18" fill={amber} />
+        <polygon points="82,58 90,69 74,69" fill={ink} />
+      </svg>
+    ),
+  },
   "doom-grid": {
     surface: ink,
     isOutlined: true,
