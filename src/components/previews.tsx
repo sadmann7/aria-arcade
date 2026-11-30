@@ -377,6 +377,29 @@ export const previews: Record<string, Preview> = {
       </svg>
     ),
   },
+  "time-loop": {
+    surface: ink,
+    isOutlined: true,
+    behavior: "Waterfall · Spans · Agent",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="8" y="6" width="28" height="18" fill={sky} />
+        <rect x="68" y="6" width="28" height="18" fill={amber} />
+        <path
+          d="M 22 24 L 22 33 L 52 33 L 52 40 M 82 24 L 82 33 L 52 33"
+          fill="none"
+          stroke={emerald}
+          strokeWidth="3"
+        />
+        <rect x="38" y="37" width="28" height="10" fill={emerald} />
+        <rect x="8" y="54" width="88" height="6" fill="#241e18" />
+        <rect x="14" y="54" width="46" height="6" fill={sky} />
+        <rect x="8" y="65" width="88" height="6" fill="#241e18" />
+        <rect x="34" y="65" width="44" height="6" fill={violet} />
+        <rect x="46" y="50" width="2" height="26" fill={amber} />
+      </svg>
+    ),
+  },
   "motion-editor": {
     surface: "#f2f0f5",
     behavior: "Waterfall · Timeline · Drawer",

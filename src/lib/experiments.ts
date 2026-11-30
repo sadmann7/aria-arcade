@@ -78,6 +78,12 @@ export const experiments: Experiment[] = [
       "A real-time 3D raycaster rendered purely in vertical range Sliders — grab any wall's ceiling or floor thumb to crush crimson vaults open and walk through.",
   },
   {
+    slug: "time-loop",
+    title: "Time-Loop Ghost Co-op",
+    description:
+      "Cooperate with past selves replayed on real controls by agent.act(), edit Ghost spans on a Waterfall with Undo, and unlock four temporal puzzle vaults.",
+  },
+  {
     slug: "trace-workbench",
     title: "Trace Workbench",
     description:
