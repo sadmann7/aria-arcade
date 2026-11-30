@@ -25,6 +25,7 @@ interface PendingGhostAction {
   controlId: ControlId;
   ghosts: GhostId[];
   actor: GhostId;
+  isQuiet: boolean;
 }
 
 interface UseGhostReplayOptions {
@@ -37,7 +38,7 @@ interface UseGhostReplayOptions {
     control: VaultControlSpec,
     timeMs: number,
   ) => void;
-  onReleaseUnderPresent: (ghostId: GhostId, control: VaultControlSpec) => void;
+  onGhostRelease: (ghostId: GhostId, control: VaultControlSpec) => void;
 }
 
 function sameGhostIds(left: GhostId[], right: GhostId[]): boolean {
@@ -66,6 +67,7 @@ export function useGhostReplay(options: UseGhostReplayOptions) {
   const queueRef = React.useRef<Promise<void>>(Promise.resolve());
   const epochRef = React.useRef(0);
   const abortRef = React.useRef<AbortController | null>(null);
+  const isQuietRef = React.useRef(false);
 
   React.useEffect(
     () => () => {
@@ -81,6 +83,7 @@ export function useGhostReplay(options: UseGhostReplayOptions) {
     abortRef.current?.abort();
     abortRef.current = new AbortController();
     appliedRef.current = cloneOccupancy(applied);
+    isQuietRef.current = true;
   }
 
   function getPendingGhost(controlId: ControlId) {
@@ -89,6 +92,7 @@ export function useGhostReplay(options: UseGhostReplayOptions) {
     return {
       actor: pending.actor,
       ghosts: pending.ghosts,
+      isQuiet: pending.isQuiet,
       isStale: pending.epoch !== epochRef.current || pending.signal.aborted,
     };
   }
@@ -97,8 +101,11 @@ export function useGhostReplay(options: UseGhostReplayOptions) {
     timeMs: number,
     ghosts: GhostTrack[],
     level: PuzzleLevel,
+    { isEdit = false }: { isEdit?: boolean } = {},
   ) {
     const live = optionsRef.current;
+    const isQuiet = isEdit || isQuietRef.current;
+    isQuietRef.current = false;
     const epoch = epochRef.current;
     abortRef.current ??= new AbortController();
     const signal = abortRef.current.signal;
@@ -124,15 +131,18 @@ export function useGhostReplay(options: UseGhostReplayOptions) {
       if (willBeGhostActive !== wasGhostActive && !isPresentHere) {
         queueRef.current = queueRef.current
           .then(() =>
-            replay(control, desired, actor, willBeGhostActive, epoch, signal),
+            replay(control, desired, actor, willBeGhostActive, isQuiet, {
+              epoch,
+              signal,
+            }),
           )
           .catch(() => {});
         continue;
       }
 
       live.onOccupancyChange(control.id, desired);
-      if (wasGhostActive && !willBeGhostActive) {
-        live.onReleaseUnderPresent(actor, control);
+      if (wasGhostActive && !willBeGhostActive && !isQuiet) {
+        live.onGhostRelease(actor, control);
       }
     }
   }
@@ -142,8 +152,8 @@ export function useGhostReplay(options: UseGhostReplayOptions) {
     desired: GhostId[],
     actor: GhostId,
     isActive: boolean,
-    epoch: number,
-    signal: AbortSignal,
+    isQuiet: boolean,
+    { epoch, signal }: { epoch: number; signal: AbortSignal },
   ) {
     if (epochRef.current !== epoch || signal.aborted) return;
     const live = optionsRef.current;
@@ -152,8 +162,8 @@ export function useGhostReplay(options: UseGhostReplayOptions) {
       live.onOccupancyChange(control.id, desired);
       if (isActive) {
         live.onCollision(actor, control, live.readLoopTime());
-      } else {
-        live.onReleaseUnderPresent(actor, control);
+      } else if (!isQuiet) {
+        live.onGhostRelease(actor, control);
       }
       return;
     }
@@ -164,6 +174,7 @@ export function useGhostReplay(options: UseGhostReplayOptions) {
       controlId: control.id,
       ghosts: desired,
       actor,
+      isQuiet,
     };
     try {
       await getTimeLoopAgent().act(

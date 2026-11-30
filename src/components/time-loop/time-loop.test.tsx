@@ -51,8 +51,12 @@ beforeAll(() => {
   );
 });
 
+let flushFrames = () => {};
+
 afterEach(() => {
   cleanup();
+  flushFrames();
+  flushFrames = () => {};
   vi.restoreAllMocks();
   said.length = 0;
 });
@@ -68,6 +72,11 @@ function driveFrames() {
   vi.spyOn(window, "cancelAnimationFrame").mockImplementation((handle) => {
     callbacks.delete(handle);
   });
+  flushFrames = () => {
+    const due = [...callbacks.values()];
+    callbacks.clear();
+    for (const callback of due) callback(performance.now());
+  };
   return {
     pending: () => callbacks.size,
     async advance(ms: number) {
@@ -658,7 +667,33 @@ describe("TimeLoop", () => {
       expect(waterfall.contains(document.activeElement)).toBe(true);
     });
   });
-  test("announces when a Ghost steps on and off a plate", async () => {
+  test("announces when a Ghost steps on and off a plate as the loop plays", async () => {
+    const frames = driveFrames();
+    const user = userEvent.setup();
+    render(<TimeLoop />);
+
+    await frames.advance(400);
+    await user.click(screen.getByRole("button", { name: "Plate A" }));
+    await frames.advance(2000);
+    await user.click(
+      screen.getByRole("button", { name: "Rewind & spawn ghost" }),
+    );
+    said.length = 0;
+
+    await frames.advance(1000);
+    await waitFor(() => {
+      expect(said).toContain("Ghost 1 on Plate A.");
+    });
+    await frames.advance(3000);
+    await waitFor(() => {
+      expect(said).toContain("Ghost 1 left Plate A.");
+    });
+    expect(said.filter((text) => text === "Ghost 1 on Plate A.")).toHaveLength(
+      1,
+    );
+  });
+
+  test("keeps the confirmation of a timeline edit instead of announcing the Ghost it moves", async () => {
     const user = userEvent.setup();
     render(<TimeLoop />);
 
@@ -667,16 +702,21 @@ describe("TimeLoop", () => {
       screen.getByRole("button", { name: "Rewind & spawn ghost" }),
     );
     await waitFor(() => {
-      expect(said).toContain("Ghost 1 on Plate A.");
+      expect(
+        screen.getByRole("button", { name: "Plate A" }).textContent,
+      ).toContain("Ghost 1 · agent");
     });
 
-    await user.click(screen.getByRole("button", { name: "Remove span" }));
+    said.length = 0;
+    await user.click(screen.getByRole("button", { name: "Clear Ghost 1" }));
     await waitFor(() => {
-      expect(said).toContain("Ghost 1 left Plate A.");
+      expect(
+        screen
+          .getByRole("button", { name: "Plate A" })
+          .getAttribute("aria-pressed"),
+      ).toBe("false");
     });
-    expect(said.filter((text) => text === "Ghost 1 on Plate A.")).toHaveLength(
-      1,
-    );
+    expect(said).toEqual(["Cleared Ghost 1 from the timeline."]);
   });
 
   test("keeps Loop tracks a single Tab stop and enters a span bar with Enter", async () => {

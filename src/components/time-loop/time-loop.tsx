@@ -336,7 +336,7 @@ export function TimeLoop() {
     readLoopTime: () => loopTimeRef.current,
     onOccupancyChange: updateGhostsOnControl,
     onCollision: onGhostCollision,
-    onReleaseUnderPresent: (ghostId, control) =>
+    onGhostRelease: (ghostId, control) =>
       announceGhostTransition(ghostId, control, false),
   });
 
@@ -345,6 +345,7 @@ export function TimeLoop() {
       loopTimeRef.current,
       nextGhosts,
       liveRef.current.level,
+      { isEdit: true },
     );
   }
 
@@ -443,7 +444,9 @@ export function TimeLoop() {
           ? audio.playPlateToggle(nextActive, true)
           : audio.playBreakerFlip(nextActive, true),
       );
-      announceGhostTransition(pendingGhost.actor, control, nextActive);
+      if (!pendingGhost.isQuiet) {
+        announceGhostTransition(pendingGhost.actor, control, nextActive);
+      }
       return;
     }
 
