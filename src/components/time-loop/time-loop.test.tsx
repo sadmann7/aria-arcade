@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,7 +11,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
-import { getGhostAgent, getTimeLoopAgent } from "@/lib/time-loop/agent";
+import { getTimeLoopAgent } from "@/lib/time-loop/agent";
+import { LOOP_DURATION_MS } from "@/lib/time-loop/levels";
 
 import { TimeLoop } from "./time-loop";
 
@@ -55,6 +57,34 @@ afterEach(() => {
   said.length = 0;
 });
 
+function driveFrames() {
+  const callbacks = new Map<number, FrameRequestCallback>();
+  let nextHandle = 0;
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    nextHandle += 1;
+    callbacks.set(nextHandle, callback);
+    return nextHandle;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((handle) => {
+    callbacks.delete(handle);
+  });
+  return {
+    pending: () => callbacks.size,
+    async advance(ms: number) {
+      await act(async () => {
+        let now = performance.now();
+        for (let elapsed = 0; elapsed < ms; elapsed += 40) {
+          now += 40;
+          const due = [...callbacks.values()];
+          callbacks.clear();
+          for (const callback of due) callback(now);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+      });
+    },
+  };
+}
+
 describe("TimeLoop", () => {
   test("names every UI SDK control cleanly in the agent snapshot", () => {
     render(<TimeLoop />);
@@ -81,7 +111,7 @@ describe("TimeLoop", () => {
       "Redo",
       "Sound",
       "Reset room",
-      "Chrono timeline",
+      "Loop tracks",
       "Shift earlier",
       "Shift later",
       "Shorten span",
@@ -131,7 +161,7 @@ describe("TimeLoop", () => {
     );
 
     expect(screen.getByText("#2")).toBeDefined();
-    const waterfall = screen.getByRole("treegrid", { name: "Chrono timeline" });
+    const waterfall = screen.getByRole("treegrid", { name: "Loop tracks" });
     expect(within(waterfall).getByText("Ghost 1 · agent")).toBeDefined();
 
     await waitFor(
@@ -166,6 +196,11 @@ describe("TimeLoop", () => {
       screen.getByText(/Vault Airlock Breached — Chamber 01 Cleared/),
     ).toBeDefined();
     expect(screen.getByText("1/4")).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Next chamber" }),
+      );
+    });
 
     const runLoop = screen.getByRole("button", { name: "Run loop" });
     expect(runLoop.getAttribute("aria-disabled")).toBe("true");
@@ -194,7 +229,7 @@ describe("TimeLoop", () => {
     expect(undoButton.getAttribute("aria-disabled")).toBeNull();
     expect(redoButton.getAttribute("aria-disabled")).toBe("true");
 
-    const waterfall = screen.getByRole("treegrid", { name: "Chrono timeline" });
+    const waterfall = screen.getByRole("treegrid", { name: "Loop tracks" });
     const editableBar = within(waterfall).getByLabelText(/Edit Plate A span/i);
     expect(editableBar.getAttribute("role")).toBe("group");
     expect(editableBar.getAttribute("aria-roledescription")).toBe(
@@ -272,7 +307,7 @@ describe("TimeLoop", () => {
     expect(batch.ok, batch.error?.message).toBe(true);
     expect(screen.getByText("#2")).toBeDefined();
 
-    const waterfall = screen.getByRole("treegrid", { name: "Chrono timeline" });
+    const waterfall = screen.getByRole("treegrid", { name: "Loop tracks" });
     const editableBar = within(waterfall).getByLabelText(/Edit Plate A span/i);
     editableBar.focus();
     fireEvent.keyDown(editableBar, { key: "r" });
@@ -392,7 +427,7 @@ describe("TimeLoop", () => {
     expect(confirmSpy).toHaveBeenCalledWith(
       "Clears all recorded ghosts, timeline edits, and room progress.",
     );
-    const waterfall = screen.getByRole("treegrid", { name: "Chrono timeline" });
+    const waterfall = screen.getByRole("treegrid", { name: "Loop tracks" });
     expect(within(waterfall).getByText("Ghost 1 · agent")).toBeDefined();
 
     confirmSpy.mockReturnValue(true);
@@ -480,17 +515,16 @@ describe("TimeLoop", () => {
     }
   });
 
-  test("aborts in-flight ghostAgent.act on Undo and resyncs appliedGhostsRef cleanly on Redo", async () => {
+  test("aborts an in-flight ghost replay on Undo and resyncs appliedGhostsRef cleanly on Redo", async () => {
     const user = userEvent.setup();
-    const ghostAgent = getGhostAgent();
-    const originalAct = ghostAgent.act.bind(ghostAgent);
+    const originalAct = agent.act.bind(agent);
 
     const capturedSignals: (AbortSignal | undefined)[] = [];
     let releaseFirstAct = () => {};
     let interceptNext = false;
 
     const actSpy = vi
-      .spyOn(ghostAgent, "act")
+      .spyOn(agent, "act")
       .mockImplementation(async (input, options) => {
         capturedSignals.push(options?.signal);
         if (interceptNext) {
@@ -564,7 +598,7 @@ describe("TimeLoop", () => {
       ).toContain("Ghost 2 · agent");
     });
 
-    const waterfall = screen.getByRole("treegrid", { name: "Chrono timeline" });
+    const waterfall = screen.getByRole("treegrid", { name: "Loop tracks" });
     const ghost2Row = waterfall.querySelector<HTMLElement>(
       '[data-slot="waterfall-row"][data-row-value="ghost-2"]',
     );
@@ -623,5 +657,178 @@ describe("TimeLoop", () => {
       expect(document.activeElement).not.toBe(document.body);
       expect(waterfall.contains(document.activeElement)).toBe(true);
     });
+  });
+  test("announces when a Ghost steps on and off a plate", async () => {
+    const user = userEvent.setup();
+    render(<TimeLoop />);
+
+    await user.click(screen.getByRole("button", { name: "Plate A" }));
+    await user.click(
+      screen.getByRole("button", { name: "Rewind & spawn ghost" }),
+    );
+    await waitFor(() => {
+      expect(said).toContain("Ghost 1 on Plate A.");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Remove span" }));
+    await waitFor(() => {
+      expect(said).toContain("Ghost 1 left Plate A.");
+    });
+    expect(said.filter((text) => text === "Ghost 1 on Plate A.")).toHaveLength(
+      1,
+    );
+  });
+
+  test("keeps Loop tracks a single Tab stop and enters a span bar with Enter", async () => {
+    const user = userEvent.setup();
+    render(<TimeLoop />);
+
+    await user.click(screen.getByRole("button", { name: "Plate A" }));
+    await user.click(
+      screen.getByRole("button", { name: "Rewind & spawn ghost" }),
+    );
+
+    const treegrid = screen.getByRole("treegrid", { name: "Loop tracks" });
+    const bar = within(treegrid).getByLabelText(/Edit Plate A span/i);
+    expect(bar.tabIndex).toBe(-1);
+    const tabStops = [
+      ...treegrid.querySelectorAll<HTMLElement>("[tabindex]"),
+    ].filter((element) => element.tabIndex >= 0);
+    expect(tabStops).toHaveLength(1);
+
+    const spanId = bar.getAttribute("data-span-id") ?? "";
+    const row = treegrid.querySelector<HTMLElement>(
+      `[data-slot="waterfall-row"][data-row-value="${spanId}"]`,
+    );
+    expect(row).not.toBeNull();
+    if (!row) return;
+    row.focus();
+    fireEvent.keyDown(row, { key: "Enter" });
+    expect(document.activeElement).toBe(bar);
+
+    fireEvent.keyDown(bar, { key: "Escape" });
+    expect(document.activeElement).toBe(
+      bar.closest('[data-slot="waterfall-bar"]'),
+    );
+  });
+
+  test("replays ghosts through the bridge that asks before pressing Reset room", async () => {
+    const user = userEvent.setup();
+    const actSpy = vi.spyOn(agent, "act");
+    render(<TimeLoop />);
+
+    await user.click(screen.getByRole("button", { name: "Plate A" }));
+    await user.click(
+      screen.getByRole("button", { name: "Rewind & spawn ghost" }),
+    );
+    await waitFor(() => {
+      expect(actSpy).toHaveBeenCalledWith(
+        {
+          steps: [{ ref: "Plate A", action: "setPressed", args: [true] }],
+        },
+        expect.anything(),
+      );
+    });
+
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const result = await agent.act({
+      steps: [{ ref: "Reset room", action: "press" }],
+    });
+    expect(result.ok).toBe(false);
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(screen.getByText("#2")).toBeDefined();
+  });
+
+  test("closes the held Present span at 8s and reopens it at 0s on wrap", async () => {
+    const frames = driveFrames();
+    const user = userEvent.setup();
+    render(<TimeLoop />);
+
+    await user.click(screen.getByRole("button", { name: "Plate A" }));
+    await frames.advance(LOOP_DURATION_MS + 400);
+
+    const treegrid = screen.getByRole("treegrid", { name: "Loop tracks" });
+    expect(within(treegrid).getByText("0.0s–8.0s")).toBeDefined();
+    expect(within(treegrid).getByText("0.0s–live")).toBeDefined();
+    expect(within(treegrid).getByText("Plate A (live)")).toBeDefined();
+    expect(screen.getByText("#1")).toBeDefined();
+  });
+
+  test("clears the Paradox Vault after trimming the Safety Breaker span into the window", async () => {
+    const frames = driveFrames();
+    const user = userEvent.setup();
+    render(<TimeLoop />);
+
+    await user.click(screen.getByRole("combobox", { name: "Puzzle chamber" }));
+    await user.click(screen.getByRole("option", { name: /Paradox Vault/ }));
+    await user.click(screen.getByRole("button", { name: "Plate A" }));
+    await user.click(screen.getByRole("switch", { name: "Safety Breaker" }));
+    await user.click(
+      screen.getByRole("button", { name: "Rewind & spawn ghost" }),
+    );
+    expect(screen.getByText("BARRIER TRIPPED")).toBeDefined();
+
+    const treegrid = screen.getByRole("treegrid", { name: "Loop tracks" });
+    const safetyBar = within(treegrid).getByLabelText(
+      /Edit Safety Breaker span/i,
+    );
+    safetyBar.focus();
+    for (let step = 0; step < 12; step++) {
+      fireEvent.keyDown(window, { key: "]" });
+    }
+    expect(
+      within(treegrid).getByLabelText(/Edit Safety Breaker span/i).textContent,
+    ).toContain("2.4s–5.2s");
+    expect(screen.queryByText("BARRIER TRIPPED")).toBeNull();
+
+    await frames.advance(2600);
+    await waitFor(() => {
+      expect(
+        screen
+          .getByRole("switch", { name: "Safety Breaker" })
+          .getAttribute("aria-checked"),
+      ).toBe("true");
+      expect(
+        screen
+          .getByRole("button", { name: "Plate A" })
+          .getAttribute("aria-pressed"),
+      ).toBe("true");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Plate B" }));
+    const vaultExit = screen.getByRole("button", { name: "Vault Exit" });
+    expect(vaultExit.getAttribute("aria-disabled")).toBeNull();
+    await user.click(vaultExit);
+
+    expect(
+      screen.getByText(/Vault Airlock Breached — Chamber 04 Cleared/),
+    ).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Replay chamber" }),
+      );
+    });
+  });
+
+  test("stops the loop clock and ghost replays once unmounted", async () => {
+    const frames = driveFrames();
+    const user = userEvent.setup();
+    const actSpy = vi.spyOn(agent, "act");
+    const { unmount } = render(<TimeLoop />);
+
+    await user.click(screen.getByRole("button", { name: "Plate A" }));
+    await user.click(
+      screen.getByRole("button", { name: "Rewind & spawn ghost" }),
+    );
+    expect(frames.pending()).toBe(1);
+
+    unmount();
+    expect(frames.pending()).toBe(0);
+    expect(Reflect.has(window, "timeLoopAgent")).toBe(false);
+
+    const callsAtUnmount = actSpy.mock.calls.length;
+    await frames.advance(1000);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(actSpy.mock.calls.length).toBe(callsAtUnmount);
   });
 });
