@@ -1,7 +1,5 @@
 "use client";
 
-import type { AgentAction } from "@ui-sdk/react/agent";
-
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -12,11 +10,7 @@ import {
   type createAlertDialogController,
 } from "@ui-sdk/react/alert-dialog";
 
-export interface FirewallPrompt {
-  step: AgentAction;
-  fuseTotalMs: number;
-  fuseRemainingMs: number;
-}
+import type { FirewallPrompt } from "@/hooks/containment-breach/use-firewall-gate";
 
 interface FirewallDialogProps {
   controller: ReturnType<typeof createAlertDialogController>;

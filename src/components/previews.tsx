@@ -94,7 +94,7 @@ export const previews: Record<string, Preview> = {
   },
   "containment-breach": {
     surface: red,
-    behavior: "createAgent · Hidden · Confirm",
+    behavior: "Agent bridge · Switch · OTP",
     art: (
       <svg viewBox="0 0 104 80">
         <rect x="6" y="8" width="92" height="10" fill={ink} />

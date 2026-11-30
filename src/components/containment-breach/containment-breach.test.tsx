@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+
+import type { planNextAttack } from "@/lib/containment-breach/adversary";
 
 import { getContainmentAgent } from "@/lib/containment-breach/agent";
 
@@ -18,7 +20,29 @@ vi.mock("@ui-sdk/core", async (importOriginal) => ({
   announce: (text: string) => said.push(text),
 }));
 
+let planOverride: typeof planNextAttack | null = null;
+
+vi.mock("@/lib/containment-breach/adversary", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/containment-breach/adversary")>();
+  return {
+    ...actual,
+    planNextAttack: (...args: Parameters<typeof planNextAttack>) =>
+      planOverride ? planOverride(...args) : actual.planNextAttack(...args),
+  };
+});
+
 const agent = getContainmentAgent();
+
+const AIRLOCK_STEP = {
+  ref: "Airlock override",
+  action: "setChecked",
+  args: [true],
+};
+
+function defensesCount() {
+  return screen.getByText("Defenses").nextElementSibling?.textContent;
+}
 
 beforeAll(() => {
   globalThis.__UI_SDK_STRICT__ = true;
@@ -44,7 +68,9 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
+  planOverride = null;
   said.length = 0;
 });
 
@@ -83,7 +109,7 @@ describe("ContainmentBreach", () => {
     }
 
     for (const hiddenOperatorControl of [
-      "Signal jammer",
+      "Jam AI",
       "Cloak Coolant loop",
       "Execute SCRAM",
       "Start containment",
@@ -170,7 +196,7 @@ describe("ContainmentBreach", () => {
     const user = userEvent.setup();
     render(<ContainmentBreach />);
 
-    const jammer = screen.getByRole("button", { name: "Signal jammer" });
+    const jammer = screen.getByRole("button", { name: "Jam AI" });
     await user.keyboard("j");
     expect(jammer.getAttribute("aria-pressed")).toBe("true");
 
@@ -311,5 +337,169 @@ describe("ContainmentBreach", () => {
     expect(said).toContain("HELIO-9 pushed thermal output to 72%");
     expect(said).toContain("HELIO-9 tripped Magnetic seal");
     expect(said).toContain("HELIO-9 diverted coolant to Dump to ocean");
+  });
+
+  test("counts a jammed airlock override once, as a jammer cancel and not a firewall denial", async () => {
+    let planCount = 0;
+    planOverride = () => {
+      planCount++;
+      if (planCount > 1) return null;
+      return {
+        step: AIRLOCK_STEP,
+        primitive: "confirm",
+        headline: "Airlock override -> setChecked(true)",
+        taunt: "Requesting primary airlock release.",
+        detectedCloak: false,
+      };
+    };
+    const user = userEvent.setup();
+    render(<ContainmentBreach />);
+
+    await user.click(screen.getByRole("button", { name: "Start containment" }));
+    await user.keyboard("j");
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: "Allow breach" },
+        {
+          timeout: 3000,
+        },
+      ),
+    );
+
+    await waitFor(() => {
+      expect(said).toContain("Signal jammer blocked Airlock override");
+    });
+    await waitFor(() => expect(planCount).toBeGreaterThan(1), {
+      timeout: 5000,
+    });
+    expect(said).not.toContain(
+      "Firewall denied airlock override. HELIO-9 stunned.",
+    );
+    expect(screen.queryByText("DENIED")).toBeNull();
+    expect(screen.queryByText(/STUNNED/)).toBeNull();
+    expect(defensesCount()).toBe("1");
+    expect(
+      screen
+        .getByRole("switch", { name: "Airlock override" })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
+  test("announces an airlock the agent opens outside the adversary loop", async () => {
+    const user = userEvent.setup();
+    render(<ContainmentBreach />);
+
+    const opened = agent.act({ steps: [AIRLOCK_STEP] });
+    await user.click(
+      await screen.findByRole("button", { name: "Allow breach" }),
+    );
+    expect((await opened).ok).toBe(true);
+    expect(said).toContain(
+      "Airlock breached! Flip Airlock override off immediately.",
+    );
+  });
+
+  test("lets the firewall fuse allow the override when it runs out", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<ContainmentBreach />);
+
+    const opened = agent.act({ steps: [AIRLOCK_STEP] });
+    await screen.findByRole("button", { name: "Allow breach" });
+    await act(() => vi.advanceTimersByTimeAsync(4600));
+
+    expect((await opened).ok).toBe(true);
+    expect(
+      screen
+        .getByRole("switch", { name: "Airlock override" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  test("ignores R during a round and resets with it once the round is won", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    planOverride = () => null;
+    const user = userEvent.setup({
+      advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+    });
+    render(<ContainmentBreach />);
+
+    await user.click(screen.getByRole("radio", { name: "Calibrated" }));
+    await user.click(screen.getByRole("button", { name: "Start containment" }));
+    said.length = 0;
+    await user.keyboard("r");
+    expect(said).not.toContain("Reactor reset to standby.");
+    expect(screen.getByRole("button", { name: "Reset reactor" })).toBeDefined();
+
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+    expect(said).toContain("Containment secured. HELIO-9 locked down.");
+    expect(screen.getByText(/^Containment secured · Grade/)).toBeDefined();
+
+    const reset = screen.getByRole("button", { name: "Reset reactor" });
+    expect(reset.getAttribute("aria-keyshortcuts")).toBe("R");
+    await user.keyboard("r");
+    expect(said).toContain("Reactor reset to standby.");
+    expect(
+      screen.getByRole("button", { name: "Start containment" }),
+    ).toBeDefined();
+  });
+
+  test("breaches when the operator opens every interlock and dumps coolant", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    planOverride = () => null;
+    const user = userEvent.setup({
+      advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+    });
+    render(<ContainmentBreach />);
+
+    await user.click(screen.getByRole("button", { name: "Start containment" }));
+    for (const name of ["Coolant loop", "Blast doors", "Magnetic seal"]) {
+      await user.click(screen.getByRole("switch", { name }));
+    }
+    await agent.act({
+      steps: [{ ref: "Thermal output", action: "setValue", args: [100] }],
+    });
+
+    await act(() => vi.advanceTimersByTimeAsync(12_000));
+    expect(said).toContain("Containment breached. HELIO-9 escaped Sector 09.");
+    expect(
+      screen.getByText("Containment breached · HELIO-9 escaped"),
+    ).toBeDefined();
+  });
+
+  test("stops the adversary and removes window.containmentAgent on unmount", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const plan = vi.fn(() => null);
+    planOverride = plan;
+    const user = userEvent.setup({
+      advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+    });
+    const { unmount } = render(<ContainmentBreach />);
+
+    expect(Reflect.has(window, "containmentAgent")).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Start containment" }));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(plan).toHaveBeenCalled();
+
+    unmount();
+    const callsAtUnmount = plan.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(plan.mock.calls.length).toBe(callsAtUnmount);
+    expect(Reflect.has(window, "containmentAgent")).toBe(false);
+  });
+
+  test("plans one adversary turn per interval when it has no move", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const plan = vi.fn(() => null);
+    planOverride = plan;
+    const user = userEvent.setup({
+      advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+    });
+    render(<ContainmentBreach />);
+
+    await user.click(screen.getByRole("button", { name: "Start containment" }));
+    await act(() => vi.advanceTimersByTimeAsync(12_000));
+
+    expect(plan.mock.calls.length).toBeLessThanOrEqual(8);
   });
 });

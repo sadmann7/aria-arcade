@@ -4,11 +4,11 @@ export type CoolantRoutingId = "core" | "aux" | "bypass" | "dump";
 
 export type InterlockId = "coolant" | "blastDoors" | "magSeal";
 
-export type GamePhase = "briefing" | "active" | "contained" | "breached";
+type GamePhase = "briefing" | "active" | "contained" | "breached";
 
 export type ActorMark = "operator" | "agent" | "cancelled";
 
-export interface ThreatLevelConfig {
+interface ThreatLevelConfig {
   id: ThreatLevelId;
   label: string;
   durationMs: number;
@@ -18,13 +18,13 @@ export interface ThreatLevelConfig {
   firewallCooldownMs: number;
 }
 
-export interface InterlockState {
+interface InterlockState {
   coolant: boolean;
   blastDoors: boolean;
   magSeal: boolean;
 }
 
-export interface BreachStats {
+interface BreachStats {
   blockedByFirewall: number;
   cancelledByJammer: number;
   evadedByCloak: number;
@@ -61,22 +61,20 @@ export interface ReactorState {
 export interface InterlockMeta {
   id: InterlockId;
   label: string;
-  shortLabel: string;
   shortcut: string;
   drainPerSecond: number;
 }
 
-export interface CoolantRoutingMeta {
+interface CoolantRoutingMeta {
   value: CoolantRoutingId;
   label: string;
   thermalDeltaPerSecond: number;
   summary: string;
 }
 
-export interface ReactorRates {
+interface ReactorRates {
   thermalPerSecond: number;
   integrityPerSecond: number;
-  openInterlocks: number;
 }
 
 export const THREAT_LEVELS: Record<ThreatLevelId, ThreatLevelConfig> = {
@@ -113,21 +111,18 @@ export const INTERLOCKS: InterlockMeta[] = [
   {
     id: "coolant",
     label: "Coolant loop",
-    shortLabel: "Coolant",
     shortcut: "1",
     drainPerSecond: 1.4,
   },
   {
     id: "blastDoors",
     label: "Blast doors",
-    shortLabel: "Blast",
     shortcut: "2",
     drainPerSecond: 1.8,
   },
   {
     id: "magSeal",
     label: "Magnetic seal",
-    shortLabel: "Mag seal",
     shortcut: "3",
     drainPerSecond: 2.1,
   },
@@ -162,45 +157,34 @@ export const COOLANT_ROUTINGS: CoolantRoutingMeta[] = [
 
 export const THERMAL_SAFE_MAX = 65;
 export const THERMAL_CRITICAL_MIN = 78;
-export const CLOAK_DRAIN_PER_SECOND = 16;
-export const CLOAK_RECHARGE_PER_SECOND = 14;
-export const JAMMER_DRAIN_PER_SECOND = 24;
-export const JAMMER_RECHARGE_PER_SECOND = 11;
-export const AIRLOCK_DRAIN_PER_SECOND = 8.5;
-export const SCRAM_COOLING_DROP = 32;
-export const SCRAM_INTEGRITY_RESTORE = 14;
-export const SCRAM_STUN_MS = 3500;
+const CLOAK_DRAIN_PER_SECOND = 16;
+const CLOAK_RECHARGE_PER_SECOND = 14;
+const JAMMER_DRAIN_PER_SECOND = 24;
+const JAMMER_RECHARGE_PER_SECOND = 11;
+const AIRLOCK_DRAIN_PER_SECOND = 8.5;
+const SCRAM_COOLING_DROP = 32;
+const SCRAM_INTEGRITY_RESTORE = 14;
+const SCRAM_STUN_MS = 3500;
 export const FIREWALL_DENY_STUN_MS = 2400;
 export const FIREWALL_BREACH_PENALTY = 18;
 
-const ROUTING_BY_ID: Record<CoolantRoutingId, CoolantRoutingMeta> = {
-  core: {
-    value: "core",
-    label: "Core loop",
-    thermalDeltaPerSecond: -3.2,
-    summary: "Nominal cooling",
-  },
-  aux: {
-    value: "aux",
-    label: "Auxiliary loop",
-    thermalDeltaPerSecond: -1.1,
-    summary: "Reduced flow",
-  },
-  bypass: {
-    value: "bypass",
-    label: "Bypass vent",
-    thermalDeltaPerSecond: 2.4,
-    summary: "No cooling",
-  },
-  dump: {
-    value: "dump",
-    label: "Dump to ocean",
-    thermalDeltaPerSecond: 5.5,
-    summary: "Core runaway",
-  },
-};
+const ROUTING_BY_ID = Object.fromEntries(
+  COOLANT_ROUTINGS.map((routing) => [routing.value, routing]),
+) as Record<CoolantRoutingId, CoolantRoutingMeta>;
 
-export function clamp(value: number, min: number, max: number) {
+export function isCoolantRoutingId(value: string): value is CoolantRoutingId {
+  return Object.hasOwn(ROUTING_BY_ID, value);
+}
+
+export function getCoolantRoutingLabel(id: CoolantRoutingId) {
+  return ROUTING_BY_ID[id].label;
+}
+
+export function isThreatLevelId(value: string): value is ThreatLevelId {
+  return Object.hasOwn(THREAT_LEVELS, value);
+}
+
+function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
@@ -289,11 +273,7 @@ export function computeReactorRates(state: ReactorState): ReactorRates {
   const integrityPerSecond =
     recovery - (interlockDrain + thermalOverload + airlockDrain);
 
-  return {
-    thermalPerSecond,
-    integrityPerSecond,
-    openInterlocks,
-  };
+  return { thermalPerSecond, integrityPerSecond };
 }
 
 export function tickSimulation(
@@ -369,7 +349,7 @@ export function tickSimulation(
 
 export function executeScram(
   state: ReactorState,
-  nextCode?: string,
+  nextCode: string,
 ): { state: ReactorState; isValid: boolean } {
   if (
     state.phase === "contained" ||
@@ -379,7 +359,6 @@ export function executeScram(
     return { state, isValid: false };
   }
 
-  const rotatedCode = nextCode ?? generateScramCode(state.targetScramCode);
   return {
     isValid: true,
     state: {
@@ -390,7 +369,7 @@ export function executeScram(
       coolantRouting: "core",
       aiStunRemainingMs: Math.max(state.aiStunRemainingMs, SCRAM_STUN_MS),
       cipherInput: "",
-      targetScramCode: rotatedCode,
+      targetScramCode: nextCode,
       lastThermalActor: "operator",
       lastRoutingActor: "operator",
       lastCipherActor: "operator",
@@ -402,6 +381,36 @@ export function executeScram(
       },
     },
   };
+}
+
+export type ReactorControl =
+  | "thermal"
+  | "routing"
+  | "cipher"
+  | "airlock"
+  | InterlockId;
+
+export function recordMove(
+  state: ReactorState,
+  control: ReactorControl,
+  actor: ActorMark,
+): ReactorState {
+  const next = { ...state };
+  if (control === "thermal") next.lastThermalActor = actor;
+  else if (control === "routing") next.lastRoutingActor = actor;
+  else if (control === "cipher") next.lastCipherActor = actor;
+  else if (control === "airlock") next.lastAirlockActor = actor;
+  else {
+    next.lastInterlockActor = { ...state.lastInterlockActor, [control]: actor };
+  }
+  next.stats = {
+    ...state.stats,
+    agentMoves: state.stats.agentMoves + (actor === "agent" ? 1 : 0),
+    operatorMoves: state.stats.operatorMoves + (actor === "operator" ? 1 : 0),
+    cancelledByJammer:
+      state.stats.cancelledByJammer + (actor === "cancelled" ? 1 : 0),
+  };
+  return next;
 }
 
 export function computeContainmentScore(state: ReactorState) {
