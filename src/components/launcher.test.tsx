@@ -166,7 +166,7 @@ it("puts focus back on the cartridge a history entry opened", () => {
   expect(window.history.state).not.toHaveProperty("launcherPlace");
 });
 
-it("moves the selection to the cartridge in view when the shelf scrolls", () => {
+it("moves the selection to the cartridge in view once the shelf stops scrolling", () => {
   render(<Launcher experiments={experiments} />);
   const shelf = screen.getByRole("toolbar");
   const fifth = experiments[4];
@@ -181,6 +181,10 @@ it("moves the selection to the cartridge in view when the shelf scrolls", () => 
   shelf.scrollLeft = 880;
   act(() => {
     shelf.dispatchEvent(new Event("scroll"));
+  });
+  expect(document.activeElement).toBe(cartridges()[0]);
+  act(() => {
+    shelf.dispatchEvent(new Event("scrollend"));
   });
   expect(
     screen.getByRole("link", { name: `Play ${fifth.title}` }),

@@ -53,33 +53,48 @@ export function Launcher({ experiments }: LauncherProps) {
   React.useEffect(() => {
     const shelf = shelfRef.current;
     if (!shelf) return;
-    function onScroll() {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function onSettle() {
+      clearTimeout(timer);
       if (!shelf) return;
       const cards = [...shelf.querySelectorAll<HTMLElement>("a[href]")];
       const current = cards.findIndex((card) =>
         card.hasAttribute("data-active"),
       );
       const card = cards[current];
-      if (!card || isInShelf(shelf, card)) return;
-      let next = -1;
-      for (const [index, other] of cards.entries()) {
-        if (
-          isInShelf(shelf, other) &&
-          (next === -1 || Math.abs(index - current) < Math.abs(next - current))
-        ) {
-          next = index;
-        }
-      }
-      const slug = experiments[next]?.slug;
-      if (!slug) return;
+      if (!card || isInView(shelf, card, "center")) return;
+      const nearest = (mode: "whole" | "center") =>
+        cards
+          .flatMap((other, index) =>
+            isInView(shelf, other, mode) ? [index] : [],
+          )
+          .sort((a, b) => Math.abs(a - current) - Math.abs(b - current))[0];
+      const next = nearest("whole") ?? nearest("center");
+      const slug = next === undefined ? undefined : experiments[next]?.slug;
+      if (next === undefined || !slug) return;
       setActiveSlug(slug);
       if (shelf.contains(document.activeElement)) {
         cards[next]?.focus({ preventScroll: true });
       }
     }
+    function onScroll() {
+      clearTimeout(timer);
+      timer = setTimeout(onSettle, 150);
+    }
     shelf.addEventListener("scroll", onScroll, { passive: true });
-    return () => shelf.removeEventListener("scroll", onScroll);
+    shelf.addEventListener("scrollend", onSettle);
+    return () => {
+      clearTimeout(timer);
+      shelf.removeEventListener("scroll", onScroll);
+      shelf.removeEventListener("scrollend", onSettle);
+    };
   }, [experiments]);
+
+  function onActivate(slug: string, card: HTMLElement) {
+    const shelf = shelfRef.current;
+    if (shelf && card.matches(":focus-visible")) revealInShelf(shelf, card);
+    setActiveSlug(slug);
+  }
 
   const placeRef = React.useRef<Place>(undefined);
 
@@ -247,7 +262,7 @@ export function Launcher({ experiments }: LauncherProps) {
                       key={experiment.slug}
                       experiment={experiment}
                       isActive={experiment.slug === active.slug}
-                      onActivate={() => setActiveSlug(experiment.slug)}
+                      onActivate={(card) => onActivate(experiment.slug, card)}
                       onOpen={() => onOpen(experiment.slug)}
                     />
                   ))}
@@ -310,21 +325,46 @@ function takePlace(): Place | undefined {
   return place;
 }
 
-function isInShelf(shelf: HTMLElement, card: HTMLElement) {
+function isInView(
+  shelf: HTMLElement,
+  card: HTMLElement,
+  mode: "whole" | "center",
+) {
   const shelfBox = shelf.getBoundingClientRect();
+  const style = getComputedStyle(shelf);
+  const left =
+    shelfBox.left +
+    (Number.parseFloat(style.getPropertyValue("--fade-before")) || 0);
+  const right =
+    shelfBox.right -
+    (Number.parseFloat(style.getPropertyValue("--fade-after")) || 0);
   const cardBox = card.getBoundingClientRect();
-  return (
-    cardBox.left >= shelfBox.left - 1 && cardBox.right <= shelfBox.right + 1
-  );
+  if (mode === "whole") {
+    return cardBox.left >= left - 1 && cardBox.right <= right + 1;
+  }
+  const center = cardBox.left + cardBox.width / 2;
+  return center >= left && center <= right;
 }
 
 function revealInShelf(shelf: HTMLElement, card: HTMLElement) {
   const shelfBox = shelf.getBoundingClientRect();
   const cardBox = card.getBoundingClientRect();
+  const padding =
+    Number.parseFloat(getComputedStyle(shelf).scrollPaddingLeft) || 0;
+  const snapTo = (box: DOMRect) =>
+    shelf.scrollLeft + box.left - shelfBox.left - padding;
   if (cardBox.left < shelfBox.left) {
-    shelf.scrollLeft += cardBox.left - shelfBox.left;
-  } else if (cardBox.right > shelfBox.right) {
-    shelf.scrollLeft += cardBox.right - shelfBox.right;
+    shelf.scrollLeft = snapTo(cardBox);
+    return;
+  }
+  if (cardBox.right <= shelfBox.right) return;
+  const needed = shelf.scrollLeft + cardBox.right - shelfBox.right;
+  for (const other of shelf.querySelectorAll<HTMLElement>("a[href]")) {
+    const target = snapTo(other.getBoundingClientRect());
+    if (target >= needed - 1) {
+      shelf.scrollLeft = target;
+      return;
+    }
   }
 }
 
@@ -340,7 +380,7 @@ const cartridgeShape =
 interface CartridgeProps {
   experiment: Experiment;
   isActive: boolean;
-  onActivate: () => void;
+  onActivate: (card: HTMLElement) => void;
   onOpen: () => void;
 }
 
@@ -357,7 +397,7 @@ function Cartridge({
       render={<Link href={`/${experiment.slug}`} onNavigate={onOpen} />}
       aria-describedby={`launcher-${experiment.slug}`}
       data-active={isActive ? "" : undefined}
-      onFocus={onActivate}
+      onFocus={(event) => onActivate(event.currentTarget)}
       className="group relative flex h-[272px] w-[196px] shrink-0 snap-start outline-none after:absolute after:inset-x-0 after:-bottom-3 after:h-[3px] after:bg-ring after:opacity-0 focus-visible:after:opacity-100 data-active:-translate-y-4 motion-safe:transition-[translate] motion-safe:duration-200"
     >
       <span
