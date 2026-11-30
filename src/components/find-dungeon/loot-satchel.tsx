@@ -13,22 +13,21 @@ import {
 import * as React from "react";
 import { flushSync } from "react-dom";
 
-import type {
-  LootReorderChangeDetails,
-  LootReorderController,
-} from "@/lib/find-dungeon/loot-reorder";
-
 import {
   BRANCH_ROOM_LOOT,
   BRANCH_SATCHEL,
   getLootParent,
-  getRoomLootItemIds,
-  getSatchelItemIds,
+  HEAL_AMOUNT,
   type LootItem,
   lootRowsToTreeData,
   REQUIRED_KEY_IDS,
   STARTER_ITEM_ID,
 } from "@/lib/find-dungeon/dungeon";
+
+import type {
+  LootReorderChangeDetails,
+  LootReorderController,
+} from "./loot-reorder";
 
 import { LootReorderRoot } from "./loot-reorder-parts";
 
@@ -37,6 +36,9 @@ const ALL_BRANCHES = [BRANCH_ROOM_LOOT, BRANCH_SATCHEL];
 
 interface LootSatchelProps {
   lootRows: TreeReorderRow[];
+  roomLootIds: string[];
+  satchelIds: string[];
+  heldKeyCount: number;
   lootById: Record<string, LootItem>;
   lootLabels: Record<string, string>;
   expandedBranches: string[];
@@ -142,7 +144,7 @@ function itemBadge(item: LootItem) {
   }
   if (item.kind === "healing") {
     return {
-      text: `+${item.healAmount ?? 25} HP`,
+      text: `+${item.healAmount ?? HEAL_AMOUNT} HP`,
       className: "border-emerald-400/35 bg-emerald-400/12 text-emerald-300",
     };
   }
@@ -160,6 +162,9 @@ function itemBadge(item: LootItem) {
 
 export function LootSatchel({
   lootRows,
+  roomLootIds,
+  satchelIds,
+  heldKeyCount,
   lootById,
   lootLabels,
   expandedBranches,
@@ -174,14 +179,7 @@ export function LootSatchel({
   isFallen,
   onEscape,
 }: LootSatchelProps) {
-  const satchelIds = getSatchelItemIds(lootRows);
-  const roomLootIds = getRoomLootItemIds(lootRows);
-  const carriedKeySet = new Set(
-    satchelIds.filter((id) =>
-      (REQUIRED_KEY_IDS as readonly string[]).includes(id),
-    ),
-  );
-  const hasAllKeys = carriedKeySet.size === REQUIRED_KEY_IDS.length;
+  const hasAllKeys = heldKeyCount === REQUIRED_KEY_IDS.length;
   const canEscape = hasFoundStairs && hasAllKeys && !isEscaped && !isFallen;
 
   const selectedItem = selectedLootId ? lootById[selectedLootId] : undefined;
@@ -228,23 +226,23 @@ export function LootSatchel({
             Loot &amp; Satchel
           </h2>
           <p className="font-ui text-xs leading-4 text-muted-foreground">
-            Drag items into Satchel or use Space + ↑/↓
+            Drag or press Space + ↑↓
           </p>
         </div>
-        <span className="rounded-control border border-primary/35 bg-primary/12 px-2 py-0.5 font-mono text-xs font-semibold text-primary tabular-nums">
-          {carriedKeySet.size}/3 keys
+        <span className="rounded-control border border-primary/35 bg-primary/12 px-2 py-0.5 font-mono text-xs font-semibold whitespace-nowrap text-primary tabular-nums">
+          {heldKeyCount}/{REQUIRED_KEY_IDS.length} keys
         </span>
       </div>
 
-      <div
+      <ul
         aria-label="Required dungeon keys"
         className="grid grid-cols-3 gap-1.5"
       >
         {REQUIRED_KEY_IDS.map((keyId) => {
           const item = lootById[keyId];
-          const isHeld = carriedKeySet.has(keyId);
+          const isHeld = satchelIds.includes(keyId);
           return (
-            <div
+            <li
               key={keyId}
               data-held={isHeld ? "" : undefined}
               className="flex flex-col items-center gap-0.5 rounded-control border border-divider bg-background/60 px-1.5 py-1.5 text-center data-held:border-primary/60 data-held:bg-primary/14"
@@ -266,12 +264,15 @@ export function LootSatchel({
                     : "truncate font-ui text-[11px] leading-3.5 text-muted-foreground"
                 }
               >
-                {item?.name.replace(" Key", "").replace(" Sigil", "") ?? keyId}
+                {item?.shortName ?? keyId}
+                <span className="sr-only">
+                  {isHeld ? ", held" : ", missing"}
+                </span>
               </span>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
       <LootReorderRoot
         aria-label="Satchel organizer"

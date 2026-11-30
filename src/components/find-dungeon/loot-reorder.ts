@@ -12,7 +12,11 @@ import {
   type TreeReorderRow,
 } from "@ui-sdk/core";
 
-import { BRANCH_ROOM_LOOT, BRANCH_SATCHEL, normalizeLootRows } from "./dungeon";
+import {
+  BRANCH_ROOM_LOOT,
+  BRANCH_SATCHEL,
+  normalizeLootRows,
+} from "@/lib/find-dungeon/dungeon";
 
 export type LootReorderChangeDetails = ChangeDetails<TreeReorderReason> & {
   key: string;
@@ -28,7 +32,7 @@ export interface LootReorderController {
   returnToFloor: (key: string) => boolean;
 }
 
-export interface LootReorderOptions {
+interface LootReorderOptions {
   rows?: TreeReorderRow[];
   onRowsChange?: (
     rows: TreeReorderRow[],
@@ -44,7 +48,7 @@ interface LootReorderState {
   moving: TreeReorderDraft | null;
 }
 
-export interface LootReorderRootState {
+interface LootReorderRootState {
   rows: TreeReorderRow[];
   movingKey: string | null;
   isDragging: boolean;
