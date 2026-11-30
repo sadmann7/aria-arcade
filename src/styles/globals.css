@@ -25,6 +25,15 @@
   --color-accent: #d96a55;
   --color-accent-foreground: #0d0b0a;
   --color-destructive: #e0584e;
+  --color-popover: #17130fe6;
+  --color-success: #7bd88f;
+  --color-warning: #ffb547;
+  --color-signal: #ffb547;
+  --color-signal-glow: #ffb54766;
+  --color-signal-dim: #ffb54759;
+  --color-wire: #4d4438;
+  --color-grid: #ede4d30f;
+  --color-shadow: #00000088;
 
   --radius-xs: 0px;
   --radius-sm: 0px;

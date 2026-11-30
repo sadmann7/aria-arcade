@@ -1,7 +1,7 @@
 import * as ButtonPrimitive from "@ui-sdk/react/button";
 import * as React from "react";
 
-import { cn } from "@/lib/cn";
+import { cn } from "@/lib/computer/cn";
 
 const variants = {
   default:
@@ -10,9 +10,9 @@ const variants = {
     "border border-transparent bg-primary font-semibold text-primary-foreground shadow-xs hover:not-disabled:bg-primary/90",
   destructive:
     "border border-transparent bg-destructive/10 text-destructive hover:not-disabled:bg-destructive/15",
-  outline: "border border-input bg-card shadow-xs hover:not-disabled:bg-accent",
+  outline: "border border-input bg-card shadow-xs hover:not-disabled:bg-muted",
   ghost:
-    "border border-transparent bg-transparent hover:not-disabled:bg-accent/50",
+    "border border-transparent bg-transparent hover:not-disabled:bg-muted/50",
   text: "border-0 bg-transparent px-0 py-0.5 text-muted-foreground hover:text-foreground aria-expanded:text-foreground",
 };
 

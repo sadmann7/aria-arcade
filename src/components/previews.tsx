@@ -124,6 +124,40 @@ export const previews: Record<string, Preview> = {
       </svg>
     ),
   },
+  computer: {
+    surface: ink,
+    isOutlined: true,
+    behavior: "Toolbar · Live region",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <g fill="none" strokeWidth="2">
+          <path d="M18 24H40" stroke={amber} />
+          <path d="M18 56H40" stroke={amber} strokeOpacity="0.35" />
+          <path d="M72 40H88" stroke={amber} />
+        </g>
+        <rect x="6" y="18" width="12" height="12" fill={amber} />
+        <rect
+          x="7"
+          y="51"
+          width="10"
+          height="10"
+          fill="none"
+          stroke={amber}
+          strokeWidth="2"
+        />
+        <path d="M40 16H54A24 24 0 0 1 54 64H40Z" fill={amber} />
+        <circle
+          cx="72"
+          cy="40"
+          r="5"
+          fill={ink}
+          stroke={amber}
+          strokeWidth="2"
+        />
+        <circle cx="94" cy="40" r="7" fill={amber} />
+      </svg>
+    ),
+  },
   "doom-grid": {
     surface: ink,
     isOutlined: true,

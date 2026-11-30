@@ -1,7 +1,7 @@
 import Link from "next/link";
 import * as React from "react";
 
-import { type ChapterName, chapterOf, chapters } from "@/lib/chapters";
+import { type ChapterName, chapterOf, chapters } from "@/lib/computer/chapters";
 
 interface SiteHeaderProps {
   current?: ChapterName;
@@ -16,6 +16,21 @@ export function SiteHeader({ current, description }: SiteHeaderProps) {
       <div className="flex items-center gap-x-3 px-4 py-2.5">
         <Link
           href="/"
+          aria-label="All experiments"
+          className="silk-glass grid size-8 shrink-0 place-items-center text-foreground hover:border-primary/60 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4">
+            <path
+              d="M15 6l-6 6 6 6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="square"
+            />
+          </svg>
+        </Link>
+        <Link
+          href="/computer"
           className="shrink-0 rounded-md text-base font-semibold focus-visible:outline-2 focus-visible:outline-ring"
         >
           Computer
