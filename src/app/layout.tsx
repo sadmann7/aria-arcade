@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next";
 
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { AnnouncerReset } from "@/components/announcer-reset";
+
 const geist = Geist({
   subsets: ["latin"],
   variable: "--font-geist",
@@ -32,7 +34,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={fontVariables}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <AnnouncerReset />
+      </body>
     </html>
   );
 }
