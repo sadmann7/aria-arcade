@@ -3,7 +3,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
-import { getConsoleAgent } from "./agent";
+import { getConsoleAgent } from "@/lib/agent-advance/agent";
+
 import { AgentAdvance } from "./agent-advance";
 
 declare global {
@@ -14,7 +15,7 @@ const gba = vi.hoisted(() => ({
   press: vi.fn(async () => ({ frame: 42, text: "• Random Map" })),
   hold: vi.fn(),
   setRunning: vi.fn(),
-  loadRom: vi.fn(),
+  loadRom: vi.fn(async () => ({ frame: 0, text: "" })),
 }));
 
 vi.mock("@/hooks/agent-advance/use-console", () => ({
@@ -93,6 +94,28 @@ describe("AgentAdvance", () => {
     expect(gba.press).not.toHaveBeenCalled();
   });
 
+  test("leaves failed agent steps out of the log", async () => {
+    render(<AgentAdvance />);
+
+    await act(() =>
+      agent.act({
+        steps: [
+          { ref: "Game Boy Advance", action: "pressButton", args: ["Jump"] },
+        ],
+      }),
+    );
+    await act(() =>
+      agent.act({
+        steps: [
+          { ref: "Game Boy Advance", action: "pressButton", args: ["A", 0] },
+        ],
+      }),
+    );
+
+    expect(screen.queryByText(/pressButton/)).toBeNull();
+    expect(screen.getByText(/No steps yet/)).toBeTruthy();
+  });
+
   test("lets an agent press a controller button by its name too", async () => {
     render(<AgentAdvance />);
 
@@ -128,6 +151,18 @@ describe("AgentAdvance", () => {
     expect(gba.hold).toHaveBeenLastCalledWith("Up", false);
   });
 
+  test("lets go of a held button when its key comes up on the toolbar", async () => {
+    const user = userEvent.setup();
+    render(<AgentAdvance />);
+
+    screen.getByRole("application", { name: "Game Boy Advance" }).focus();
+    await user.keyboard("{z>}");
+    screen.getByRole("button", { name: "B" }).focus();
+    await user.keyboard("{/z}");
+
+    expect(gba.hold).toHaveBeenLastCalledWith("A", false);
+  });
+
   test("freezes the game and steps one press per key", async () => {
     const user = userEvent.setup();
     render(<AgentAdvance />);
@@ -150,5 +185,36 @@ describe("AgentAdvance", () => {
     await user.click(screen.getByRole("button", { name: "Start" }));
 
     expect(gba.press).toHaveBeenCalledWith(["Start"], 6, 0);
+  });
+
+  test("presses the focused toolbar button on Enter, not Start", async () => {
+    const user = userEvent.setup();
+    render(<AgentAdvance />);
+
+    screen.getByRole("button", { name: "A" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(gba.press).toHaveBeenCalledWith(["A"], 6, 0);
+    expect(gba.press).not.toHaveBeenCalledWith(
+      ["Start"],
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(gba.hold).not.toHaveBeenCalledWith("Start", true);
+  });
+
+  test("keeps the game's name and shows why a ROM didn't load", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    gba.loadRom.mockRejectedValueOnce(new Error("That file isn't a GBA game."));
+    const { container } = render(<AgentAdvance />);
+
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error("No file input.");
+    await user.upload(input, new File([new Uint8Array(1024)], "bogus.gba"));
+
+    const message = "Couldn't load bogus.gba. That file isn't a GBA game.";
+    expect(await screen.findAllByText(message)).toHaveLength(2);
+    expect(screen.getByText(/Text read from µCity Advance/)).toBeTruthy();
   });
 });

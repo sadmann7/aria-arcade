@@ -10,7 +10,7 @@ const fillTileCount = 12;
 
 type Read16 = (address: number) => number;
 
-export interface LayerScroll {
+interface LayerScroll {
   x: number;
   y: number;
 }

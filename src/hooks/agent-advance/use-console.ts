@@ -12,17 +12,20 @@ const biosUrl = "/agent-advance/bios.bin";
 const romUrl = "/agent-advance/ucity-advance.gba";
 const counterEveryMs = 250;
 
-export interface PressResult {
+interface PressResult {
   frame: number;
   text: string;
+}
+
+interface Pending {
+  resolve: (result: PressResult) => void;
+  reject: (error: Error) => void;
 }
 
 export function useConsole() {
   const workerRef = React.useRef<Worker | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-  const pendingRef = React.useRef(
-    new Map<number, (result: PressResult) => void>(),
-  );
+  const pendingRef = React.useRef(new Map<number, Pending>());
   const nextIdRef = React.useRef(1);
   const counterAtRef = React.useRef(0);
   const [frame, setFrame] = React.useState(0);
@@ -37,6 +40,10 @@ export function useConsole() {
     );
     workerRef.current = worker;
     const pending = pendingRef.current;
+    const rejectAll = (message: string) => {
+      for (const { reject } of pending.values()) reject(new Error(message));
+      pending.clear();
+    };
     const onMessage = (event: MessageEvent<ConsoleResponse>) => {
       const response = event.data;
       if (response.type === "frame") {
@@ -58,15 +65,19 @@ export function useConsole() {
         setText(response.text);
         setIsReady(true);
         setError(null);
-      } else if (response.type === "pressed") {
+      } else if (response.type === "done") {
         setFrame(response.frame);
-        pending.get(response.id)?.({
+        pending.get(response.id)?.resolve({
           frame: response.frame,
           text: response.text,
         });
         pending.delete(response.id);
+      } else if (response.type === "failed") {
+        pending.get(response.id)?.reject(new Error(response.message));
+        pending.delete(response.id);
       } else {
         setError(response.message);
+        rejectAll(response.message);
       }
     };
     const onVisibilityChange = () => {
@@ -86,47 +97,46 @@ export function useConsole() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       worker.terminate();
       workerRef.current = null;
-      pending.clear();
+      rejectAll("The console was closed.");
     };
   }, []);
 
-  const send = React.useCallback(
-    (request: ConsoleRequest, transfer: Transferable[] = []) => {
-      workerRef.current?.postMessage(request, transfer);
-    },
-    [],
-  );
+  function send(request: ConsoleRequest, transfer: Transferable[] = []) {
+    workerRef.current?.postMessage(request, transfer);
+  }
 
-  const press = React.useCallback(
-    (buttons: GbaButton[], frames: number, settle: number) => {
-      const id = nextIdRef.current;
-      nextIdRef.current += 1;
-      return new Promise<PressResult>((resolve) => {
-        pendingRef.current.set(id, resolve);
-        send({ type: "press", id, buttons, frames, settle });
-      });
-    },
-    [send],
-  );
+  function request(
+    toRequest: (id: number) => ConsoleRequest,
+    transfer: Transferable[] = [],
+  ) {
+    const id = nextIdRef.current;
+    nextIdRef.current += 1;
+    return new Promise<PressResult>((resolve, reject) => {
+      const worker = workerRef.current;
+      if (!worker) {
+        reject(new Error("The console was closed."));
+        return;
+      }
+      pendingRef.current.set(id, { resolve, reject });
+      worker.postMessage(toRequest(id), transfer);
+    });
+  }
 
-  const hold = React.useCallback(
-    (button: GbaButton, isDown: boolean) =>
-      send({ type: "hold", button, isDown }),
-    [send],
-  );
+  function press(buttons: GbaButton[], frames: number, settle: number) {
+    return request((id) => ({ type: "press", id, buttons, frames, settle }));
+  }
 
-  const setRunning = React.useCallback(
-    (isRunning: boolean) => send({ type: "clock", isRunning }),
-    [send],
-  );
+  function hold(button: GbaButton, isDown: boolean) {
+    send({ type: "hold", button, isDown });
+  }
 
-  const loadRom = React.useCallback(
-    (rom: ArrayBuffer) => {
-      setIsReady(false);
-      send({ type: "load", rom }, [rom]);
-    },
-    [send],
-  );
+  function setRunning(isRunning: boolean) {
+    send({ type: "clock", isRunning });
+  }
+
+  function loadRom(rom: ArrayBuffer) {
+    return request((id) => ({ type: "load", id, rom }), [rom]);
+  }
 
   return {
     canvasRef,
