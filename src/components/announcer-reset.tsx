@@ -4,8 +4,10 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 export function AnnouncerReset() {
-  const pathname = usePathname();
+  return <RouteAnnouncements key={usePathname()} />;
+}
 
+function RouteAnnouncements() {
   // UI SDK's announce() keeps its live regions on <body>, outside React, so they outlive a route.
   React.useLayoutEffect(
     () => () => {
@@ -15,7 +17,7 @@ export function AnnouncerReset() {
         region.remove();
       }
     },
-    [pathname],
+    [],
   );
 
   return null;

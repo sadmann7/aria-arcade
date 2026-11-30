@@ -26,16 +26,22 @@ it("clears what the last route announced when the route changes", () => {
   vi.useFakeTimers();
   const { rerender } = render(<AnnouncerReset />);
   announce("Ate the cake.");
-  act(() => vi.advanceTimersByTime(100));
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
   expect(liveText()).toContain("Ate the cake.");
 
   announce("Cake on Thursday.");
   navigation.pathname = "/";
   rerender(<AnnouncerReset />);
-  act(() => vi.advanceTimersByTime(100));
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
   expect(liveText().join("")).toBe("");
 
   announce("Score 3.");
-  act(() => vi.advanceTimersByTime(100));
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
   expect(liveText()).toContain("Score 3.");
 });
