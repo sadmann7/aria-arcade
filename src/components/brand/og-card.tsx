@@ -45,3 +45,24 @@ export function OgCard({
     </div>
   );
 }
+
+export function ReadmeLogo({
+  direction,
+  tone,
+}: {
+  direction: Direction;
+  tone: Tone;
+}) {
+  const { Lockup } = direction;
+  return (
+    <div
+      style={toneStyles[tone]}
+      className="flex h-[512px] w-[1040px] flex-col items-center justify-center gap-10 bg-background text-foreground"
+    >
+      <Lockup className="text-[84px]" />
+      <p className="font-mono text-[22px] leading-7 tracking-[0.24em] text-primary uppercase">
+        Interfaces you can play with
+      </p>
+    </div>
+  );
+}

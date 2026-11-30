@@ -6,7 +6,7 @@ import {
   type Tone,
   toneStyles,
 } from "./directions";
-import { OgCard } from "./og-card";
+import { OgCard, ReadmeLogo } from "./og-card";
 
 const tones: Tone[] = ["light", "dark"];
 
@@ -107,6 +107,7 @@ export function Frame({ frame }: { frame: string }) {
   if (!direction || (tone !== "light" && tone !== "dark")) return null;
   const { Icon } = direction;
   if (kind === "og") return <OgCard direction={direction} tone={tone} />;
+  if (kind === "logo") return <ReadmeLogo direction={direction} tone={tone} />;
   const pixels = Number(size) || 32;
   return (
     <div style={{ ...toneStyles[tone], width: pixels, height: pixels }}>
