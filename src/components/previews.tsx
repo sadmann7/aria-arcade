@@ -318,6 +318,45 @@ export const previews: Record<string, Preview> = {
       </svg>
     ),
   },
+  "popover-hell": {
+    surface: "#16111e",
+    isOutlined: true,
+    behavior: "spatialMove · Popover · AlertDialog",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <g stroke="#c9a96a" strokeOpacity="0.3" strokeWidth="1">
+          <line x1="20" y1="22" x2="52" y2="40" />
+          <line x1="52" y1="40" x2="82" y2="24" />
+          <line x1="52" y1="40" x2="26" y2="62" />
+          <line x1="52" y1="40" x2="80" y2="60" />
+        </g>
+        <circle cx="20" cy="22" r="3" fill="#c9a96a" fillOpacity="0.45" />
+        <circle cx="26" cy="62" r="3" fill="#c9a96a" fillOpacity="0.45" />
+        <circle cx="80" cy="60" r="3" fill="#c9a96a" fillOpacity="0.45" />
+        <rect
+          x="77"
+          y="19"
+          width="10"
+          height="10"
+          transform="rotate(45 82 24)"
+          fill={emerald}
+        />
+        <circle
+          cx="52"
+          cy="40"
+          r="11"
+          fill="none"
+          stroke={sky}
+          strokeWidth="2"
+        />
+        <polygon points="52,32 59,46 52,43 45,46" fill="#e6cf9a" />
+        <circle cx="28" cy="36" r="7" fill={red} />
+        <rect x="64" y="42" width="16" height="10" rx="2" fill={amber} />
+        <rect x="12" y="10" width="26" height="6" rx="2" fill={violet} />
+        <circle cx="68" cy="14" r="5" fill={pink} />
+      </svg>
+    ),
+  },
   "menu-tetris": {
     surface: pink,
     behavior: "Roving focus · Arrow keys",

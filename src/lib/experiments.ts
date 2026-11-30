@@ -54,6 +54,12 @@ export const experiments: Experiment[] = [
       "Animate SVG compositions with a Waterfall keyframe tracklist, Timeline scene markers, an Image Cropper camera viewport, and a Drawer easing shelf.",
   },
   {
+    slug: "popover-hell",
+    title: "Popover Bullet Hell",
+    description:
+      "Bullet hell where your ship is document.activeElement moving via spatialMove(), every bullet is a top-layer Popover on a moving anchor, and Game Over is a modal AlertDialog.",
+  },
+  {
     slug: "shader-studio",
     title: "Shader Studio",
     description:
