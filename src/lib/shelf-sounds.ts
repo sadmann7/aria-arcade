@@ -1,6 +1,6 @@
 export type ShelfSound = "move" | "select" | "launch" | "back";
 
-const storageKey = "ui-combo:shelf-sound";
+const storageKey = "ui-arcade:shelf-sound";
 const moveGapMs = 120;
 
 const listeners = new Set<() => void>();
