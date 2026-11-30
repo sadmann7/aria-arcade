@@ -50,6 +50,37 @@ export function Launcher({ experiments }: LauncherProps) {
     };
   }, []);
 
+  React.useEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+    function onScroll() {
+      if (!shelf) return;
+      const cards = [...shelf.querySelectorAll<HTMLElement>("a[href]")];
+      const current = cards.findIndex((card) =>
+        card.hasAttribute("data-active"),
+      );
+      const card = cards[current];
+      if (!card || isInShelf(shelf, card)) return;
+      let next = -1;
+      for (const [index, other] of cards.entries()) {
+        if (
+          isInShelf(shelf, other) &&
+          (next === -1 || Math.abs(index - current) < Math.abs(next - current))
+        ) {
+          next = index;
+        }
+      }
+      const slug = experiments[next]?.slug;
+      if (!slug) return;
+      setActiveSlug(slug);
+      if (shelf.contains(document.activeElement)) {
+        cards[next]?.focus({ preventScroll: true });
+      }
+    }
+    shelf.addEventListener("scroll", onScroll, { passive: true });
+    return () => shelf.removeEventListener("scroll", onScroll);
+  }, [experiments]);
+
   const placeRef = React.useRef<Place>(undefined);
 
   React.useLayoutEffect(() => {
@@ -277,6 +308,14 @@ function takePlace(): Place | undefined {
     window.history.replaceState(rest, "");
   }
   return place;
+}
+
+function isInShelf(shelf: HTMLElement, card: HTMLElement) {
+  const shelfBox = shelf.getBoundingClientRect();
+  const cardBox = card.getBoundingClientRect();
+  return (
+    cardBox.left >= shelfBox.left - 1 && cardBox.right <= shelfBox.right + 1
+  );
 }
 
 function revealInShelf(shelf: HTMLElement, card: HTMLElement) {

@@ -166,6 +166,29 @@ it("puts focus back on the cartridge a history entry opened", () => {
   expect(window.history.state).not.toHaveProperty("launcherPlace");
 });
 
+it("moves the selection to the cartridge in view when the shelf scrolls", () => {
+  render(<Launcher experiments={experiments} />);
+  const shelf = screen.getByRole("toolbar");
+  const fifth = experiments[4];
+  if (!fifth) throw new Error("Needs five experiments.");
+  shelf.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 300);
+  for (const [index, card] of cartridges().entries()) {
+    card.getBoundingClientRect = () =>
+      new DOMRect(index * 220 - shelf.scrollLeft, 0, 196, 272);
+  }
+
+  act(() => cartridges()[0]?.focus());
+  shelf.scrollLeft = 880;
+  act(() => {
+    shelf.dispatchEvent(new Event("scroll"));
+  });
+  expect(
+    screen.getByRole("link", { name: `Play ${fifth.title}` }),
+  ).toHaveProperty("pathname", `/${fifth.slug}`);
+  expect(screen.getByText(`5 / ${experiments.length}`)).not.toBeNull();
+  expect(document.activeElement).toBe(cartridges()[4]);
+});
+
 function layOutShelf(scrollLeft: number) {
   const shelf = screen.getByRole("toolbar");
   Object.defineProperties(shelf, {
