@@ -67,14 +67,26 @@ function createFillRectBrush(
   return {
     paint(colors, changed, count) {
       let last = -1;
-      for (let at = 0; at < count; at += 1) {
+      let at = 0;
+      while (at < count) {
         const index = changed[at] ?? 0;
         const color = colors[index] ?? 0;
+        const col = index % columns;
+        let width = 1;
+        while (
+          col + width < columns &&
+          at + width < count &&
+          changed[at + width] === index + width &&
+          colors[index + width] === color
+        ) {
+          width += 1;
+        }
         if (color !== last) {
           drawing.fillStyle = fillStyle(color);
           last = color;
         }
-        drawing.fillRect(index % columns, Math.floor(index / columns), 1, 1);
+        drawing.fillRect(col, Math.floor(index / columns), width, 1);
+        at += width;
       }
     },
     dispose() {},
