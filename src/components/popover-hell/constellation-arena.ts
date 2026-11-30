@@ -1,35 +1,30 @@
 "use client";
 
 import {
-  createController,
   createRovingFocus,
   definePrimitive,
   selects,
   spatialMove,
-  type SpatialRect,
 } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/react/primitive";
 
 import {
-  DEFAULT_ARENA_SIZE,
   type Direction,
-  fallbackNodeRect,
   START_NODE_ID,
   WAYPOINT_BY_ID,
   WAYPOINTS,
 } from "@/lib/popover-hell/engine";
 
 export interface ConstellationArenaController {
-  focusNode: (nodeId: string) => void;
+  jumpTo: (nodeId: string) => void;
   moveDirection: (direction: Direction) => string | undefined;
-  getFocusedNode: () => string;
 }
 
-export interface ConstellationArenaOptions {
+interface ConstellationArenaOptions {
   activeNodeId?: string;
   isDisabled?: boolean;
   onNodeFocus?: (nodeId: string) => void;
-  onLaunchKey?: (direction: Direction) => void;
+  onLaunchKey?: () => void;
   onEmpKey?: () => void;
   controller?: ConstellationArenaController;
 }
@@ -70,19 +65,6 @@ const DIRECTION_TO_ARROW: Record<Direction, string> = {
 
 const VALID_DIRECTIONS = new Set<string>(["up", "down", "left", "right"]);
 
-function measureWaypointRect(el: HTMLElement, key: string): SpatialRect {
-  const box = el.getBoundingClientRect();
-  if (box.width > 0 && box.height > 0) {
-    return {
-      left: box.left,
-      top: box.top,
-      right: box.right,
-      bottom: box.bottom,
-    };
-  }
-  return fallbackNodeRect(key, DEFAULT_ARENA_SIZE);
-}
-
 function parseNodeId(input: unknown): string {
   if (typeof input !== "string") {
     throw new Error("Expected a waypoint node ID such as A1 through E6.");
@@ -112,11 +94,7 @@ function parseDirection(input: unknown): Direction {
   return normalized as Direction;
 }
 
-export function createConstellationArenaController() {
-  return createController<ConstellationArenaController>();
-}
-
-export const constellationArena = definePrimitive({
+const constellationArena = definePrimitive({
   name: "constellation-arena",
   options: {
     activeNodeId: "string",
@@ -135,9 +113,7 @@ export const constellationArena = definePrimitive({
     isDisabled: options.isDisabled ?? false,
   }),
   api: (context) => {
-    const baseSpatial = spatialMove({
-      rect: (el, key) => measureWaypointRect(el, key),
-    });
+    const baseSpatial = spatialMove();
 
     const roving = createRovingFocus(context, {
       slot: "node",
@@ -150,7 +126,9 @@ export const constellationArena = definePrimitive({
       move: (event, moveContext) => {
         const mapped = WASD_TO_ARROW[event.key];
         if (!mapped) {
-          return baseSpatial(event, moveContext);
+          return ARROW_TO_DIRECTION[event.key]
+            ? baseSpatial(event, moveContext)
+            : undefined;
         }
         const synthetic = {
           key: mapped,
@@ -162,13 +140,6 @@ export const constellationArena = definePrimitive({
         return baseSpatial(synthetic, moveContext);
       },
     });
-
-    function focusNode(nodeId: string) {
-      if (context.store.get().isDisabled) return;
-      const normalized = parseNodeId(nodeId);
-      roving.focus(normalized);
-      context.options().onNodeFocus?.(normalized);
-    }
 
     function jumpTo(nodeId: string) {
       if (context.store.get().isDisabled) {
@@ -223,9 +194,8 @@ export const constellationArena = definePrimitive({
         return;
       }
       const mapped = WASD_TO_ARROW[event.key] ?? event.key;
-      const direction = ARROW_TO_DIRECTION[mapped];
-      if (direction) {
-        context.options().onLaunchKey?.(direction);
+      if (ARROW_TO_DIRECTION[mapped]) {
+        context.options().onLaunchKey?.();
       }
       const moved = roving.keydown(event, el);
       if (moved) {
@@ -235,13 +205,8 @@ export const constellationArena = definePrimitive({
 
     return {
       roving,
-      focusNode,
       jumpTo,
       moveDirection,
-      getFocusedNode: () =>
-        context.store.get().focused ??
-        context.options().activeNodeId ??
-        START_NODE_ID,
       handleNodeKeyDown,
       handleNodeFocus: (key: string) => {
         if (context.store.get().isDisabled) return;
@@ -262,8 +227,8 @@ export const constellationArena = definePrimitive({
         focused: ({ key }) => [key, null],
         isDisabled: () => [true, false],
       }),
-      keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"],
-      press: ({ api, key }) => api.focusNode(key),
+      keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"],
+      press: ({ api, key }) => api.jumpTo(key),
       attrs: (state, part) => ({
         type: "button",
         disabled: state.isDisabled ? "" : undefined,

@@ -1,12 +1,13 @@
+// @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-// @vitest-environment jsdom
 import { settle } from "@ui-sdk/core/testing";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { getPopoverHellAgent } from "@/lib/popover-hell/agent";
 import {
   DEFAULT_ARENA_SIZE,
+  fallbackNodeRect,
   nodePositionInArena,
   startRun,
 } from "@/lib/popover-hell/engine";
@@ -28,6 +29,13 @@ const agent = getPopoverHellAgent();
 
 beforeAll(() => {
   globalThis.__UI_SDK_STRICT__ = true;
+  const measure = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function () {
+    const nodeId = this.dataset.nodeId;
+    if (!nodeId) return measure.call(this);
+    const rect = fallbackNodeRect(nodeId, DEFAULT_ARENA_SIZE);
+    return { ...rect, x: rect.left, y: rect.top, toJSON: () => ({}) };
+  };
   HTMLElement.prototype.showPopover = function () {};
   HTMLElement.prototype.hidePopover = function () {};
   Element.prototype.getAnimations = () => [];
@@ -654,5 +662,144 @@ describe("PopoverHell", () => {
     } finally {
       Reflect.deleteProperty(document, "modelContext");
     }
+  });
+
+  test("keeps bullet popovers out of the accessibility tree", async () => {
+    const user = userEvent.setup();
+    render(<PopoverHell seed={130} />);
+
+    await user.click(screen.getByRole("button", { name: "Start run" }));
+    const bullets = document.querySelectorAll(
+      '[data-slot="popover-content"][data-open]',
+    );
+    expect(bullets).toHaveLength(6);
+    for (const bullet of bullets) {
+      expect(bullet.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
+  });
+
+  test("offers one launch button in the ready state", () => {
+    render(<PopoverHell seed={131} />);
+
+    expect(
+      screen.getAllByRole("button", { name: /^(Start|Launch) run$/ }),
+    ).toHaveLength(1);
+    expect(screen.getByText(/Ship locked on/).closest("[inert]")).toBeNull();
+  });
+
+  test("ignores Home and End instead of teleporting across the board", async () => {
+    const user = userEvent.setup();
+    render(<PopoverHell seed={132} />);
+
+    await user.click(screen.getByRole("button", { name: "Start run" }));
+    expect(document.activeElement).toBe(waypoint("C3"));
+
+    await user.keyboard("{Home}");
+    expect(document.activeElement).toBe(waypoint("C3"));
+    await user.keyboard("{End}");
+    expect(document.activeElement).toBe(waypoint("C3"));
+    expect(screen.getByTestId("telemetry-active-node").textContent).toBe(
+      "Node C3",
+    );
+  });
+
+  test("restarts from C3 mid-run and while paused", async () => {
+    const user = userEvent.setup();
+    render(<PopoverHell seed={133} />);
+
+    await user.click(screen.getByRole("button", { name: "Start run" }));
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(waypoint("C4"));
+
+    await user.click(screen.getByRole("button", { name: "Restart run" }));
+    expect(document.activeElement).toBe(waypoint("C3"));
+    expect(screen.getByTestId("telemetry-active-node").textContent).toBe(
+      "Node C3",
+    );
+
+    await user.keyboard("{ArrowRight}");
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("heading", { name: "Run paused" })).toBeDefined();
+
+    await user.click(screen.getByRole("button", { name: "Restart run" }));
+    expect(screen.queryByRole("heading", { name: "Run paused" })).toBeNull();
+    expect(document.activeElement).toBe(waypoint("C3"));
+    expect(waypoint("C3").disabled).toBe(false);
+  });
+
+  test("records a new best score and shows the NEW BEST badge only when beaten", async () => {
+    localStorage.setItem("popover-hell:best", "200");
+    const shipPos = nodePositionInArena("C3", DEFAULT_ARENA_SIZE);
+    const base = startRun(134, DEFAULT_ARENA_SIZE);
+    const lethal = (score: number) => ({
+      ...base,
+      shields: 1,
+      invulnMs: 0,
+      score,
+      bullets: base.bullets.map((bullet, idx) =>
+        idx === 0
+          ? { ...bullet, isActive: true, x: shipPos.x, y: shipPos.y, vx: 0 }
+          : { ...bullet, isActive: false, respawnDelayMs: 5000 },
+      ),
+    });
+
+    const { unmount } = render(
+      <PopoverHell seed={134} initialState={lethal(450)} />,
+    );
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Shields depleted",
+    });
+    expect(dialog.textContent).toContain("NEW BEST");
+    expect(localStorage.getItem("popover-hell:best")).toBe("450");
+    expect(screen.getByTestId("telemetry-score").textContent).toContain(
+      "/ 450",
+    );
+    unmount();
+
+    render(<PopoverHell seed={134} initialState={lethal(300)} />);
+    const second = await screen.findByRole("alertdialog", {
+      name: "Shields depleted",
+    });
+    expect(second.textContent).not.toContain("NEW BEST");
+    expect(localStorage.getItem("popover-hell:best")).toBe("450");
+  });
+
+  test("links back to the gallery from the Game Over dialog", async () => {
+    const overState = {
+      ...startRun(135, DEFAULT_ARENA_SIZE),
+      status: "over" as const,
+      shields: 0,
+    };
+    render(<PopoverHell seed={135} initialState={overState} />);
+    await act(async () => {
+      await settle();
+    });
+
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Shields depleted",
+    });
+    const back = screen.getAllByRole("link", { name: "Back to gallery" });
+    const dialogLink = back.find((link) => dialog.contains(link));
+    expect(dialogLink?.getAttribute("href")).toBe("/");
+  });
+
+  test("stops the frame loop, audio and agent bridge on unmount", async () => {
+    const user = userEvent.setup();
+    const cancel = vi.spyOn(window, "cancelAnimationFrame");
+    const { unmount } = render(<PopoverHell seed={136} />);
+
+    await user.click(screen.getByRole("button", { name: "Start run" }));
+    expect("popoverHellAgent" in window).toBe(true);
+    const request = vi.spyOn(window, "requestAnimationFrame");
+
+    unmount();
+    expect(cancel).toHaveBeenCalled();
+    expect("popoverHellAgent" in window).toBe(false);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(request).not.toHaveBeenCalled();
   });
 });
