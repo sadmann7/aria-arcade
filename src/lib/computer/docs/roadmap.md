@@ -19,10 +19,10 @@ numbers.
 
 ## Done
 
-- **Adder** (`/`): a 4-bit ripple-carry adder, 36 NANDs.
-- **Clock and register** (`/register`): a ring-oscillator clock and a 4-bit
+- **Adder** (`/computer/adder`): a 4-bit ripple-carry adder, 36 NANDs.
+- **Clock and register** (`/computer/register`): a ring-oscillator clock and a 4-bit
   master-slave register, 45 NANDs.
-- **CPU** (`/cpu`): a 4-bit accumulator CPU with an eight-word switch program,
+- **CPU** (`/computer/cpu`): a 4-bit accumulator CPU with an eight-word switch program,
   four words of RAM and `JNZ`, 477 NANDs.
 - **Rendering**: dragging stays at 60 fps on the CPU board while it runs.
 - **Chips, part one**: chips that flatten into their gates with no change in
@@ -64,14 +64,14 @@ numbers.
   rv32ui tests, built with a bare environment, and two C programs pass on
   the emulator and on the gate core, instruction by instruction, printing
   what they print natively.
-- **Screen, keys and timer** (`/riscv`): a 320 by 200 screen and palette
+- **Screen, keys and timer** (`/computer/doom`): a 320 by 200 screen and palette
   in memory at `0xf0000000`, a ring of key events, a frame word a program
   writes when a frame is finished, and a timer that counts instructions
   retired. A bouncing square in C runs on the emulator and on the gate core
   in the browser, in a worker, and the gates draw the same frames as the
   emulator at the same instruction counts, keys included.
 
-- **Doom on the emulator** (`/riscv`): doomgeneric with Freedoom, compiled
+- **Doom on the emulator** (`/computer/doom`): doomgeneric with Freedoom, compiled
   for the core with multiply and no divide (`rv32i_zmmul`), playing at 35
   tics a second on a clock of 122.5 million instructions a second. The
   emulator gains the four multiplies, and a runner that compiles basic
@@ -86,7 +86,7 @@ numbers.
   multiply, on random programs that mix them with every other instruction,
   and on the C programs built with multiply, whose division runs through
   the reciprocal.
-- **Hand-off** (`/riscv`): a running program moves between the emulator and
+- **Hand-off** (`/computer/doom`): a running program moves between the emulator and
   the gate core at a fetch, the only point where the core holds nothing but
   the PC, the registers and memory. The gates' flip-flops are written
   directly, both latches of each, and the count of instructions retired goes
@@ -94,14 +94,14 @@ numbers.
   square over mid-run. The tests run the rest of a program on the other CPU
   in lockstep with the one that kept going, and hand a booted Doom to the
   gates and back with the same frames after.
-- **Doom on the gates** (`/riscv`): the emulator boots Doom and hands over,
+- **Doom on the gates** (`/computer/doom`): the emulator boots Doom and hands over,
   and the gate core draws the next frame pixel for pixel as the emulator
   does, at the same instruction count: a title frame of 433,492
   instructions in 45 seconds and a level frame of 2,614,094 in 343, in
   cycle mode in Node. While the emulator plays, a second gate core in its
   own worker re-runs slices of its instructions and the page says whether
   they match, and the screen says which CPU drew the frame it shows.
-- **Buses on the board** (`/core`): pins labelled alike with consecutive
+- **Buses on the board** (`/computer/core`): pins labelled alike with consecutive
   numbers, like A0 to A31, show as one pin, and the wires between two buses
   as one wire with its value as a number. Only the drawing changes: the
   circuit keeps a wire per bit, and the Buses button shows every pin again
