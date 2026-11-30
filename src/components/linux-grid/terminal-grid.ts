@@ -150,6 +150,14 @@ function keyToShellData(event: KeyboardEvent): string | null {
   return null;
 }
 
+function fits(value: unknown, count: number): value is number {
+  return (
+    Number.isInteger(value) &&
+    (value as number) >= 0 &&
+    (value as number) < count
+  );
+}
+
 export const terminalGrid = definePrimitive({
   name: "terminal-grid",
   options: {
@@ -303,10 +311,6 @@ export const terminalGrid = definePrimitive({
 
     const checkCell = (row: unknown, col: unknown): GridCell => {
       const { rows, columns } = context.options();
-      const fits = (value: unknown, count: number): value is number =>
-        Number.isInteger(value) &&
-        (value as number) >= 0 &&
-        (value as number) < count;
       if (!fits(row, rows) || !fits(col, columns)) {
         throw new Error(
           rows === 0

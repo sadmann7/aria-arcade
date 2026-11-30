@@ -41,6 +41,15 @@ interface TimelineBarState {
   isResizing: boolean;
 }
 
+function toDelta(action: string, input: unknown) {
+  if (typeof input !== "number" || !Number.isFinite(input)) {
+    throw new Error(
+      `${action} takes milliseconds as a number, like 400 or -400, not ${JSON.stringify(input) ?? "nothing"}.`,
+    );
+  }
+  return input;
+}
+
 function spanName(span: EditableSpanItem) {
   return `${span.controlLabel} span at ${formatSpanWindow(span.start, span.end)}`;
 }
@@ -92,15 +101,6 @@ export const timelineSpans = definePrimitive({
         );
       }
       return span;
-    }
-
-    function toDelta(action: string, input: unknown) {
-      if (typeof input !== "number" || !Number.isFinite(input)) {
-        throw new Error(
-          `${action} takes milliseconds as a number, like 400 or -400, not ${JSON.stringify(input) ?? "nothing"}.`,
-        );
-      }
-      return input;
     }
 
     function update(span: EditableSpanItem, next: Partial<EditableSpanItem>) {
