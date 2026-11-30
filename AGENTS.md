@@ -44,6 +44,21 @@ Each experiment is one route and a folder named after its slug in each of `src/c
 
 The repo is MIT. Code or data under any other license, such as a GPL engine, stays in one folder of its own inside the experiment's `src/lib/<slug>`, such as `src/lib/doom-grid/engine`, and in its `public/<slug>` folder, with its own `LICENSE` file there. Nothing outside that folder imports it except the experiment's own glue. The Doom experiment uses Freedoom data only, never id Software's IWADs.
 
+## Computer
+
+Computer, at `/computer`, is a logic simulator where every gate is a UI SDK part and every circuit is built only from switches, NAND gates and lamps. `/computer` introduces it, and five chapters sit under it: `adder`, `register` for the clock and register, `cpu`, `core` for the RV32I core on the board and `doom` for programs on the core with a screen. `src/lib/computer/chapters.ts` has the chapters in order, with what each board suggests trying, and `src/components/computer/chapter-guide.tsx` shows that beside each board.
+
+- `src/components/computer/editor`: the editor. `circuit-editor.ts` is the primitive: the viewport, moving gates, wiring, roving focus, the clock, tick history and edit undo. `editor-screen.tsx` renders it, and `builds.ts` gives each circuit its layout, readout and settle message. The editor keeps the top-level circuit (`top`) and the chip library (`chips`) as the truth and shows the level the `path` of open chips points at. Every edit writes that level back through `commit`, so editing inside a chip changes every copy of it. Parts read signals through `shown`, which maps each part on the open level to the flat gate that drives it.
+- `src/lib/computer/circuit`: the circuit with no React. `simulate.ts` steps a circuit one gate delay per tick, `engine.ts` compiles one into a function that ticks exactly like `step` but much faster, `cycles.ts` runs circuits built from flip-flop chips once per clock cycle, `chips.ts` flattens chips into their gates, named by path like `alu0/adder/n5`, and `buses.ts` draws numbered pins as one bus; only the drawing changes.
+- `src/lib/computer/builds`: circuits built from NAND gates with `builder.ts`. `builds/riscv` is the RV32I core built from chips; `machine.ts` runs it against memory and the devices, `handoff.ts` moves a running program between it and the emulator, and `computer.worker.ts` and `check.worker.ts` run it off the main thread.
+- `src/lib/computer/riscv`: the RV32I reference the gate core is checked against: the ISA, an assembler, the emulator, the devices at `0xf0000000`, `fast.ts`, which compiles basic blocks to JavaScript for Doom, and Doom's memory layout.
+- `src/lib/computer/programs`: C and assembly for the core, built by `pnpm computer:programs` (needs clang and lld 21) into `bin`, which is checked in so tests don't need the compiler. `riscv-tests` holds the vendored official tests under their own license. `doom` is the GPL folder: doomgeneric, its patch, the platform layer and the built `doom/bin/doom.bin`. `src/app/computer/programs/[name]` serves the binaries to the page. `public/computer/doom` holds Freedoom's WAD gzipped, which `pnpm computer:wad` downloads and checks again.
+- `src/lib/computer/docs/roadmap.md` has the end goal, Doom on a CPU built from NAND gates, and its milestones; mark one done when it lands. `docs/findings.md` collects what measurements and dead ends taught: add to it when something would save the next person time.
+- `builds/riscv/gates-frame.test.ts` draws a whole Doom frame on the gates, which takes minutes, so it runs only with `GATES_FRAME` set to the frame to hand over after.
+- `cn` in `src/lib/computer/cn.ts` also takes a class name that's a function of a part's state, so pass a part's `className` through it without narrowing it to a string.
+
+Every NAND reads its inputs from the previous tick, so a signal moves through one gate per tick. A circuit has settled when a tick changes nothing. A clock never settles. Latches start from `powerOn`, which holds them cleared while the rest settles, because a cross-coupled pair that starts with both outputs low oscillates.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

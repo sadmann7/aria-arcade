@@ -16,6 +16,17 @@ UI Combo is a set of standalone experiments, so a mistake rarely breaks more tha
 - **Gallery and routes agree.** Each entry in `src/lib/experiments.ts` has a route at `src/app/<slug>`, and each route has an entry.
 - **Cleanup.** Timers, animation frames, workers and listeners an experiment starts stop when its route unmounts.
 
+### Computer
+
+The board draws whatever the simulation says, so a mistake usually means a circuit that settles to the wrong value, never settles, or shows lamps and wires that disagree with the readout, while the editor still looks fine.
+
+- **Tick semantics.** Every gate in `step` reads the previous tick's signals, never ones written earlier in the same tick.
+- **Prebuilt circuits.** A circuit in `src/lib/computer/builds` needs a test that checks every input it can take, and a gate count, so a rewire that still type-checks can't break it.
+- **Two histories.** Back and Step move through signal history; Undo and Redo move through edits. An edit must not land in the signal history, and stepping back must not undo an edit.
+- **Narrowed parts.** The gate, port and wire slots use `selects`, so a tick reaches only the parts whose signal changed. A slot that reads a state key a new way must list it in its `selects`, or its parts go stale.
+- **Live drag state.** Panning, dragging gates and drawing wires update through `live` slots without rendering React, and a drag records one undo step on drop.
+- **Wires into inputs.** An input takes one wire. Wiring into a taken input replaces its wire, and wiring the same pair again removes it.
+
 ## Skip
 
 - `pnpm-lock.yaml`, files under `public/` and anything the formatter or lint already enforces.
