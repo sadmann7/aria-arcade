@@ -193,6 +193,26 @@ it("moves the selection to the cartridge in view once the shelf stops scrolling"
   expect(document.activeElement).toBe(cartridges()[4]);
 });
 
+it("keeps the selection while most of its cartridge is still in view", () => {
+  render(<Launcher experiments={experiments} />);
+  const shelf = screen.getByRole("toolbar");
+  const [first] = experiments;
+  if (!first) throw new Error("Needs an experiment.");
+  shelf.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 300);
+  for (const [index, card] of cartridges().entries()) {
+    card.getBoundingClientRect = () =>
+      new DOMRect(index * 220 - shelf.scrollLeft, 0, 196, 272);
+  }
+
+  shelf.scrollLeft = 60;
+  act(() => {
+    shelf.dispatchEvent(new Event("scrollend"));
+  });
+  expect(
+    screen.getByRole("link", { name: `Play ${first.title}` }),
+  ).toHaveProperty("pathname", `/${first.slug}`);
+});
+
 function layOutShelf(scrollLeft: number) {
   const shelf = screen.getByRole("toolbar");
   Object.defineProperties(shelf, {
