@@ -21,19 +21,22 @@ import {
 import * as React from "react";
 
 import {
-  buildTimelineWaterfall,
-  type ControlId,
-  type EditableSpanItem,
-  flattenGhostEditableSpans,
   formatSpanWindow,
-  type GhostTrack,
   LOOP_DURATION_MS,
   MIN_SPAN_MS,
   type PuzzleLevel,
-  type RecordedSpan,
   SPAN_STEP_MS,
-} from "@/lib/time-loop/engine";
-import { timelineSpans } from "@/lib/time-loop/timeline-spans";
+} from "@/lib/time-loop/levels";
+import {
+  type EditableSpanItem,
+  flattenGhostEditableSpans,
+  type GhostTrack,
+  type OpenSpanMap,
+  type RecordedSpan,
+} from "@/lib/time-loop/spans";
+import { buildTimelineWaterfall } from "@/lib/time-loop/timeline-waterfall";
+
+import { timelineSpans } from "./timeline-spans";
 
 const {
   Root: SpansRoot,
@@ -51,7 +54,7 @@ interface ChronoWaterfallProps {
   loopNumber: number;
   loopTimeMs: number;
   presentCompleted: RecordedSpan[];
-  presentOpen: Partial<Record<ControlId, { id: string; start: number }>>;
+  presentOpen: OpenSpanMap;
   ghosts: GhostTrack[];
   selectedRowId: string | null;
   onSelectRow: (id: string | null) => void;
@@ -64,6 +67,38 @@ interface ChronoWaterfallProps {
   onShiftSelected: (deltaMs: number) => void;
   onResizeSelected: (deltaEndMs: number) => void;
   onRemoveSelected: () => void;
+}
+
+const SPAN_BAR_SELECTOR = '[data-slot="timeline-spans-bar"]';
+
+const BUTTON_CLASS =
+  "rounded-control border border-border bg-foreground/5 px-2 py-1 font-mono text-[11px] text-foreground hover:bg-foreground/10 data-disabled:cursor-not-allowed data-disabled:opacity-40";
+
+function toLoopPercent(ms: number) {
+  return `${(ms / LOOP_DURATION_MS) * 100}%`;
+}
+
+function onSpanRowKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+  if (event.key !== "Enter" && event.key !== "F2") return;
+  if (
+    event.target instanceof HTMLElement &&
+    event.target.closest(SPAN_BAR_SELECTOR)
+  ) {
+    return;
+  }
+  event.currentTarget.querySelector<HTMLElement>(SPAN_BAR_SELECTOR)?.focus();
+}
+
+function onSpanBarKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+  const bar = event.currentTarget;
+  if (
+    event.key !== "Escape" ||
+    bar.hasAttribute("data-dragging") ||
+    bar.hasAttribute("data-resizing")
+  ) {
+    return;
+  }
+  bar.closest<HTMLElement>('[data-slot="waterfall-bar"]')?.focus();
 }
 
 function formatAxisTick(ms: number): string {
@@ -106,10 +141,6 @@ export function ChronoWaterfall({
   const selectedGhostSpan = editableSpans.find(
     (span) => span.id === selectedRowId,
   );
-  const playheadPct = Math.min(
-    100,
-    Math.max(0, (loopTimeMs / LOOP_DURATION_MS) * 100),
-  );
   const securityWindow = level.securityWindow;
 
   return (
@@ -127,8 +158,8 @@ export function ChronoWaterfall({
           </h2>
           <p className="font-mono text-[11px] text-muted-foreground">
             {selectedGhostSpan
-              ? `Editing ${selectedGhostSpan.controlLabel} (${formatSpanWindow(selectedGhostSpan.start, selectedGhostSpan.end)}) — drag bar, drag edges, or press [ ]`
-              : "Drag Ghost bars to shift replay time, drag edges to resize, or select a span to nudge"}
+              ? `Editing ${selectedGhostSpan.controlLabel} (${formatSpanWindow(selectedGhostSpan.start, selectedGhostSpan.end)}) — drag it or press [ ] { }`
+              : "Drag Ghost bars or their edges, or press Enter on a span"}
           </p>
         </div>
 
@@ -137,7 +168,7 @@ export function ChronoWaterfall({
             disabled={!selectedGhostSpan}
             focusableWhenDisabled
             onClick={() => onShiftSelected(-SPAN_STEP_MS)}
-            className="rounded-control border border-border bg-white/5 px-2 py-1 font-mono text-[11px] text-foreground hover:bg-white/10 data-disabled:cursor-not-allowed data-disabled:opacity-40"
+            className={BUTTON_CLASS}
           >
             Shift earlier
           </Button>
@@ -145,7 +176,7 @@ export function ChronoWaterfall({
             disabled={!selectedGhostSpan}
             focusableWhenDisabled
             onClick={() => onShiftSelected(SPAN_STEP_MS)}
-            className="rounded-control border border-border bg-white/5 px-2 py-1 font-mono text-[11px] text-foreground hover:bg-white/10 data-disabled:cursor-not-allowed data-disabled:opacity-40"
+            className={BUTTON_CLASS}
           >
             Shift later
           </Button>
@@ -153,7 +184,7 @@ export function ChronoWaterfall({
             disabled={!selectedGhostSpan}
             focusableWhenDisabled
             onClick={() => onResizeSelected(-SPAN_STEP_MS)}
-            className="rounded-control border border-border bg-white/5 px-2 py-1 font-mono text-[11px] text-foreground hover:bg-white/10 data-disabled:cursor-not-allowed data-disabled:opacity-40"
+            className={BUTTON_CLASS}
           >
             Shorten span
           </Button>
@@ -161,7 +192,7 @@ export function ChronoWaterfall({
             disabled={!selectedGhostSpan}
             focusableWhenDisabled
             onClick={() => onResizeSelected(SPAN_STEP_MS)}
-            className="rounded-control border border-border bg-white/5 px-2 py-1 font-mono text-[11px] text-foreground hover:bg-white/10 data-disabled:cursor-not-allowed data-disabled:opacity-40"
+            className={BUTTON_CLASS}
           >
             Extend span
           </Button>
@@ -175,13 +206,13 @@ export function ChronoWaterfall({
           </Button>
           <Button
             onClick={() => controller.expandAll()}
-            className="rounded-control border border-border bg-white/5 px-2 py-1 font-ui text-[11px] text-secondary-foreground hover:bg-white/10 hover:text-foreground"
+            className="rounded-control border border-border bg-foreground/5 px-2 py-1 font-ui text-[11px] text-secondary-foreground hover:bg-foreground/10 hover:text-foreground"
           >
             Expand tracks
           </Button>
           <Button
             onClick={() => controller.collapseAll()}
-            className="rounded-control border border-border bg-white/5 px-2 py-1 font-ui text-[11px] text-secondary-foreground hover:bg-white/10 hover:text-foreground"
+            className="rounded-control border border-border bg-foreground/5 px-2 py-1 font-ui text-[11px] text-secondary-foreground hover:bg-foreground/10 hover:text-foreground"
           >
             Collapse tracks
           </Button>
@@ -198,7 +229,7 @@ export function ChronoWaterfall({
         className="min-h-0 flex-1 overflow-x-auto overflow-y-auto"
       >
         <Waterfall
-          aria-labelledby={headingId}
+          aria-label="Loop tracks"
           items={timeline.items}
           range={[0, LOOP_DURATION_MS]}
           controller={controller}
@@ -210,7 +241,7 @@ export function ChronoWaterfall({
           getBarLabel={(item, { start, duration }) =>
             `${item.label}, starts at ${start}, lasts ${duration}`
           }
-          className="grid w-full min-w-[440px] grid-cols-[minmax(132px,1fr)_88px_minmax(220px,2.4fr)] text-xs sm:grid-cols-[minmax(160px,1.1fr)_104px_minmax(220px,2.6fr)]"
+          className="grid w-full min-w-[296px] grid-cols-[minmax(88px,1fr)_64px_minmax(140px,2fr)] text-xs sm:min-w-[440px] sm:grid-cols-[minmax(160px,1.1fr)_104px_minmax(220px,2.6fr)]"
         >
           <WaterfallHeaderRow className="contents">
             <WaterfallColumnHeader className="border-b border-border px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">
@@ -263,6 +294,7 @@ export function ChronoWaterfall({
                 key={item.value}
                 value={item.value}
                 data-row-value={item.value}
+                onKeyDown={isEditableGhostSpan ? onSpanRowKeyDown : undefined}
                 className="group col-span-3 grid grid-cols-subgrid"
               >
                 <WaterfallRowHeader className="flex items-center gap-1.5 border-b border-divider py-1.5 [padding-inline-start:calc((var(--waterfall-level)-1)*14px+8px)] pr-2 font-ui text-xs text-foreground group-data-selected:bg-primary/15">
@@ -290,15 +322,17 @@ export function ChronoWaterfall({
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-y-0 border-x border-emerald-400/25 bg-emerald-500/10"
                       style={{
-                        insetInlineStart: `${(securityWindow.start / LOOP_DURATION_MS) * 100}%`,
-                        width: `${((securityWindow.end - securityWindow.start) / LOOP_DURATION_MS) * 100}%`,
+                        insetInlineStart: toLoopPercent(securityWindow.start),
+                        width: toLoopPercent(
+                          securityWindow.end - securityWindow.start,
+                        ),
                       }}
                     />
                   )}
-                  <span
+                  <WaterfallMark
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-0 bottom-0 z-20 w-0.5 bg-amber-300/80"
-                    style={{ insetInlineStart: `${playheadPct}%` }}
+                    time={loopTimeMs}
+                    className="pointer-events-none absolute [inset-inline-start:var(--waterfall-mark)] top-0 bottom-0 z-20 w-0.5 bg-amber-300/80"
                   />
 
                   {isEditableGhostSpan ? (
@@ -310,14 +344,16 @@ export function ChronoWaterfall({
                         value={item.value}
                         role="group"
                         aria-roledescription="editable timeline span"
-                        tabIndex={0}
+                        tabIndex={-1}
                         aria-label={`Edit ${item.label} span, ${meta.windowLabel}`}
+                        aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Delete Escape"
                         onPointerDown={() => onSelectRow(item.value)}
                         onFocus={() => onSelectRow(item.value)}
-                        className={`absolute inset-y-0.5 z-10 flex cursor-grab touch-none items-center justify-center overflow-hidden rounded-[4px] border border-white/25 select-none active:cursor-grabbing data-dragging:ring-2 data-dragging:ring-ring data-resizing:ring-2 data-resizing:ring-ring ${
+                        onKeyDown={onSpanBarKeyDown}
+                        className={`absolute inset-y-0.5 z-10 flex cursor-grab touch-none items-center justify-center overflow-hidden rounded-[4px] border border-foreground/25 select-none active:cursor-grabbing data-dragging:ring-2 data-dragging:ring-ring data-resizing:ring-2 data-resizing:ring-ring ${
                           meta.ghostId === "ghost-1"
-                            ? "bg-sky-400/90 text-[#0b0a0d] hover:bg-sky-300"
-                            : "bg-violet-400/90 text-[#0b0a0d] hover:bg-violet-300"
+                            ? "bg-sky-400/90 text-background hover:bg-sky-300"
+                            : "bg-violet-400/90 text-background hover:bg-violet-300"
                         } ${selectedRowId === item.value ? "ring-2 ring-ring" : ""}`}
                       >
                         {(barState) => {

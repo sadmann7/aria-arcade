@@ -15,7 +15,7 @@ interface MinimapProps {
 
 const CELL_COLORS: Record<number, string> = {
   1: "#3a322a",
-  2: "#c9a96a",
+  2: "var(--color-primary)",
   3: "#d9564a",
   4: "#34d399",
   5: "#facc15",
@@ -78,7 +78,7 @@ export function Minimap({ world }: MinimapProps) {
             cy={relic.y * tile}
             r={2.8}
             fill="#facc15"
-            stroke="#0d0b0a"
+            stroke="var(--color-background)"
             strokeWidth={1}
           />
         );
@@ -86,14 +86,15 @@ export function Minimap({ world }: MinimapProps) {
 
       <polygon
         points={`${px},${py} ${lx},${ly} ${rx},${ry}`}
-        fill="rgba(201, 169, 106, 0.28)"
+        fill="var(--color-primary)"
+        fillOpacity={0.28}
       />
       <circle
         cx={px}
         cy={py}
         r={3}
-        fill="#ede4d3"
-        stroke="#0d0b0a"
+        fill="var(--color-foreground)"
+        stroke="var(--color-background)"
         strokeWidth={1.2}
       />
     </svg>

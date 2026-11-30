@@ -8,14 +8,18 @@ import {
 } from "@ui-sdk/core";
 
 import {
-  type EditableSpanItem,
   formatSpanWindow,
   LOOP_DURATION_MS,
   MIN_SPAN_MS,
   SPAN_STEP_MS,
-} from "./engine";
+} from "@/lib/time-loop/levels";
+import {
+  type EditableSpanItem,
+  resizeSpanBounds,
+  shiftSpanBounds,
+} from "@/lib/time-loop/spans";
 
-export interface TimelineSpansOptions {
+interface TimelineSpansOptions {
   spans?: EditableSpanItem[];
   onSpansChange?: (
     spans: EditableSpanItem[],
@@ -31,7 +35,7 @@ interface TimelineSpansState {
   draft: SpansDraft<EditableSpanItem> | null;
 }
 
-export interface TimelineBarState {
+interface TimelineBarState {
   span: EditableSpanItem | undefined;
   isDragging: boolean;
   isResizing: boolean;
@@ -71,58 +75,35 @@ export const timelineSpans = definePrimitive({
     });
 
     if (typeof window !== "undefined") {
-      const onBlur = () => spans.cancel();
-      window.addEventListener("blur", onBlur);
-      context.onDestroy(() => window.removeEventListener("blur", onBlur));
+      window.addEventListener("blur", spans.cancel);
+      context.onDestroy(() => window.removeEventListener("blur", spans.cancel));
+    }
+
+    function findSpan(id: unknown) {
+      return context.store.get().spans.find((item) => item.id === id);
     }
 
     return {
       spans,
       moveSpan: (id: string, deltaMs: number) => {
-        if (
-          typeof id !== "string" ||
-          typeof deltaMs !== "number" ||
-          !Number.isFinite(deltaMs)
-        ) {
+        if (typeof deltaMs !== "number" || !Number.isFinite(deltaMs)) {
           return false;
         }
-        const current = context.store
-          .get()
-          .spans.find((item) => item.id === id);
+        const current = findSpan(id);
         if (!current) return false;
-        const max = context.options().duration ?? LOOP_DURATION_MS;
-        const width = current.end - current.start;
-        const nextStart = Math.max(
-          0,
-          Math.min(max - width, current.start + deltaMs),
-        );
-        if (nextStart === current.start) return false;
-        return spans.update(id, {
-          start: nextStart,
-          end: nextStart + width,
-        });
+        const next = shiftSpanBounds(current, deltaMs);
+        if (next.start === current.start) return false;
+        return spans.update(id, next);
       },
       resizeSpan: (id: string, deltaEndMs: number) => {
-        if (
-          typeof id !== "string" ||
-          typeof deltaEndMs !== "number" ||
-          !Number.isFinite(deltaEndMs)
-        ) {
+        if (typeof deltaEndMs !== "number" || !Number.isFinite(deltaEndMs)) {
           return false;
         }
-        const current = context.store
-          .get()
-          .spans.find((item) => item.id === id);
+        const current = findSpan(id);
         if (!current) return false;
-        const max = context.options().duration ?? LOOP_DURATION_MS;
-        const minSize = context.options().minSize ?? MIN_SPAN_MS;
-        const minEnd = Math.min(max, current.start + minSize);
-        const nextEnd = Math.max(
-          minEnd,
-          Math.min(max, current.end + deltaEndMs),
-        );
-        if (nextEnd === current.end) return false;
-        return spans.update(id, { end: nextEnd });
+        const next = resizeSpanBounds(current, deltaEndMs);
+        if (next.end === current.end) return false;
+        return spans.update(id, { end: next.end });
       },
       removeSpan: (id: string) => {
         if (typeof id !== "string") return false;

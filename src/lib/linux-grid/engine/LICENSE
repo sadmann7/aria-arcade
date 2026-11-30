@@ -3,8 +3,10 @@ are governed by their upstream licenses:
 
 - v86 (libv86.mjs, v86.wasm): BSD-2-Clause (see V86-LICENSE.txt)
 - SeaBIOS and VGABIOS (seabios.bin, vgabios.bin): GNU LGPL-3.0 (see SEABIOS-LICENSE.txt)
-- Buildroot x86 Linux kernel & BusyBox initramfs (buildroot-bzimage.bin):
-  GNU GPL-2.0 (see LINUX-LICENSE.txt and the GNU GPL-2.0 text below)
+- Buildroot 2020.05 x86 image (buildroot-bzimage.bin): Linux 5.6.15 and
+  BusyBox 1.31.1 under GNU GPL-2.0, uClibc-ng 1.0.34 under GNU LGPL-2.1.
+  LINUX-LICENSE.txt lists the exact upstream sources and configs; the GNU
+  GPL-2.0 text is below.
 
 ------------------------------------------------------------------------
 

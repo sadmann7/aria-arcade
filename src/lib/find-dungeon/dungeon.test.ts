@@ -7,16 +7,14 @@ import {
   createDungeon,
   createInitialLootRows,
   getLootParent,
-  getRoomLootItemIds,
-  getSatchelItemIds,
   GREEDY_WORDS,
   lootRowsToTreeData,
   normalizeLootRows,
   removeLootRow,
   REQUIRED_KEY_IDS,
   ROOMS_PER_STRATUM,
+  splitLootRows,
   STARTER_ITEM_ID,
-  STRATA_COUNT,
   TOTAL_ROOMS,
 } from "./dungeon";
 
@@ -26,7 +24,7 @@ describe("createDungeon", () => {
     const second = createDungeon();
 
     expect(first.rooms).toHaveLength(TOTAL_ROOMS);
-    expect(first.strata).toHaveLength(STRATA_COUNT);
+    expect(first.strata).toHaveLength(10);
     for (const stratum of first.strata) {
       expect(stratum.rooms).toHaveLength(ROOMS_PER_STRATUM);
     }
@@ -115,16 +113,18 @@ describe("loot tree row helpers", () => {
     const dungeon = createDungeon();
     const initial = createInitialLootRows();
 
-    expect(getRoomLootItemIds(initial)).toEqual([]);
-    expect(getSatchelItemIds(initial)).toEqual([STARTER_ITEM_ID]);
+    expect(splitLootRows(initial).roomLootIds).toEqual([]);
+    expect(splitLootRows(initial).satchelIds).toEqual([STARTER_ITEM_ID]);
     expect(getLootParent(initial, STARTER_ITEM_ID)).toBe(BRANCH_SATCHEL);
 
     const withKey = appendRoomLootRow(initial, "item:obsidian-key");
-    expect(getRoomLootItemIds(withKey)).toEqual(["item:obsidian-key"]);
+    expect(splitLootRows(withKey).roomLootIds).toEqual(["item:obsidian-key"]);
     expect(getLootParent(withKey, "item:obsidian-key")).toBe(BRANCH_ROOM_LOOT);
 
     const deduplicated = appendRoomLootRow(withKey, "item:obsidian-key");
-    expect(getRoomLootItemIds(deduplicated)).toEqual(["item:obsidian-key"]);
+    expect(splitLootRows(deduplicated).roomLootIds).toEqual([
+      "item:obsidian-key",
+    ]);
 
     const movedToSatchel = normalizeLootRows([
       { key: BRANCH_ROOM_LOOT, depth: 0 },
@@ -132,7 +132,7 @@ describe("loot tree row helpers", () => {
       { key: "item:obsidian-key", depth: 0 },
       { key: STARTER_ITEM_ID, depth: 1 },
     ]);
-    expect(getSatchelItemIds(movedToSatchel)).toEqual([
+    expect(splitLootRows(movedToSatchel).satchelIds).toEqual([
       "item:obsidian-key",
       STARTER_ITEM_ID,
     ]);
@@ -151,6 +151,6 @@ describe("loot tree row helpers", () => {
     ]);
 
     const afterConsume = removeLootRow(movedToSatchel, "item:obsidian-key");
-    expect(getSatchelItemIds(afterConsume)).toEqual([STARTER_ITEM_ID]);
+    expect(splitLootRows(afterConsume).satchelIds).toEqual([STARTER_ITEM_ID]);
   });
 });

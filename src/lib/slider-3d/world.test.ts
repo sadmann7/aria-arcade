@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   applyWallWarp,
   createInitialWorld,
+  describeMove,
   isCellSolid,
   movePlayer,
   nearestObjective,
@@ -91,5 +92,53 @@ describe("slider-3d world", () => {
 
     const rotated = turnPlayer(readyForExit, Math.PI);
     expect(nearestObjective(rotated).relativeDirection).toBe("behind you");
+  });
+
+  test("leaves an unbent wall alone when a thumb moves outward and restores only a bent one", () => {
+    const world = createInitialWorld();
+    const outward = applyWallWarp(world, 10, 7, 1.0, [2, 98]);
+    expect(outward.outcome).toBe("unchanged");
+    expect(outward.world).toBe(world);
+
+    const bent = applyWallWarp(world, 10, 7, 1.0, [20, 80]);
+    const restored = applyWallWarp(bent.world, 10, 7, 1.0, [2, 98]);
+    expect(restored.outcome).toBe("restored");
+    expect(restored.world.bentCount).toBe(0);
+  });
+
+  test("describes relic pickups and the escape", () => {
+    const picked = movePlayer(
+      { ...createInitialWorld(), player: { x: 12.9, y: 2.5, angle: 0 } },
+      0.4,
+      0,
+    );
+    expect(describeMove(picked)).toBe("Collected Emerald Relay (1/4).");
+
+    const lastRelic = movePlayer(
+      {
+        ...createInitialWorld(),
+        collectedRelics: RELICS.slice(1).map((relic) => relic.id),
+        player: { x: 3.0, y: 2.5, angle: 0 },
+      },
+      0.4,
+      0,
+    );
+    expect(describeMove(lastRelic)).toBe(
+      "Collected North Vault Core (4/4) — Exit portal unlocked!",
+    );
+
+    const escaped = movePlayer(
+      {
+        ...createInitialWorld(),
+        collectedRelics: RELICS.map((relic) => relic.id),
+        player: { x: 13.4, y: 1.5, angle: 0 },
+      },
+      0.3,
+      0,
+    );
+    expect(describeMove(escaped)).toBe(
+      "Labyrinth escaped! All 4 relics recovered.",
+    );
+    expect(describeMove(movePlayer(createInitialWorld(), 0.1, 0))).toBeNull();
   });
 });

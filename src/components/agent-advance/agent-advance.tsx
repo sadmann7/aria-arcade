@@ -19,8 +19,12 @@ import * as React from "react";
 import type { GbaButton } from "@/lib/agent-advance/buttons";
 
 import { useConsole } from "@/hooks/agent-advance/use-console";
+import {
+  connectConsoleAgent,
+  onAgentStep,
+  reportConsoleStep,
+} from "@/lib/agent-advance/agent";
 
-import { connectConsoleAgent, onAgentStep } from "./agent";
 import { Controller } from "./controller";
 import { GameConsoleRoot, GameConsoleScreen } from "./game-console-parts";
 import { SettingSwitch } from "./setting-switch";
@@ -36,6 +40,7 @@ const hints = [
   { key: "Z X", caps: ["Z", "X"], hint: "A · B" },
   { key: "A S", caps: ["A", "S"], hint: "L · R" },
   { key: "Enter", caps: ["Enter"], hint: "Start" },
+  { key: "Backspace", caps: ["⌫"], hint: "Select" },
 ];
 
 const maxLogEntries = 40;
@@ -43,6 +48,10 @@ const maxLogEntries = 40;
 function describeStep(step: AgentAction) {
   const args = step.args.map((arg) => JSON.stringify(arg)).join(", ");
   return `${step.action}(${args}) on ${step.label ?? step.ref}`;
+}
+
+function messageOf(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function newLines(before: string, after: string) {
@@ -63,13 +72,8 @@ export function AgentAdvance() {
   const [lastInput, setLastInput] = React.useState("—");
   const [announcement, setAnnouncement] = React.useState("");
   const [romName, setRomName] = React.useState("µCity Advance");
+  const [romError, setRomError] = React.useState<string | null>(null);
   const nextLogIdRef = React.useRef(1);
-  const textRef = React.useRef(gba.text);
-  const { press, setRunning, hold } = gba;
-
-  React.useEffect(() => {
-    textRef.current = gba.text;
-  }, [gba.text]);
 
   React.useEffect(() => connectConsoleAgent(), []);
 
@@ -88,26 +92,41 @@ export function AgentAdvance() {
     [],
   );
 
-  React.useEffect(() => {
-    setRunning(!isStepMode);
-  }, [isStepMode, setRunning]);
+  const onStepModeChange = (isChecked: boolean) => {
+    setIsStepMode(isChecked);
+    gba.setRunning(!isChecked);
+  };
 
-  const run = async (buttons: GbaButton[], frames: number, settle: number) => {
-    const before = textRef.current;
-    setLastInput(buttons.length ? buttons.join(" + ") : `Wait ${frames}`);
-    const result = await press(buttons, frames, settle);
-    const lines = newLines(before, result.text);
+  const run = (buttons: GbaButton[], frames: number, settle: number) => {
+    const before = gba.text;
     const label = buttons.length ? buttons.join(" and ") : "Waited";
-    setAnnouncement(
-      lines.length ? `${label}. ${lines.join(". ")}` : `${label}.`,
+    setLastInput(buttons.length ? buttons.join(" + ") : `Wait ${frames}`);
+    const pressing = gba.press(buttons, frames, settle);
+    pressing.then(
+      (result) => {
+        const lines = newLines(before, result.text);
+        setAnnouncement(
+          lines.length ? `${label}. ${lines.join(". ")}` : `${label}.`,
+        );
+      },
+      (error: unknown) => setAnnouncement(messageOf(error)),
     );
-    return result;
+    return pressing;
+  };
+
+  const runAgentStep = (
+    buttons: GbaButton[],
+    frames: number,
+    settle: number,
+  ) => {
+    reportConsoleStep();
+    return run(buttons, frames, settle);
   };
 
   const onKey = (button: GbaButton, isDown: boolean) => {
     if (!isStepMode) {
       if (isDown) setLastInput(button);
-      hold(button, isDown);
+      gba.hold(button, isDown);
       return;
     }
     if (isDown) void run([button], holdFrames, settleFrames);
@@ -116,8 +135,15 @@ export function AgentAdvance() {
   const onRom = async (files: File[]) => {
     const [file] = files;
     if (!file) return;
-    setRomName(file.name.replace(/\.gba$/i, ""));
-    gba.loadRom(await file.arrayBuffer());
+    setRomError(null);
+    try {
+      await gba.loadRom(await file.arrayBuffer());
+      setRomName(file.name.replace(/\.gba$/i, ""));
+    } catch (error) {
+      const message = `Couldn't load ${file.name}. ${messageOf(error)}`;
+      setRomError(message);
+      setAnnouncement(message);
+    }
   };
 
   return (
@@ -141,7 +167,7 @@ export function AgentAdvance() {
             <SettingSwitch
               label="Freeze between presses"
               isChecked={isStepMode}
-              onCheckedChange={setIsStepMode}
+              onCheckedChange={onStepModeChange}
             />
             <p className="font-ui text-[13px] leading-5 text-muted-foreground">
               The game stops while the agent thinks, then runs only the frames
@@ -194,6 +220,11 @@ export function AgentAdvance() {
                   Load a game
                 </FileInputTrigger>
               </FileInputDropzone>
+              {romError ? (
+                <p className="font-ui text-[13px] leading-5 text-destructive">
+                  {romError}
+                </p>
+              ) : null}
             </FileInput>
           </>
         ),
@@ -204,8 +235,10 @@ export function AgentAdvance() {
         value={gba.text}
         frame={gba.frame}
         holdFrames={holdFrames}
-        onPress={(buttons, frames) => run(buttons, frames, settleFrames)}
-        onWait={(frames) => run([], frames, 0)}
+        onPress={(buttons, frames) =>
+          runAgentStep(buttons, frames, settleFrames)
+        }
+        onWait={(frames) => runAgentStep([], frames, 0)}
         onKey={onKey}
         className="flex min-w-0 flex-1 flex-col items-center justify-center gap-6 rounded-sheet outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
       >
@@ -215,7 +248,7 @@ export function AgentAdvance() {
             className="aspect-[3/2] w-full rounded-control bg-black [image-rendering:pixelated]"
           />
           {gba.error || !gba.isReady ? (
-            <p className="absolute inset-0 grid place-items-center p-6 text-center font-ui text-sm text-muted-foreground">
+            <p className="absolute inset-0 grid place-items-center rounded-control bg-black/75 p-6 text-center font-ui text-sm text-foreground">
               {gba.error ?? `Loading ${romName}…`}
             </p>
           ) : null}

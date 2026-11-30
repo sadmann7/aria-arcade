@@ -11,13 +11,13 @@ export interface AudioEngine {
   dispose: () => void;
 }
 
-export function createAudioEngine(isEnabled: () => boolean): AudioEngine {
+export function createAudioEngine(): AudioEngine {
   let context: AudioContext | null = null;
   let lastRicochetAt = 0;
   let lastGrazeAt = 0;
 
   function ensureContext(): AudioContext | null {
-    if (!isEnabled() || typeof window === "undefined") return null;
+    if (typeof window === "undefined") return null;
     const AudioCtor =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext })

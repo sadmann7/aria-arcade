@@ -17,6 +17,7 @@ import {
   type DungeonRoom,
   type DungeonStratum,
   formatRoomNumber,
+  REQUIRED_KEY_IDS,
 } from "@/lib/find-dungeon/dungeon";
 
 import styles from "./find-dungeon.module.css";
@@ -93,9 +94,19 @@ const RoomRow = React.memo(function RoomRow({
 }: RoomRowProps) {
   const accent = roomAccent(room.kind);
   const padded = formatRoomNumber(room.number);
+  const itemRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (blockedNonce === 0) return;
+    for (const animation of itemRef.current?.getAnimations() ?? []) {
+      animation.cancel();
+      animation.play();
+    }
+  }, [blockedNonce]);
 
   return (
     <AccordionItem
+      ref={itemRef}
       value={room.id}
       data-discovered={isDiscovered ? "" : undefined}
       data-blocked={isBlocked ? String(blockedNonce) : undefined}
@@ -104,11 +115,7 @@ const RoomRow = React.memo(function RoomRow({
         isDiscovered
           ? `${accent.border} bg-card/85`
           : isBlocked
-            ? `border-destructive/75 bg-destructive/10 ${
-                blockedNonce % 2 === 1
-                  ? styles.blockedLatchOdd
-                  : styles.blockedLatchEven
-              }`
+            ? `border-destructive/75 bg-destructive/10 ${styles.blockedLatch}`
             : "border-divider bg-background/55 hover:border-border"
       } ${isRecentlyIlluminated ? styles.torchIgnite : ""}`}
     >
@@ -159,7 +166,10 @@ const RoomRow = React.memo(function RoomRow({
                 Sealed · Use Ctrl+F
               </span>
             ) : (
-              <span className="font-mono text-[10px] text-faint-foreground">
+              <span
+                aria-hidden="true"
+                className="font-mono text-[10px] text-faint-foreground"
+              >
                 Sealed
               </span>
             )}
@@ -251,21 +261,23 @@ const RoomRow = React.memo(function RoomRow({
               >
                 {room.loot.name}
               </span>
-              <span className="text-muted-foreground">
-                {lootStatus === "satchel"
-                  ? "Carried in Satchel"
-                  : lootStatus === "consumed"
-                    ? "Consumed"
-                    : room.loot.kind === "cursed"
-                      ? "Mimic bait in Room Loot — do not pack"
-                      : "Dropped into Discovered Room Loot"}
-              </span>
+              {isDiscovered ? (
+                <span className="text-muted-foreground">
+                  {lootStatus === "satchel"
+                    ? "Carried in Satchel"
+                    : lootStatus === "consumed"
+                      ? "Consumed"
+                      : room.loot.kind === "cursed"
+                        ? "Mimic bait in Room Loot — do not pack"
+                        : "Dropped into Discovered Room Loot"}
+                </span>
+              ) : null}
             </div>
           ) : null}
-          {room.kind === "stairs" ? (
+          {room.kind === "stairs" && isDiscovered ? (
             <p className="rounded-control border border-primary/35 bg-primary/10 px-2.5 py-1.5 font-mono text-[11px] text-primary">
-              Pack all 3 keys inside your Satchel, then press Descend stairs in
-              the Sanctum Gate panel to escape.
+              Pack all {REQUIRED_KEY_IDS.length} keys inside your Satchel, then
+              press Descend stairs in the Sanctum Gate panel to escape.
             </p>
           ) : null}
         </div>
@@ -339,7 +351,7 @@ const StratumSection = React.memo(function StratumSection({
                 illuminatedCount > 0 ? "font-semibold text-primary" : ""
               }
             >
-              {illuminatedCount}/50
+              {illuminatedCount}/{stratum.rooms.length}
             </span>
             <span
               aria-hidden="true"

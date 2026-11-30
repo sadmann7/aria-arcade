@@ -211,10 +211,10 @@ export const previews: Record<string, Preview> = {
           width="46"
           height="22"
           fill={ink}
-          stroke="#c9a96a"
+          stroke={amber}
           strokeWidth="1.5"
         />
-        <rect x="60" y="59" width="20" height="3.5" fill="#c9a96a" />
+        <rect x="60" y="59" width="20" height="3.5" fill={amber} />
         <rect x="66" y="66" width="26" height="3.5" fill={emerald} />
         <rect
           x="4"

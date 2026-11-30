@@ -26,22 +26,13 @@ export interface LinuxVmBootResult {
 }
 
 export const MISSING_ENGINE_BANNER =
-  "Run pnpm setup:linux to fetch v86 + Buildroot Linux. Running Demo Kernel Shell fallback.";
+  "The Linux image couldn't load, so a demo shell is running instead.";
 
 const ENGINE_BASE = "/linux-grid/engine/";
 const KERNEL_CMDLINE =
   "tsc=reliable mitigations=off random.trust_cpu=on earlyprintk=serial,ttyS0,115200,keep console=ttyS0 console=tty0";
 
 async function hasEngineManifest(): Promise<boolean> {
-  if (typeof fetch !== "function" || typeof window === "undefined") {
-    return false;
-  }
-  if (
-    window.location.origin === "null" ||
-    !window.location.protocol.startsWith("http")
-  ) {
-    return false;
-  }
   try {
     const response = await fetch(`${ENGINE_BASE}engine.json`, {
       cache: "no-store",

@@ -32,7 +32,6 @@ import {
 export interface DesktopCanvasController {
   zoomIn: () => boolean;
   zoomOut: () => boolean;
-  zoomTo: (zoom: number) => boolean;
   panBy: (dx: number, dy: number) => boolean;
   fitWindows: () => boolean;
   resetView: () => boolean;
@@ -42,24 +41,10 @@ export interface DesktopCanvasController {
     windows: Record<WindowId, ResizeBox>,
     viewport?: Viewport,
   ) => boolean;
-  moveWindow: (id: WindowId, dx: number, dy: number) => boolean;
-  resizeWindow: (
-    id: WindowId,
-    handle: ResizeHandle,
-    dx: number,
-    dy: number,
-  ) => boolean;
-  focusWindow: (id: WindowId) => void;
-  getViewport: () => Viewport;
-  getWindows: () => Record<WindowId, ResizeBox>;
 }
 
 export interface DesktopCanvasOptions {
-  initialWindows?: Record<WindowId, ResizeBox>;
-  initialViewport?: Viewport;
   onViewportChange?: (viewport: Viewport) => void;
-  onWindowsChange?: (windows: Record<WindowId, ResizeBox>) => void;
-  onLayoutPreset?: (preset: "tile" | "cascade" | "reset") => void;
   controller?: DesktopCanvasController;
 }
 
@@ -129,24 +114,17 @@ function isWindowId(key: string): key is WindowId {
 export const desktopCanvas = definePrimitive({
   name: "desktop-canvas",
   options: {
-    initialWindows: "value",
-    initialViewport: "value",
     onViewportChange: "callback",
-    onWindowsChange: "callback",
-    onLayoutPreset: "callback",
     controller: "value",
   },
-  state: (options: DesktopCanvasOptions): DesktopCanvasState => {
-    const windows = options.initialWindows ?? TILE_LAYOUT;
-    return {
-      viewport: options.initialViewport ?? DEFAULT_VIEWPORT,
-      windows,
-      positions: positionsFromBoxes(windows),
-      moving: null,
-      resizing: null,
-      order: [...WINDOW_IDS],
-    };
-  },
+  state: (_options: DesktopCanvasOptions): DesktopCanvasState => ({
+    viewport: DEFAULT_VIEWPORT,
+    windows: TILE_LAYOUT,
+    positions: positionsFromBoxes(TILE_LAYOUT),
+    moving: null,
+    resizing: null,
+    order: [...WINDOW_IDS],
+  }),
   live: ["viewport", "moving", "resizing"],
   api: (context) => {
     const viewport = createViewport(context, {
@@ -179,7 +157,6 @@ export const desktopCanvas = definePrimitive({
           positions: positionsFromBoxes(nextWindows),
           windows: nextWindows,
         });
-        context.options().onWindowsChange?.(nextWindows);
         return true;
       },
     });
@@ -205,7 +182,6 @@ export const desktopCanvas = definePrimitive({
           windows: nextWindows,
           positions: positionsFromBoxes(nextWindows),
         });
-        context.options().onWindowsChange?.(nextWindows);
         return true;
       },
     });
@@ -226,7 +202,6 @@ export const desktopCanvas = definePrimitive({
         windows,
         positions: positionsFromBoxes(windows),
       });
-      context.options().onWindowsChange?.(windows);
       if (nextViewport) {
         viewport.setViewport(nextViewport, { reason: "imperative" });
       }
@@ -243,60 +218,15 @@ export const desktopCanvas = definePrimitive({
       viewport.zoomBy(1.15, undefined, { reason: "imperative" });
     const zoomOut = () =>
       viewport.zoomBy(1 / 1.15, undefined, { reason: "imperative" });
-    const zoomTo = (zoom: number) =>
-      viewport.zoomTo(zoom, undefined, { reason: "imperative" });
     const panBy = (dx: number, dy: number) =>
       viewport.panBy(dx, dy, { reason: "imperative" });
 
-    const resetView = () => {
-      const ok = viewport.setViewport(DEFAULT_VIEWPORT, {
-        reason: "imperative",
-      });
-      context.options().onLayoutPreset?.("reset");
-      return ok;
-    };
+    const resetView = () =>
+      viewport.setViewport(DEFAULT_VIEWPORT, { reason: "imperative" });
 
-    const tileWindows = () => {
-      const ok = applyLayout(TILE_LAYOUT, DEFAULT_VIEWPORT);
-      context.options().onLayoutPreset?.("tile");
-      return ok;
-    };
+    const tileWindows = () => applyLayout(TILE_LAYOUT, DEFAULT_VIEWPORT);
 
-    const cascadeWindows = () => {
-      const ok = applyLayout(CASCADE_LAYOUT, DEFAULT_VIEWPORT);
-      context.options().onLayoutPreset?.("cascade");
-      return ok;
-    };
-
-    const moveWindow = (id: WindowId, dx: number, dy: number) => {
-      bringToFront(id);
-      return move.moveBy([id], dx, dy, { reason: "imperative" });
-    };
-
-    const resizeWindow = (
-      id: WindowId,
-      handle: ResizeHandle,
-      dx: number,
-      dy: number,
-    ) => {
-      bringToFront(id);
-      return resize.resizeBy(id, handle, dx, dy, { reason: "imperative" });
-    };
-
-    const focusWindow = (id: WindowId) => {
-      bringToFront(id);
-      const box = context.store.get().windows[id];
-      viewport.reveal(
-        {
-          left: box.x,
-          top: box.y,
-          right: box.x + box.width,
-          bottom: box.y + box.height,
-        },
-        { padding: 16 },
-        { reason: "focus-in" },
-      );
-    };
+    const cascadeWindows = () => applyLayout(CASCADE_LAYOUT, DEFAULT_VIEWPORT);
 
     return {
       viewport,
@@ -309,18 +239,12 @@ export const desktopCanvas = definePrimitive({
       },
       zoomIn,
       zoomOut,
-      zoomTo,
       panBy,
       fitWindows,
       resetView,
       tileWindows,
       cascadeWindows,
       applyLayout,
-      moveWindow,
-      resizeWindow,
-      focusWindow,
-      getViewport: () => context.store.get().viewport,
-      getWindows: () => context.store.get().windows,
     };
   },
   slots: (slot) => ({

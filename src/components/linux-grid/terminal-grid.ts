@@ -384,13 +384,6 @@ export const terminalGrid = definePrimitive({
       on: {
         copy: (event, { api }) => api.handleCopy(event),
         paste: (event, { api }) => api.handlePaste(event),
-        keydown: (event, { api, store }) => {
-          if (store.get().mode === "shell" && event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            api.setMode("select");
-          }
-        },
       },
       bind: (el, { api }) => api.bindRoot(el),
     }),

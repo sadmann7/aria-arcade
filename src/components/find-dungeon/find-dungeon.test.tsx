@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { getDungeonAgent } from "@/lib/find-dungeon/agent";
-import { TOTAL_ROOMS } from "@/lib/find-dungeon/dungeon";
+import { createDungeon, TOTAL_ROOMS } from "@/lib/find-dungeon/dungeon";
 
 import { FindDungeon } from "./find-dungeon";
 
@@ -213,6 +213,9 @@ describe("FindDungeon", { timeout: 15_000 }, () => {
     expect(
       screen.getByRole("heading", { name: /Sanctum Cleared — You Escaped!/i }),
     ).toBeDefined();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Play again" }),
+    );
     expect(cursedBeforeEscape.hasAttribute("data-grabbed")).toBe(false);
     expect(castButton.getAttribute("aria-disabled")).toBe("true");
 
@@ -242,6 +245,44 @@ describe("FindDungeon", { timeout: 15_000 }, () => {
     await user.click(screen.getByRole("button", { name: "Play again" }));
     expect(document.activeElement).toBe(searchInput);
   }, 15_000);
+
+  test("shows the defeat summary outside the room scroller and focuses Play again", async () => {
+    const user = userEvent.setup();
+    render(<FindDungeon />);
+
+    for (const trapWord of ["gold", "diamond", "sword", "treasure"]) {
+      await searchWithTorch(user, trapWord);
+    }
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    await searchWithTorch(user, "crown");
+    await act(
+      () =>
+        new Promise((resolve) => requestAnimationFrame(() => resolve(null))),
+    );
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    const summary = screen.getByRole("region", { name: "Defeat summary" });
+    const roomScroller = screen.getByLabelText("Dungeon strata").parentElement;
+    expect(roomScroller?.contains(summary)).toBe(false);
+    expect(document.activeElement).toBe(
+      within(summary).getByRole("button", { name: "Play again" }),
+    );
+  });
+
+  test("keeps sealed room panels findable only by their own text and loot", () => {
+    render(<FindDungeon />);
+    const dungeon = createDungeon();
+
+    for (const panel of document.querySelectorAll<HTMLElement>(
+      "[data-room-id]",
+    )) {
+      const room = dungeon.roomById[panel.dataset.roomId ?? ""];
+      if (!room || room.kind === "entry") continue;
+      expect(panel.textContent, room.id).toBe(
+        room.text + (room.loot?.name ?? ""),
+      );
+    }
+  });
 
   test("focuses Torch Search with / and never prevents default on Ctrl+F", async () => {
     const user = userEvent.setup();
