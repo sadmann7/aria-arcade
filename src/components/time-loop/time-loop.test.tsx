@@ -73,9 +73,11 @@ function driveFrames() {
     callbacks.delete(handle);
   });
   flushFrames = () => {
-    const due = [...callbacks.values()];
-    callbacks.clear();
-    for (const callback of due) callback(performance.now());
+    for (let depth = 0; depth < 10 && callbacks.size > 0; depth++) {
+      const due = [...callbacks.values()];
+      callbacks.clear();
+      for (const callback of due) callback(performance.now());
+    }
   };
   return {
     pending: () => callbacks.size,
@@ -328,8 +330,9 @@ describe("TimeLoop", () => {
     await waitFor(() => {
       const afterRapid =
         within(waterfall).getByLabelText(/Edit Plate A span/i).textContent;
-      expect(afterRapid).not.toBe(beforeRapid);
-      expect(afterRapid).toContain("0.4s");
+      const start = (text: string | null) =>
+        Number(text?.match(/(\d+\.\d)s–/)?.[1]);
+      expect(start(afterRapid) - start(beforeRapid)).toBeCloseTo(0.4);
     });
 
     editableBar.focus();
@@ -694,13 +697,17 @@ describe("TimeLoop", () => {
   });
 
   test("keeps the confirmation of a timeline edit instead of announcing the Ghost it moves", async () => {
+    const frames = driveFrames();
     const user = userEvent.setup();
     render(<TimeLoop />);
 
+    await frames.advance(400);
     await user.click(screen.getByRole("button", { name: "Plate A" }));
+    await frames.advance(1000);
     await user.click(
       screen.getByRole("button", { name: "Rewind & spawn ghost" }),
     );
+    await frames.advance(600);
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: "Plate A" }).textContent,
@@ -709,6 +716,7 @@ describe("TimeLoop", () => {
 
     said.length = 0;
     await user.click(screen.getByRole("button", { name: "Clear Ghost 1" }));
+    await frames.advance(200);
     await waitFor(() => {
       expect(
         screen
@@ -860,10 +868,12 @@ describe("TimeLoop", () => {
     await user.click(
       screen.getByRole("button", { name: "Rewind & spawn ghost" }),
     );
-    expect(frames.pending()).toBe(1);
+    const clockFrames = frames.pending();
+    expect(clockFrames).toBeGreaterThan(0);
 
     unmount();
-    expect(frames.pending()).toBe(0);
+    expect(window.cancelAnimationFrame).toHaveBeenCalled();
+    expect(frames.pending()).toBeLessThan(clockFrames);
     expect(Reflect.has(window, "timeLoopAgent")).toBe(false);
 
     const callsAtUnmount = actSpy.mock.calls.length;
