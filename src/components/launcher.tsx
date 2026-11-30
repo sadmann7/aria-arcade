@@ -6,13 +6,11 @@ import Link from "next/link";
 import * as React from "react";
 
 import type { Experiment } from "@/lib/experiments";
+
 import {
   isSoundOn,
   playShelfSound,
-  readSoundStyle,
   setSoundOn,
-  type ShelfSound,
-  type SoundStyle,
   subscribeSound,
   takeLaunched,
 } from "@/lib/shelf-sounds";
@@ -32,11 +30,6 @@ export function Launcher({ experiments }: LauncherProps) {
   );
   const active = experiments[activeIndex];
   const shelfRef = React.useRef<HTMLDivElement>(null);
-  const soundStyle = React.useSyncExternalStore(
-    subscribeNothing,
-    readSoundStyle,
-    (): SoundStyle => "silent",
-  );
   const isSoundEnabled = React.useSyncExternalStore(
     subscribeSound,
     isSoundOn,
@@ -96,37 +89,8 @@ export function Launcher({ experiments }: LauncherProps) {
   }, [activeIndex]);
 
   React.useEffect(() => {
-    if (takeLaunched()) playShelfSound(readSoundStyle(), "back");
+    if (takeLaunched()) playShelfSound("back");
   }, []);
-
-  function play(sound: ShelfSound) {
-    playShelfSound(soundStyle, sound);
-  }
-
-  function onShelfFocus(event: React.FocusEvent<HTMLDivElement>) {
-    const from = event.relatedTarget;
-    if (from instanceof Node && event.currentTarget.contains(from)) {
-      play("move");
-    } else if (event.target.matches(":focus-visible")) {
-      play("select");
-    }
-  }
-
-  function onLaunch(event: React.MouseEvent) {
-    if (
-      event.button === 0 &&
-      !event.altKey &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.shiftKey
-    )
-      play("launch");
-  }
-
-  function onSoundChange(isOn: boolean) {
-    setSoundOn(isOn);
-    if (isOn) playShelfSound(soundStyle, "select");
-  }
 
   function onPage(direction: 1 | -1) {
     const shelf = shelfRef.current;
@@ -149,12 +113,10 @@ export function Launcher({ experiments }: LauncherProps) {
             UI Combo
           </p>
           <nav aria-label="Links" className="flex items-center gap-6">
-            {soundStyle === "silent" ? null : (
-              <SoundToggle
-                isOn={isSoundEnabled}
-                onPressedChange={onSoundChange}
-              />
-            )}
+            <SoundToggle
+              isOn={isSoundEnabled}
+              onPressedChange={onSoundChange}
+            />
             <a
               href="https://github.com/sadmann7/ui-combo"
               className="font-ui text-sm leading-[18px] font-medium text-secondary-foreground hover:text-foreground"
@@ -242,7 +204,6 @@ export function Launcher({ experiments }: LauncherProps) {
                       experiment={experiment}
                       isActive={experiment.slug === active.slug}
                       onActivate={() => setActiveSlug(experiment.slug)}
-                      onLaunch={onLaunch}
                     />
                   ))}
                 </Toolbar>
@@ -253,7 +214,7 @@ export function Launcher({ experiments }: LauncherProps) {
                     </p>
                   ))}
                 </div>
-                <Detail experiment={active} onLaunch={onLaunch} />
+                <Detail experiment={active} />
               </>
             ) : (
               <p className="font-ui text-base text-muted-foreground">
@@ -279,8 +240,29 @@ export function Launcher({ experiments }: LauncherProps) {
   );
 }
 
-function subscribeNothing() {
-  return () => {};
+function onShelfFocus(event: React.FocusEvent<HTMLDivElement>) {
+  const from = event.relatedTarget;
+  if (from instanceof Node && event.currentTarget.contains(from)) {
+    playShelfSound("move");
+  } else if (event.target.matches(":focus-visible")) {
+    playShelfSound("select");
+  }
+}
+
+function onLaunch(event: React.MouseEvent) {
+  if (
+    event.button === 0 &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey
+  )
+    playShelfSound("launch");
+}
+
+function onSoundChange(isOn: boolean) {
+  setSoundOn(isOn);
+  if (isOn) playShelfSound("select");
 }
 
 const browseSteps: Record<string, number> = {
@@ -296,15 +278,9 @@ interface CartridgeProps {
   experiment: Experiment;
   isActive: boolean;
   onActivate: () => void;
-  onLaunch: (event: React.MouseEvent) => void;
 }
 
-function Cartridge({
-  experiment,
-  isActive,
-  onActivate,
-  onLaunch,
-}: CartridgeProps) {
+function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
 
   return (
@@ -413,12 +389,7 @@ function SoundToggle({ isOn, onPressedChange }: SoundToggleProps) {
   );
 }
 
-interface DetailProps {
-  experiment: Experiment;
-  onLaunch: (event: React.MouseEvent) => void;
-}
-
-function Detail({ experiment, onLaunch }: DetailProps) {
+function Detail({ experiment }: { experiment: Experiment }) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
 
   return (

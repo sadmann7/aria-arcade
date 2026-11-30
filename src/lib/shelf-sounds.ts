@@ -1,7 +1,5 @@
 export type ShelfSound = "move" | "select" | "launch" | "back";
 
-export type SoundStyle = "silent" | "ticks" | "arcade";
-
 const storageKey = "ui-combo:shelf-sound";
 const moveGapMs = 120;
 
@@ -11,12 +9,6 @@ let output: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 let lastMoveAt = -Infinity;
 let hasLaunched = false;
-
-export function readSoundStyle(): SoundStyle {
-  if (typeof window === "undefined") return "silent";
-  const value = new URLSearchParams(window.location.search).get("sounds");
-  return value === "ticks" || value === "arcade" ? value : "silent";
-}
 
 export function subscribeSound(listener: () => void) {
   listeners.add(listener);
@@ -48,9 +40,9 @@ export function takeLaunched() {
   return launched;
 }
 
-export function playShelfSound(style: SoundStyle, sound: ShelfSound) {
+export function playShelfSound(sound: ShelfSound) {
   if (sound === "launch") hasLaunched = true;
-  if (style === "silent" || !isSoundOn()) return;
+  if (!isSoundOn()) return;
   if (sound === "move") {
     const now = performance.now();
     if (now - lastMoveAt < moveGapMs) return;
@@ -59,8 +51,7 @@ export function playShelfSound(style: SoundStyle, sound: ShelfSound) {
   const ctx = ensureContext();
   if (!ctx || !output) return;
   const at = ctx.currentTime + 0.005;
-  const palette = style === "ticks" ? ticks : arcade;
-  palette[sound](ctx, output, at);
+  voices[sound](ctx, output, at);
 }
 
 function ensureContext() {
@@ -145,46 +136,7 @@ function click(
   source.stop(at + 0.03);
 }
 
-const ticks: Record<ShelfSound, Voice> = {
-  move: (ctx, out, at) =>
-    tone(ctx, out, {
-      type: "triangle",
-      from: 1600,
-      at,
-      length: 0.025,
-      volume: 0.08,
-    }),
-  select: (ctx, out, at) =>
-    tone(ctx, out, {
-      type: "sine",
-      from: 990,
-      to: 740,
-      at,
-      length: 0.06,
-      volume: 0.14,
-    }),
-  launch: (ctx, out, at) => {
-    tone(ctx, out, { type: "sine", from: 740, at, length: 0.09, volume: 0.12 });
-    tone(ctx, out, {
-      type: "sine",
-      from: 1110,
-      at: at + 0.04,
-      length: 0.09,
-      volume: 0.1,
-    });
-  },
-  back: (ctx, out, at) =>
-    tone(ctx, out, {
-      type: "sine",
-      from: 740,
-      to: 520,
-      at,
-      length: 0.07,
-      volume: 0.12,
-    }),
-};
-
-const arcade: Record<ShelfSound, Voice> = {
+const voices: Record<ShelfSound, Voice> = {
   move: (ctx, out, at) =>
     tone(ctx, out, {
       type: "square",
@@ -214,7 +166,7 @@ const arcade: Record<ShelfSound, Voice> = {
       to: 70,
       at,
       length: 0.08,
-      volume: 0.35,
+      volume: 0.22,
     });
     for (const [index, note] of [523, 659, 784, 1047].entries()) {
       tone(ctx, out, {

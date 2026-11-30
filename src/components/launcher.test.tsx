@@ -186,6 +186,7 @@ it("leaves the shelf buttons out of the tab order", async () => {
 
   await user.tab();
   await user.tab();
+  await user.tab();
   expect(cartridges()).toContain(document.activeElement);
 });
 
@@ -193,4 +194,22 @@ it("says so when there are no experiments", () => {
   render(<Launcher experiments={[]} />);
   expect(screen.getByText("No experiments yet.")).not.toBeNull();
   expect(screen.queryByRole("toolbar")).toBeNull();
+});
+
+it("starts with sound off and remembers turning it on", async () => {
+  const user = userEvent.setup();
+  window.localStorage.clear();
+  render(<Launcher experiments={experiments} />);
+  const sound = screen.getByRole("button", { name: "Sound" });
+
+  expect(sound.getAttribute("aria-pressed")).toBe("false");
+  await user.click(sound);
+  expect(sound.getAttribute("aria-pressed")).toBe("true");
+  cleanup();
+
+  render(<Launcher experiments={experiments} />);
+  expect(
+    screen.getByRole("button", { name: "Sound" }).getAttribute("aria-pressed"),
+  ).toBe("true");
+  window.localStorage.clear();
 });
