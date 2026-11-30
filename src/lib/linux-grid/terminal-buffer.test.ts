@@ -137,4 +137,39 @@ describe("createTerminalBuffer", () => {
       "shell",
     ]);
   });
+
+  it("clears in place when nothing scrolled since the last clear", () => {
+    const buffer = createTerminalBuffer();
+    for (let i = 0; i < 30; i += 1) buffer.writeText(`line ${i}\r\n`);
+    buffer.writeText("\x1b[H\x1b[J~% top\r\nframe 1");
+    const rowsAfterFirstClear = buffer.getRowCount();
+
+    buffer.writeText("\x1b[H\x1b[Jframe 2");
+    expect(buffer.getRowCount()).toBe(rowsAfterFirstClear);
+    const screen = buffer
+      .getSnapshot()
+      .rows.slice(-TERMINAL_SCREEN_ROWS)
+      .map((row) => row.chars.trimEnd());
+    expect(screen[0]).toBe("frame 2");
+    expect(screen.slice(1).every((line) => line === "")).toBe(true);
+    expect(buffer.getRowText(29)).toBe("line 29");
+  });
+
+  it("keeps the screen and scrollback on CSI 3J", () => {
+    const buffer = createTerminalBuffer();
+    buffer.writeText("one\r\ntwo\r\n");
+    buffer.writeText("\x1b[3J");
+
+    expect(buffer.getRowCount()).toBe(3);
+    expect(buffer.getRowText(1)).toBe("two");
+  });
+
+  it("does not take output with a percentage for a prompt", () => {
+    const buffer = createTerminalBuffer();
+    buffer.writeText("50% done\r\n");
+    const snapshot = buffer.getSnapshot();
+
+    expect(snapshot.dmesg[0]?.kind).toBe("kernel");
+    expect(snapshot.rows[0]?.tones.slice(0, 3)).toBe("000");
+  });
 });

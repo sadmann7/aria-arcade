@@ -5,7 +5,10 @@ import * as React from "react";
 
 import type { LinuxVmHandle, VmRuntimeKind } from "@/lib/linux-grid/demo-shell";
 
-import { describeCommandOutput } from "@/lib/linux-grid/output-announcement";
+import {
+  describeCommandOutput,
+  nextOutputMark,
+} from "@/lib/linux-grid/output-announcement";
 import {
   createTerminalBuffer,
   type TerminalSnapshot,
@@ -74,9 +77,7 @@ export function useLinuxVm(): LinuxVmState {
       const { dmesg } = buffer.getSnapshot();
       const message = describeCommandOutput(dmesg, mark);
       if (message) announce(message);
-      const lastLine = dmesg.at(-1);
-      commandLineIdRef.current =
-        !lastLine || lastLine.kind === "shell" ? null : lastLine.id;
+      commandLineIdRef.current = nextOutputMark(dmesg, buffer.getNextLineId());
     };
 
     const flush = () => {

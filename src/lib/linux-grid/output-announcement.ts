@@ -1,4 +1,4 @@
-import type { DmesgEntry } from "./terminal-buffer";
+import { type DmesgEntry, isBarePrompt } from "./terminal-buffer";
 
 const MAX_ANNOUNCED_LINES = 4;
 
@@ -16,4 +16,11 @@ export function describeCommandOutput(
     `${output.length} lines of output, ending with:`,
     ...output.slice(-MAX_ANNOUNCED_LINES),
   ].join("\n");
+}
+
+export function nextOutputMark(
+  lines: DmesgEntry[],
+  nextLineId: number,
+): number | null {
+  return isBarePrompt(lines.at(-1)?.text ?? "") ? null : nextLineId - 1;
 }

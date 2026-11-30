@@ -25,8 +25,13 @@ export interface TerminalSnapshot {
   hasShellPrompt: boolean;
 }
 
-const PROMPT_PATTERN = /^(?:\S+%|~ #) /;
-const BARE_PROMPT_PATTERN = /^(?:\S+%|~ #)$/;
+const PROMPT = String.raw`(?:~|\/|[\w.-]*[a-z_][\w.-]*)%|~ #`;
+const PROMPT_PATTERN = new RegExp(`^(?:${PROMPT}) `, "i");
+const BARE_PROMPT_PATTERN = new RegExp(`^(?:${PROMPT})$`, "i");
+
+export function isBarePrompt(line: string) {
+  return BARE_PROMPT_PATTERN.test(line.trim());
+}
 
 type ParserState = "normal" | "esc" | "csi";
 
@@ -131,10 +136,13 @@ export function createTerminalBuffer(
   let nextDmesgId = 1;
   let pendingLine = "";
   let cachedSnapshot: TerminalSnapshot | null = null;
+  let rowsAdded = 0;
+  let freshScreenAt: number | null = null;
 
   const ensureRow = (index: number) => {
     while (rows.length <= index) {
       rows.push(createBlankRow());
+      rowsAdded += 1;
     }
     if (rows.length > maxRows) {
       const drop = rows.length - maxRows;
@@ -179,7 +187,14 @@ export function createTerminalBuffer(
     if (pendingLine.trim()) pushDmesgLine(pendingLine);
     pendingLine = "";
     const screenRow = cursorRow - screenBaseRow();
-    ensureRow(rows.length + TERMINAL_SCREEN_ROWS - 1);
+    if (freshScreenAt === rowsAdded) {
+      for (let row = screenBaseRow(); row < rows.length; row += 1) {
+        clearRow(rows[row], 0);
+      }
+    } else {
+      ensureRow(rows.length + TERMINAL_SCREEN_ROWS - 1);
+      freshScreenAt = rowsAdded;
+    }
     cursorRow = screenBaseRow() + Math.max(0, screenRow);
   };
 
@@ -214,7 +229,7 @@ export function createTerminalBuffer(
 
     if (command === "J") {
       const isAtHome = cursorRow === screenBaseRow() && cursorCol === 0;
-      if (first === 2 || first === 3 || (first === 0 && isAtHome)) {
+      if (first === 2 || (first === 0 && isAtHome)) {
         startFreshScreen();
         return;
       }
@@ -363,6 +378,7 @@ export function createTerminalBuffer(
     nextDmesgId = 1;
     pendingLine = "";
     cachedSnapshot = null;
+    freshScreenAt = null;
   };
 
   const readCell = (row: number, col: number) => {
