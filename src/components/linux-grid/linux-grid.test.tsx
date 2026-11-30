@@ -574,6 +574,43 @@ it("keeps a mounted tabindex=0 cell when selectRange targets an off-screen row v
   });
 });
 
+it("refuses terminal cells outside the grid instead of clamping them", async () => {
+  render(<LinuxGrid />);
+  await waitForDemoBoot();
+
+  const grid = screen.getByRole("grid", {
+    name: "Linux terminal screen grid",
+  });
+  const rows = Number(grid.getAttribute("aria-rowcount"));
+  const columns = Number(grid.getAttribute("aria-colcount"));
+  const outside = `The terminal has rows 0 to ${rows - 1} and columns 0 to ${columns - 1}, so it has no cell at row 9999, column 9999.`;
+
+  const range = await testAgent.act({
+    steps: [
+      {
+        ref: "Linux terminal screen grid",
+        action: "selectRange",
+        args: [0, 0, 9999, 9999],
+      },
+    ],
+  });
+  expect(range.ok).toBe(false);
+  expect(range.error?.message).toBe(outside);
+  expect(grid.querySelector('[aria-selected="true"]')).toBeNull();
+
+  const focus = await testAgent.act({
+    steps: [
+      {
+        ref: "Linux terminal screen grid",
+        action: "focusCell",
+        args: [{ row: 9999, col: 9999 }],
+      },
+    ],
+  });
+  expect(focus.ok).toBe(false);
+  expect(focus.error?.message).toBe(outside);
+});
+
 it("resets terminal stick-to-bottom and hides Jump to bottom after Reboot Linux", async () => {
   const user = userEvent.setup();
   render(<LinuxGrid />);

@@ -223,6 +223,12 @@ describe("TraceWorkbench", () => {
         steps: [{ ref: "Span waterfall", action: "setValue", args: [value] }],
       });
       expect(result.ok).toBe(false);
+      expect(result.error?.message).toMatch(
+        new RegExp(
+          `^No span "${value}" in the span waterfall\\. Spans it shows: [^.]*payments-charge`,
+        ),
+      );
+      expect(result.error?.message).not.toMatch(/refused/);
     }
     expect(
       screen.getByRole("heading", { name: "payments.captureIntent" }),
@@ -247,7 +253,7 @@ describe("TraceWorkbench", () => {
       ],
     });
     expect(result.ok).toBe(false);
-    expect(result.error?.message).toMatch(/didn't take/);
+    expect(result.error?.message).toMatch(/^No span "zzz-unknown"/);
     expect(
       screen.getByRole("heading", { name: "payments.captureIntent" }),
     ).toBeDefined();

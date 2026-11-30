@@ -41,6 +41,10 @@ interface TimelineBarState {
   isResizing: boolean;
 }
 
+function spanName(span: EditableSpanItem) {
+  return `${span.controlLabel} span at ${formatSpanWindow(span.start, span.end)}`;
+}
+
 export const timelineSpans = definePrimitive({
   name: "timeline-spans",
   options: {
@@ -80,35 +84,80 @@ export const timelineSpans = definePrimitive({
     }
 
     function findSpan(id: unknown) {
-      return context.store.get().spans.find((item) => item.id === id);
+      const all = context.store.get().spans;
+      const span = all.find((item) => item.id === id);
+      if (!span) {
+        throw new Error(
+          `No span "${String(id)}" in the ghost span editor. Spans: ${all.map((item) => item.id).join(", ")}.`,
+        );
+      }
+      return span;
+    }
+
+    function toDelta(action: string, input: unknown) {
+      if (typeof input !== "number" || !Number.isFinite(input)) {
+        throw new Error(
+          `${action} takes milliseconds as a number, like 400 or -400, not ${JSON.stringify(input) ?? "nothing"}.`,
+        );
+      }
+      return input;
+    }
+
+    function update(span: EditableSpanItem, next: Partial<EditableSpanItem>) {
+      if (!spans.update(span.id, next)) {
+        throw new Error(`The ${spanName(span)} didn't change.`);
+      }
     }
 
     return {
       spans,
       moveSpan: (id: string, deltaMs: number) => {
-        if (typeof deltaMs !== "number" || !Number.isFinite(deltaMs)) {
-          return false;
-        }
         const current = findSpan(id);
-        if (!current) return false;
-        const next = shiftSpanBounds(current, deltaMs);
-        if (next.start === current.start) return false;
-        return spans.update(id, next);
+        const delta = toDelta("moveSpan", deltaMs);
+        const next = shiftSpanBounds(current, delta);
+        const moved = next.start - current.start;
+        if (moved === 0) {
+          throw new Error(
+            delta > 0 && current.end >= LOOP_DURATION_MS
+              ? `The ${spanName(current)} can't move later: it already ends with the loop.`
+              : delta < 0 && current.start <= 0
+                ? `The ${spanName(current)} can't move earlier: it already starts with the loop.`
+                : `Spans move in steps of ${SPAN_STEP_MS} ms, so ${delta} ms leaves the ${spanName(current)} where it is.`,
+          );
+        }
+        update(current, next);
+        if (moved === delta) return true;
+        return `Moved the ${spanName(current)} by ${moved} ms, not ${delta}: ${
+          next.end >= LOOP_DURATION_MS || next.start <= 0
+            ? `the loop is ${LOOP_DURATION_MS} ms long`
+            : `spans move in steps of ${SPAN_STEP_MS} ms`
+        }. It runs ${formatSpanWindow(next.start, next.end)} now.`;
       },
       resizeSpan: (id: string, deltaEndMs: number) => {
-        if (typeof deltaEndMs !== "number" || !Number.isFinite(deltaEndMs)) {
-          return false;
-        }
         const current = findSpan(id);
-        if (!current) return false;
-        const next = resizeSpanBounds(current, deltaEndMs);
-        if (next.end === current.end) return false;
-        return spans.update(id, { end: next.end });
+        const delta = toDelta("resizeSpan", deltaEndMs);
+        const next = resizeSpanBounds(current, delta);
+        const grown = next.end - current.end;
+        if (grown === 0) {
+          throw new Error(
+            delta > 0 && current.end >= LOOP_DURATION_MS
+              ? `The ${spanName(current)} can't get longer: it already ends with the loop.`
+              : delta < 0 && current.end - current.start <= MIN_SPAN_MS
+                ? `The ${spanName(current)} can't get shorter: ${MIN_SPAN_MS} ms is the shortest a span can be.`
+                : `Spans change in steps of ${SPAN_STEP_MS} ms, so ${delta} ms leaves the ${spanName(current)} as it is.`,
+          );
+        }
+        update(current, { end: next.end });
+        if (grown === delta) return true;
+        return `Changed the ${spanName(current)} by ${grown} ms, not ${delta}: ${
+          next.end >= LOOP_DURATION_MS
+            ? `the loop is ${LOOP_DURATION_MS} ms long`
+            : next.end - next.start <= MIN_SPAN_MS
+              ? `${MIN_SPAN_MS} ms is the shortest a span can be`
+              : `spans change in steps of ${SPAN_STEP_MS} ms`
+        }. It runs ${formatSpanWindow(next.start, next.end)} now.`;
       },
-      removeSpan: (id: string) => {
-        if (typeof id !== "string") return false;
-        return spans.remove(id);
-      },
+      removeSpan: (id: string) => spans.remove(findSpan(id).id),
       cancel: () => spans.cancel(),
     };
   },

@@ -40,11 +40,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import {
-  hasWebMcp,
-  registerTraceAgent,
-  setTraceSpans,
-} from "@/lib/trace-workbench/agent";
+import { hasWebMcp, registerTraceAgent } from "@/lib/trace-workbench/agent";
 import {
   type DatasetKind,
   filterSpans,
@@ -157,8 +153,6 @@ export function TraceWorkbench() {
   const flatFiltered = flattenSpans(filteredSpans);
   const spanById = new Map(flatFiltered.map((span) => [span.value, span]));
 
-  const spanValues = flatFiltered.map((span) => span.value).join(" ");
-
   const isWebMcp = React.useSyncExternalStore(
     subscribeToNothing,
     hasWebMcp,
@@ -166,7 +160,6 @@ export function TraceWorkbench() {
   );
 
   React.useEffect(registerTraceAgent, []);
-  React.useEffect(() => setTraceSpans(spanValues.split(" ")), [spanValues]);
 
   const activeSpan =
     (selectedSpanId ? spanById.get(selectedSpanId) : undefined) ??

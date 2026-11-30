@@ -337,7 +337,7 @@ export function usePopoverHellGame({
     const status = gameRef.current.status;
     if (status === "paused" || status === "over") return;
     if (status === "ready") launch();
-    arenaController.moveDirection(direction);
+    arenaController.nudge(direction);
   }
 
   function onSoundChange(pressed: boolean) {

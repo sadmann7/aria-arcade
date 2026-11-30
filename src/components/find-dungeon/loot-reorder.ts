@@ -15,6 +15,7 @@ import {
 import {
   BRANCH_ROOM_LOOT,
   BRANCH_SATCHEL,
+  getLootParent,
   normalizeLootRows,
 } from "@/lib/find-dungeon/dungeon";
 
@@ -28,8 +29,9 @@ export interface LootReorderController {
   keydown: (event: KeyboardEvent, key: string) => boolean;
   clearGrabSilently: () => void;
   move: (key: string, before: string | null, depth: number) => boolean;
-  lootToSatchel: (key: string) => boolean;
-  returnToFloor: (key: string) => boolean;
+  pack: (key: string) => boolean;
+  lootToSatchel: (key: string) => boolean | string;
+  returnToFloor: (key: string) => boolean | string;
 }
 
 interface LootReorderOptions {
@@ -166,6 +168,66 @@ export const lootReorder = definePrimitive({
       }
     }
 
+    function itemLabel(key: string) {
+      return context.options().labels?.[key] ?? key;
+    }
+
+    function checkItem(key: unknown) {
+      const items = context.store
+        .get()
+        .rows.filter((row) => row.depth > 0)
+        .map((row) => row.key);
+      if (typeof key !== "string" || !items.includes(key)) {
+        throw new Error(
+          `No item "${String(key)}" in the satchel organizer. Items: ${items.join(", ")}.`,
+        );
+      }
+      if (context.options().disabledKeys?.includes(key)) {
+        throw new Error(`${itemLabel(key)} can't be moved.`);
+      }
+      return key;
+    }
+
+    function moveItem(key: unknown, before: unknown, depth: unknown) {
+      const item = checkItem(key);
+      const keys = context.store.get().rows.map((row) => row.key);
+      if (
+        before !== null &&
+        (typeof before !== "string" || !keys.includes(before))
+      ) {
+        throw new Error(
+          `move takes the row to put ${itemLabel(item)} before, or null for the end, not ${JSON.stringify(before)}. Rows: ${keys.join(", ")}.`,
+        );
+      }
+      if (depth !== 1) {
+        throw new Error(
+          `move takes depth 1, since items sit inside Room loot or Satchel, not ${JSON.stringify(depth)}.`,
+        );
+      }
+      if (!runImperativeMove(item, before, depth)) {
+        throw new Error(`${itemLabel(item)} is already there.`);
+      }
+      return true;
+    }
+
+    function moveToBranch(key: unknown, branch: string) {
+      const item = checkItem(key);
+      const place = branch === BRANCH_SATCHEL ? "the satchel" : "the room";
+      if (getLootParent(context.store.get().rows, item) === branch) {
+        return `${itemLabel(item)} is already in ${place}, so nothing changed.`;
+      }
+      if (
+        !runImperativeMove(
+          item,
+          branch === BRANCH_SATCHEL ? null : BRANCH_SATCHEL,
+          1,
+        )
+      ) {
+        throw new Error(`${itemLabel(item)} didn't move to ${place}.`);
+      }
+      return true;
+    }
+
     const controllerApi: LootReorderController = {
       reorder,
       clearGrabSilently,
@@ -189,9 +251,10 @@ export const lootReorder = definePrimitive({
         }
         return reorder.keydown(event, key);
       },
-      move: (key, before, depth) => runImperativeMove(key, before, depth),
-      lootToSatchel: (key) => runImperativeMove(key, null, 1),
-      returnToFloor: (key) => runImperativeMove(key, BRANCH_SATCHEL, 1),
+      move: moveItem,
+      pack: (key) => runImperativeMove(key, null, 1),
+      lootToSatchel: (key) => moveToBranch(key, BRANCH_SATCHEL),
+      returnToFloor: (key) => moveToBranch(key, BRANCH_ROOM_LOOT),
     };
     return controllerApi;
   },
