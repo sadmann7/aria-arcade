@@ -345,17 +345,7 @@ export const terminalGrid = definePrimitive({
       if (!selected) emitSelection();
       revealCell(anchor);
       context.options().virtualizer.refresh();
-      if (selected) return true;
-      const held = context.store.get().range;
-      if (
-        held?.anchor.row === anchor.row &&
-        held.anchor.col === anchor.col &&
-        held.end.row === end.row &&
-        held.end.col === end.col
-      ) {
-        return "That range is already selected, so nothing changed.";
-      }
-      throw new Error("selectRange didn't take: the selection is unchanged.");
+      return selected || "That range is already selected, so nothing changed.";
     };
 
     const clearSelection = () => range.select(null, { reason: "imperative" });

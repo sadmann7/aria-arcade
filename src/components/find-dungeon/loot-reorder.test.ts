@@ -108,6 +108,9 @@ describe("lootReorder agent actions", () => {
       expect(instance.api.lootToSatchel("item:obsidian-key")).toBe(
         "Obsidian Key is already in the satchel, so nothing changed.",
       );
+      expect(instance.api.move("item:obsidian-key", null, 1)).toBe(
+        "Obsidian Key is already there, so nothing changed.",
+      );
       expect(changes).toEqual([]);
       expect(instance.api.returnToFloor("item:obsidian-key")).toBe(true);
       expect(changes).toHaveLength(1);

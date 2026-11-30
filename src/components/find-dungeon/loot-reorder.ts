@@ -28,7 +28,7 @@ export interface LootReorderController {
   reorder: TreeReorder;
   keydown: (event: KeyboardEvent, key: string) => boolean;
   clearGrabSilently: () => void;
-  move: (key: string, before: string | null, depth: number) => boolean;
+  move: (key: string, before: string | null, depth: number) => true | string;
   pack: (key: string) => boolean;
   lootToSatchel: (key: string) => boolean | string;
   returnToFloor: (key: string) => boolean | string;
@@ -211,6 +211,10 @@ export const lootReorder = definePrimitive({
         throw new Error(
           `move takes depth 1, since items sit inside Room loot or Satchel, not ${JSON.stringify(depth)}.`,
         );
+      }
+      const at = keys.indexOf(item);
+      if (before === item || before === (keys[at + 1] ?? null)) {
+        return `${itemLabel(item)} is already there, so nothing changed.`;
       }
       if (!runImperativeMove(item, before, depth)) {
         throw new Error(
