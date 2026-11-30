@@ -7,7 +7,11 @@ interface StickToBottomOptions {
   contentKey: string | number;
   threshold: number;
   onContentChange?: () => void;
-  scrollToEnd?: () => void;
+  getStickTop?: (el: HTMLElement) => number;
+}
+
+function getScrollBottom(el: HTMLElement) {
+  return el.scrollHeight - el.clientHeight;
 }
 
 export function useStickToBottom<T extends HTMLElement>({
@@ -15,7 +19,7 @@ export function useStickToBottom<T extends HTMLElement>({
   contentKey,
   threshold,
   onContentChange,
-  scrollToEnd,
+  getStickTop = getScrollBottom,
 }: StickToBottomOptions) {
   const ref = React.useRef<T | null>(null);
   const isStuckRef = React.useRef(true);
@@ -25,9 +29,8 @@ export function useStickToBottom<T extends HTMLElement>({
 
   const scrollToBottom = () => {
     isAutoScrollingRef.current = true;
-    scrollToEnd?.();
     const el = ref.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el) el.scrollTop = getStickTop(el);
     if (releaseFrameRef.current !== null) {
       cancelAnimationFrame(releaseFrameRef.current);
     }
@@ -64,8 +67,7 @@ export function useStickToBottom<T extends HTMLElement>({
   const handleScroll = (event: React.UIEvent<T>) => {
     if (isAutoScrollingRef.current) return null;
     const el = event.currentTarget;
-    const isNearBottom =
-      el.scrollHeight - el.scrollTop - el.clientHeight <= threshold;
+    const isNearBottom = getStickTop(el) - el.scrollTop <= threshold;
     isStuckRef.current = isNearBottom;
     return isNearBottom;
   };

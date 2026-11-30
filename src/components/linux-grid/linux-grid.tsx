@@ -44,7 +44,7 @@ import { TERMINAL_ROW_HEIGHT, TerminalWindow } from "./terminal-window";
 const KEY_HINTS = [
   { key: "Arrows", caps: ["↑", "↓", "←", "→"], hint: "Grid cells" },
   { key: "Drag", caps: ["Drag"], hint: "Select block" },
-  { key: "Shift + Click", caps: ["Shift", "Click"], hint: "Extend block" },
+  { key: "Shift + Click", caps: ["Shift", "Click"], hint: "Extend" },
   { key: "Copy", caps: ["Ctrl", "C"], hint: "cellsToText" },
   { key: "Shell mode", caps: ["i", "Enter"], hint: "Shell input" },
   { key: "Escape", caps: ["Esc"], hint: "Exit shell" },

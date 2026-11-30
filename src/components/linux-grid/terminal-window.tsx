@@ -11,6 +11,7 @@ import * as React from "react";
 import { useStickToBottom } from "@/hooks/linux-grid/use-stick-to-bottom";
 import {
   TERMINAL_COLS,
+  TERMINAL_SCREEN_ROWS,
   type TerminalRowData,
   type TerminalSnapshot,
 } from "@/lib/linux-grid/terminal-buffer";
@@ -31,6 +32,7 @@ import {
 } from "./terminal-grid-parts";
 
 export const TERMINAL_ROW_HEIGHT = 18;
+const SCREEN_PADDING = 6;
 
 const QUICK_COMMANDS = [
   { label: "uname -a", command: "uname -a" },
@@ -170,10 +172,15 @@ export function TerminalWindow({
     contentKey: `${snapshot.rowCount}:${snapshot.cursorRow}`,
     threshold: 36,
     onContentChange: () => virtualizer.refresh(),
-    scrollToEnd: () => {
-      virtualizer.scrollToIndex(
-        Math.min(snapshot.rowCount - 1, Math.max(0, snapshot.cursorRow)),
-        { align: "end" },
+    getStickTop: (el) => {
+      const screenTop =
+        Math.max(0, snapshot.rowCount - TERMINAL_SCREEN_ROWS) *
+        TERMINAL_ROW_HEIGHT;
+      const cursorBottom =
+        (snapshot.cursorRow + 1) * TERMINAL_ROW_HEIGHT + SCREEN_PADDING * 2;
+      return Math.min(
+        el.scrollHeight - el.clientHeight,
+        Math.max(screenTop, cursorBottom - el.clientHeight),
       );
     },
   });

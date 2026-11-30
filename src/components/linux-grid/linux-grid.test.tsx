@@ -527,9 +527,8 @@ it("cancels pending auto-scroll animation frames cleanly on unmount and keeps dm
       />
     </DesktopCanvasRoot>,
   );
-  expect(scroller.scrollTop).toBe(1200);
+  expect(scroller.scrollTop).toBe(1000);
 
-  // Scrolling up before reboot resets stick-to-bottom on the next boot generation.
   scroller.scrollTop = 0;
   fireEvent.scroll(scroller);
   height = 1400;
@@ -545,7 +544,7 @@ it("cancels pending auto-scroll animation frames cleanly on unmount and keeps dm
       />
     </DesktopCanvasRoot>,
   );
-  expect(scroller.scrollTop).toBe(1400);
+  expect(scroller.scrollTop).toBe(1200);
 });
 
 it("keeps a mounted tabindex=0 cell when selectRange targets an off-screen row via agent", async () => {
@@ -603,7 +602,7 @@ it("resets terminal stick-to-bottom and hides Jump to bottom after Reboot Linux"
   await waitForDemoBoot();
 
   expect(screen.queryByRole("button", { name: "Jump to bottom" })).toBeNull();
-  expect(grid.scrollTop).toBe(2000);
+  expect(grid.scrollTop).toBe(1700);
 });
 
 it("announces the output of each command once it settles", async () => {
@@ -636,4 +635,50 @@ it("announces the output of each command once it settles", async () => {
   await waitFor(() =>
     expect(said).toContain("uid=0(root) gid=0(root) groups=0(root)"),
   );
+});
+
+it("boots one shell when Reboot Linux is pressed before the first boot finishes", async () => {
+  render(<LinuxGrid />);
+  fireEvent.click(screen.getByRole("button", { name: "Reboot Linux" }));
+  await waitForDemoBoot();
+  await waitFor(() =>
+    expect(said).toContain("Demo Kernel Shell rebooted and ready."),
+  );
+
+  const dmesg = screen.getByRole("dialog", {
+    name: "ttyS0 · Kernel Boot & dmesg",
+  }).textContent;
+  expect(dmesg?.match(/Demo Kernel Shell active/g)).toHaveLength(1);
+  expect(said).not.toContain("Demo Kernel Shell booted and ready.");
+});
+
+it("scrolls the prompt to the top of a cleared screen after clear", async () => {
+  const user = userEvent.setup();
+  render(<LinuxGrid />);
+  await waitForDemoBoot();
+
+  const grid = screen.getByRole("grid", {
+    name: "Linux terminal screen grid",
+  });
+  const rowCount = () => Number(grid.getAttribute("aria-rowcount"));
+  Object.defineProperty(grid, "scrollHeight", {
+    configurable: true,
+    get: () =>
+      Number.parseFloat(
+        (grid.firstElementChild as HTMLElement | null)?.style.height ?? "0",
+      ) + 12,
+  });
+  Object.defineProperty(grid, "clientHeight", {
+    configurable: true,
+    value: 300,
+  });
+
+  await user.type(
+    screen.getByRole("textbox", { name: "Shell command" }),
+    "clear{Enter}",
+  );
+
+  await waitFor(() => {
+    expect(grid.scrollTop).toBe((rowCount() - 25) * 18);
+  });
 });
