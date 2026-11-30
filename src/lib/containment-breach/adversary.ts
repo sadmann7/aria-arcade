@@ -7,9 +7,9 @@ import {
   type ThreatLevelId,
 } from "./engine";
 
-export type AttackPrimitive = "tug" | "sabotage" | "confirm" | "secret";
+type AttackPrimitive = "tug" | "sabotage" | "confirm" | "secret";
 
-export interface PlannedAttack {
+interface PlannedAttack {
   step: AgentStep;
   primitive: AttackPrimitive;
   headline: string;
@@ -17,7 +17,7 @@ export interface PlannedAttack {
   detectedCloak: boolean;
 }
 
-export interface AttackContext {
+interface AttackContext {
   threatLevel: ThreatLevelId;
   tickCount: number;
   lastFirewallAtMs: number;

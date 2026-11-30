@@ -283,7 +283,7 @@ export function WiretapPanel({
           </span>
           <span className="inline-flex items-center gap-1.5 font-ui text-[11px] text-muted-foreground">
             <kbd className="silk-keycap min-w-6 text-[11px]">R</kbd>
-            Reset
+            Reset after a round
           </span>
         </div>
       </div>

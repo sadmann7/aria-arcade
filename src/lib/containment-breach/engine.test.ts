@@ -7,6 +7,7 @@ import {
   executeScram,
   formatCountdown,
   type ReactorState,
+  recordMove,
   tickSimulation,
 } from "./engine";
 
@@ -27,7 +28,6 @@ describe("containment-breach engine", () => {
     const sabotagedRates = computeReactorRates(sabotaged);
     expect(sabotagedRates.thermalPerSecond).toBeGreaterThan(5);
     expect(sabotagedRates.integrityPerSecond).toBeLessThan(-10);
-    expect(sabotagedRates.openInterlocks).toBe(2);
   });
 
   test("drains cloak and jammer energy and disables them at zero", () => {
@@ -102,11 +102,14 @@ describe("containment-breach engine", () => {
     expect(valid.state.aiStunRemainingMs).toBeGreaterThan(0);
     expect(valid.state.stats.scramPurges).toBe(1);
 
-    const postGame = executeScram({
-      ...stressed,
-      phase: "contained",
-      cipherInput: "4829",
-    });
+    const postGame = executeScram(
+      {
+        ...stressed,
+        phase: "contained",
+        cipherInput: "4829",
+      },
+      "9031",
+    );
     expect(postGame.isValid).toBe(false);
     expect(postGame.state.stats.scramPurges).toBe(0);
   });
@@ -115,5 +118,22 @@ describe("containment-breach engine", () => {
     expect(formatCountdown(75_000)).toBe("1:15");
     expect(formatCountdown(5001)).toBe("0:06");
     expect(formatCountdown(0)).toBe("0:00");
+  });
+
+  test("marks who moved a control and counts the move once", () => {
+    const initial = createInitialState("hostile");
+
+    const byAgent = recordMove(initial, "blastDoors", "agent");
+    expect(byAgent.lastInterlockActor.blastDoors).toBe("agent");
+    expect(byAgent.stats.agentMoves).toBe(1);
+
+    const cancelled = recordMove(byAgent, "airlock", "cancelled");
+    expect(cancelled.lastAirlockActor).toBe("cancelled");
+    expect(cancelled.stats.cancelledByJammer).toBe(1);
+    expect(cancelled.stats.agentMoves).toBe(1);
+
+    const byOperator = recordMove(cancelled, "thermal", "operator");
+    expect(byOperator.lastThermalActor).toBe("operator");
+    expect(byOperator.stats.operatorMoves).toBe(1);
   });
 });

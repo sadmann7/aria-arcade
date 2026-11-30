@@ -17,13 +17,8 @@ export function createSoundEngine(): SoundEngine {
   let isMuted = false;
 
   function ensureContext() {
-    if (isMuted || typeof window === "undefined") return null;
-    const AudioCtor =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtor) return null;
-    ctx ??= new AudioCtor();
+    if (isMuted || typeof AudioContext === "undefined") return null;
+    ctx ??= new AudioContext();
     if (ctx.state === "suspended") {
       void ctx.resume().catch(() => {});
     }
