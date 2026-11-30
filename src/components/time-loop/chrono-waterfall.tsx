@@ -158,8 +158,8 @@ export function ChronoWaterfall({
           </h2>
           <p className="font-mono text-[11px] text-muted-foreground">
             {selectedGhostSpan
-              ? `Editing ${selectedGhostSpan.controlLabel} (${formatSpanWindow(selectedGhostSpan.start, selectedGhostSpan.end)}) — drag the bar or its edges, or press [ ] and { }`
-              : "Drag Ghost bars to shift replay time, drag edges to resize, or press Enter on a span to edit it"}
+              ? `Editing ${selectedGhostSpan.controlLabel} (${formatSpanWindow(selectedGhostSpan.start, selectedGhostSpan.end)}) — drag it or press [ ] { }`
+              : "Drag Ghost bars or their edges, or press Enter on a span"}
           </p>
         </div>
 
@@ -241,7 +241,7 @@ export function ChronoWaterfall({
           getBarLabel={(item, { start, duration }) =>
             `${item.label}, starts at ${start}, lasts ${duration}`
           }
-          className="grid w-full min-w-[360px] grid-cols-[minmax(108px,1fr)_76px_minmax(176px,2.4fr)] text-xs sm:min-w-[440px] sm:grid-cols-[minmax(160px,1.1fr)_104px_minmax(220px,2.6fr)]"
+          className="grid w-full min-w-[296px] grid-cols-[minmax(88px,1fr)_64px_minmax(140px,2fr)] text-xs sm:min-w-[440px] sm:grid-cols-[minmax(160px,1.1fr)_104px_minmax(220px,2.6fr)]"
         >
           <WaterfallHeaderRow className="contents">
             <WaterfallColumnHeader className="border-b border-border px-2 py-1.5 text-left font-mono text-[11px] text-muted-foreground uppercase">

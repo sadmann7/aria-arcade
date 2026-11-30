@@ -1,15 +1,13 @@
 const KEY_HINTS = [
   { key: "R", cap: "R", hint: "Rewind & spawn ghost" },
   { key: "Space", cap: "Space", hint: "Play / pause loop" },
-  { key: "Control Z", cap: "Ctrl+Z", hint: "Undo / Redo timeline" },
-  { key: "Brackets", cap: "[ ]", hint: "Shift selected span" },
-  { key: "Braces", cap: "{ }", hint: "Trim / extend selected span" },
-  { key: "Arrow keys", cap: "↑ ↓ ← →", hint: "Move through Loop tracks" },
-  { key: "Enter", cap: "Enter", hint: "Edit a Ghost span" },
+  { key: "Control Z", cap: "Ctrl+Z", hint: "Undo / Redo" },
+  { key: "Brackets and braces", cap: "[ ] { }", hint: "Shift / trim span" },
+  { key: "Enter", cap: "Enter", hint: "Edit span on Loop tracks" },
   {
     key: "Arrow left, Arrow right, Shift, Delete",
     cap: "← → ⇧ Del",
-    hint: "Move, resize, remove the span",
+    hint: "Move, resize, remove",
   },
 ];
 
