@@ -155,7 +155,8 @@ describe("ShaderStudio", () => {
       const result = await agent.act({
         steps: [{ ref: "Pass hierarchy", action: "setChecked", args }],
       });
-      expect(result.steps?.[0]?.result, JSON.stringify(args)).toBe(false);
+      expect(result.ok, JSON.stringify(args)).toBe(false);
+      expect(result.error?.message).toMatch(/didn't take/);
     }
 
     expect(screen.getByText("Passes").nextElementSibling?.textContent).toBe(
