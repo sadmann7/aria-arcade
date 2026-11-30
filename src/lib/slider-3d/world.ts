@@ -1,7 +1,6 @@
 export type WallMaterialId = 1 | 2 | 3 | 4 | 5;
 
-export interface WallMaterialMeta {
-  id: WallMaterialId;
+interface WallMaterialMeta {
   name: string;
   hue: number;
   saturation: number;
@@ -9,20 +8,19 @@ export interface WallMaterialMeta {
   accentHue: number;
 }
 
-export interface WallWarp {
+interface WallWarp {
   bottomShift: number;
   topShift: number;
 }
 
-export interface RelicItem {
+interface RelicItem {
   id: string;
   name: string;
   x: number;
   y: number;
-  hint: string;
 }
 
-export interface PlayerPose {
+interface PlayerPose {
   x: number;
   y: number;
   angle: number;
@@ -61,7 +59,6 @@ export const WORLD_MAP: readonly (readonly number[])[] = [
 
 export const WALL_MATERIALS: Record<WallMaterialId, WallMaterialMeta> = {
   1: {
-    id: 1,
     name: "Obsidian stone",
     hue: 33,
     saturation: 18,
@@ -69,7 +66,6 @@ export const WALL_MATERIALS: Record<WallMaterialId, WallMaterialMeta> = {
     accentHue: 38,
   },
   2: {
-    id: 2,
     name: "Brass pillar",
     hue: 40,
     saturation: 48,
@@ -77,7 +73,6 @@ export const WALL_MATERIALS: Record<WallMaterialId, WallMaterialMeta> = {
     accentHue: 45,
   },
   3: {
-    id: 3,
     name: "Crimson vault",
     hue: 8,
     saturation: 62,
@@ -85,7 +80,6 @@ export const WALL_MATERIALS: Record<WallMaterialId, WallMaterialMeta> = {
     accentHue: 18,
   },
   4: {
-    id: 4,
     name: "Emerald bay",
     hue: 158,
     saturation: 52,
@@ -93,7 +87,6 @@ export const WALL_MATERIALS: Record<WallMaterialId, WallMaterialMeta> = {
     accentHue: 168,
   },
   5: {
-    id: 5,
     name: "Exit portal",
     hue: 46,
     saturation: 78,
@@ -108,28 +101,24 @@ export const RELICS: RelicItem[] = [
     name: "North Vault Core",
     x: 3.5,
     y: 2.5,
-    hint: "Sealed behind the crimson north vault — crush its wall sliders to enter.",
   },
   {
     id: "vault-east",
     name: "East Vault Prism",
     x: 13.5,
     y: 7.5,
-    hint: "Sealed inside the crimson east chamber — squish any crimson column open.",
   },
   {
     id: "emerald-hall",
     name: "Emerald Relay",
     x: 13.5,
     y: 2.5,
-    hint: "Guarded in the northeast emerald server bay.",
   },
   {
     id: "south-gallery",
     name: "Brass Astrolabe",
     x: 2.5,
     y: 13.5,
-    hint: "Resting in the southwest gallery.",
   },
 ];
 
@@ -139,12 +128,15 @@ export const START_POSE: PlayerPose = {
   angle: 0,
 };
 
-export const COLLAPSE_REMAINING_THRESHOLD = 0.35;
-export const CRAWL_LIFT_THRESHOLD = 0.45;
-export const MAX_TOTAL_SHIFT = 0.9;
-export const PLAYER_RADIUS = 0.24;
-export const RELIC_PICKUP_RADIUS = 0.72;
-export const PORTAL_EXIT_RADIUS = 1.15;
+const COLLAPSE_REMAINING_THRESHOLD = 0.35;
+const CRAWL_LIFT_THRESHOLD = 0.45;
+const MAX_TOTAL_SHIFT = 0.9;
+const PLAYER_RADIUS = 0.24;
+const RELIC_PICKUP_RADIUS = 0.72;
+const PORTAL_EXIT_RADIUS = 1.15;
+
+export const PORTAL_MATERIAL = 5;
+const PORTAL = { label: "Exit portal", x: 14.5, y: 1.5 };
 
 export function cellKey(mapX: number, mapY: number) {
   return `${mapX},${mapY}`;
@@ -180,7 +172,7 @@ export function isCellSolid(
 ) {
   const material = getCellMaterial(mapX, mapY);
   if (material === 0) return false;
-  if (isPerimeterCell(mapX, mapY) || material === 5) return true;
+  if (isPerimeterCell(mapX, mapY) || material === PORTAL_MATERIAL) return true;
   return !isWallCollapsed(warps[cellKey(mapX, mapY)]);
 }
 
@@ -195,7 +187,7 @@ export function createInitialWorld(): WorldState {
   };
 }
 
-export function baseWallRange(perpDist: number): [number, number] {
+function baseWallRange(perpDist: number): [number, number] {
   const half = clamp(46 / Math.max(perpDist, 0.35), 4, 50);
   return [50 - half, 50 + half];
 }
@@ -218,7 +210,7 @@ export function projectWallRange(
   return [bottom, top];
 }
 
-export function computeWarpFromRange(
+function computeWarpFromRange(
   perpDist: number,
   nextRange: [number, number],
 ): WallWarp {
@@ -248,17 +240,19 @@ export function applyWallWarp(
   nextRange: [number, number],
 ): {
   world: WorldState;
-  outcome: "bedrock" | "portal" | "bent" | "collapsed" | "restored";
+  outcome:
+    | "bedrock"
+    | "portal"
+    | "unchanged"
+    | "bent"
+    | "collapsed"
+    | "restored";
 } {
-  const material = getCellMaterial(mapX, mapY);
   if (isPerimeterCell(mapX, mapY)) {
     return { world, outcome: "bedrock" };
   }
-  if (material === 5) {
+  if (getCellMaterial(mapX, mapY) === PORTAL_MATERIAL) {
     return { world, outcome: "portal" };
-  }
-  if (material === 0) {
-    return { world, outcome: "bent" };
   }
 
   const key = cellKey(mapX, mapY);
@@ -266,6 +260,9 @@ export function applyWallWarp(
   const wasCollapsed = isWallCollapsed(prevWarp);
   const nextWarp = computeWarpFromRange(perpDist, nextRange);
   const isNowFlat = nextWarp.bottomShift < 0.03 && nextWarp.topShift < 0.03;
+  if (isNowFlat && prevWarp === undefined) {
+    return { world, outcome: "unchanged" };
+  }
 
   const nextWarps = { ...world.warps };
   if (isNowFlat) {
@@ -378,7 +375,7 @@ export function movePlayer(
   let hasEscaped = world.hasEscaped;
   let escapedNow = false;
   if (!hasEscaped && collectedRelics.length === RELICS.length) {
-    const portalDist = Math.hypot(nextX - 14.5, nextY - 1.5);
+    const portalDist = Math.hypot(nextX - PORTAL.x, nextY - PORTAL.y);
     if (portalDist <= PORTAL_EXIT_RADIUS) {
       hasEscaped = true;
       escapedNow = true;
@@ -397,6 +394,21 @@ export function movePlayer(
       hasEscaped,
     },
   };
+}
+
+export function describeMove({
+  pickedRelic,
+  escapedNow,
+  world,
+}: ReturnType<typeof movePlayer>) {
+  if (escapedNow) {
+    return `Labyrinth escaped! All ${RELICS.length} relics recovered.`;
+  }
+  if (!pickedRelic) return null;
+  const count = world.collectedRelics.length;
+  return count === RELICS.length
+    ? `Collected ${pickedRelic.name} (${count}/${RELICS.length}) — Exit portal unlocked!`
+    : `Collected ${pickedRelic.name} (${count}/${RELICS.length}).`;
 }
 
 export function turnPlayer(world: WorldState, deltaAngle: number): WorldState {
@@ -424,9 +436,9 @@ export function nearestObjective(world: WorldState): {
           x: relic.x,
           y: relic.y,
         }))
-      : [{ label: "Exit portal", x: 14.5, y: 1.5 }];
+      : [PORTAL];
 
-  let best = targets[0] ?? { label: "Exit portal", x: 14.5, y: 1.5 };
+  let best = PORTAL;
   let bestDist = Infinity;
   for (const target of targets) {
     const dist = Math.hypot(
