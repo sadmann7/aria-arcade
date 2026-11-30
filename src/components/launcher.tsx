@@ -50,21 +50,25 @@ export function Launcher({ experiments }: LauncherProps) {
     };
   }, []);
 
+  const placeRef = React.useRef<Place>(undefined);
+
   React.useLayoutEffect(() => {
-    const place = readPlace();
+    const place = takePlace();
     const index = experiments.findIndex(
       (experiment) => experiment.slug === place?.slug,
     );
     const shelf = shelfRef.current;
     if (!place || index === -1 || !shelf) return;
+    placeRef.current = place;
     shelf.scrollLeft = place.shelfScroll;
     const card = shelf.querySelectorAll<HTMLElement>("a[href]")[index];
+    card?.scrollIntoView({ block: "nearest", inline: "nearest" });
     card?.focus({ preventScroll: true });
   }, [experiments]);
 
   // Next.js scrolls a pushed route to the top in a parent layout effect, after this component's own.
   React.useEffect(() => {
-    const place = readPlace();
+    const place = placeRef.current;
     if (place) window.scrollTo({ top: place.pageScroll, behavior: "instant" });
   }, []);
 
@@ -262,12 +266,16 @@ const placeKey = "launcherPlace";
 
 let lastPlace: Place | undefined;
 
-function readPlace(): Place | undefined {
+function takePlace(): Place | undefined {
   const state: unknown = window.history.state;
+  let place = lastPlace;
+  lastPlace = undefined;
   if (state && typeof state === "object" && placeKey in state) {
-    return state[placeKey] as Place;
+    const { [placeKey]: saved, ...rest } = state;
+    place = saved as Place;
+    window.history.replaceState(rest, "");
   }
-  return lastPlace;
+  return place;
 }
 
 const browseSteps: Record<string, number> = {

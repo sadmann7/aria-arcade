@@ -13,6 +13,7 @@ beforeAll(() => {
     unobserve() {}
     disconnect() {}
   };
+  Element.prototype.scrollIntoView ??= () => {};
   window.matchMedia ??= () => ({ matches: false }) as unknown as MediaQueryList;
 });
 
@@ -150,7 +151,7 @@ it("puts focus back on the cartridge a history entry opened", () => {
     },
     "",
   );
-  window.scrollTo = vi.fn();
+  const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 
   render(<Launcher experiments={experiments} />);
   expect(document.activeElement).toBe(cartridges()[1]);
@@ -158,7 +159,8 @@ it("puts focus back on the cartridge a history entry opened", () => {
   expect(
     screen.getByRole("link", { name: `Play ${second.title}` }),
   ).toHaveProperty("pathname", `/${second.slug}`);
-  window.history.replaceState(null, "");
+  expect(window.history.state).not.toHaveProperty("launcherPlace");
+  scrollTo.mockRestore();
 });
 
 function layOutShelf(scrollLeft: number) {
