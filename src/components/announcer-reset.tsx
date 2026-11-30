@@ -1,5 +1,6 @@
 "use client";
 
+import { prepareAnnouncements } from "@ui-sdk/core";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 
@@ -8,12 +9,15 @@ export function AnnouncerReset() {
 
   // UI SDK's announce() keeps its live regions on <body>, outside React, so they outlive a route.
   React.useLayoutEffect(
-    () => () => {
-      for (const region of document.querySelectorAll(
-        "[data-ui-sdk-announcer]",
-      )) {
-        region.remove();
-      }
+    () => {
+      prepareAnnouncements(document);
+      return () => {
+        for (const region of document.querySelectorAll(
+          "[data-ui-sdk-announcer]",
+        )) {
+          region.remove();
+        }
+      };
     },
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
     [pathname],
