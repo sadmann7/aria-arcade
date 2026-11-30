@@ -50,6 +50,25 @@ const snakeEmpty: [number, number, number][] = [
 ];
 
 export const previews: Record<string, Preview> = {
+  "agent-advance": {
+    surface: violet,
+    behavior: "Agent bridge · Toolbar",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="26" y="4" width="52" height="36" fill={ink} />
+        <rect x="32" y="10" width="20" height="4" fill={emerald} />
+        <rect x="32" y="18" width="30" height="4" fill={ink} stroke={sky} />
+        <rect x="32" y="26" width="16" height="4" fill={emerald} />
+        <g fill={ink}>
+          <rect x="16" y="50" width="8" height="24" />
+          <rect x="8" y="58" width="24" height="8" />
+        </g>
+        <circle cx="76" cy="66" r="6" fill={amber} />
+        <circle cx="90" cy="58" r="6" fill={amber} />
+        <rect x="44" y="60" width="16" height="4" fill={ink} />
+      </svg>
+    ),
+  },
   "calendar-snake": {
     surface: "#c9c5d2",
     behavior: "Calendar grid · Selection",
@@ -70,6 +89,38 @@ export const previews: Record<string, Preview> = {
         <rect x="62" y="55" width="12" height="12" fill={pink} />
         <rect x="17" y="40" width="12" height="12" fill={amber} />
         <rect x="77" y="10" width="27" height="12" fill={red} />
+      </svg>
+    ),
+  },
+  "containment-breach": {
+    surface: red,
+    behavior: "createAgent · Hidden · Confirm",
+    art: (
+      <svg viewBox="0 0 104 80">
+        <rect x="6" y="8" width="92" height="10" fill={ink} />
+        <rect x="6" y="8" width="66" height="10" fill={amber} />
+        <rect x="68" y="4" width="8" height="18" fill={ink} />
+        <rect x="6" y="26" width="28" height="20" fill={ink} />
+        <rect
+          x="38"
+          y="26"
+          width="28"
+          height="20"
+          fill="none"
+          stroke={ink}
+          strokeWidth="2.5"
+          strokeDasharray="4 3"
+        />
+        <rect x="70" y="26" width="28" height="20" fill={ink} />
+        <rect x="19" y="32" width="10" height="8" fill={emerald} />
+        <rect x="75" y="32" width="10" height="8" fill={amber} />
+        <rect x="6" y="54" width="54" height="18" fill={ink} />
+        <rect x="12" y="60" width="8" height="6" fill={amber} />
+        <rect x="24" y="60" width="8" height="6" fill={amber} />
+        <rect x="36" y="60" width="8" height="6" fill={amber} />
+        <rect x="48" y="60" width="8" height="6" fill={amber} />
+        <rect x="66" y="54" width="32" height="18" fill={amber} />
+        <polygon points="82,58 90,69 74,69" fill={ink} />
       </svg>
     ),
   },
@@ -151,6 +202,57 @@ export const previews: Record<string, Preview> = {
           <rect x="36" y="66" width="12" height="10" />
           <rect x="68" y="66" width="12" height="10" fill={pink} />
         </g>
+      </svg>
+    ),
+  },
+  "slider-3d": {
+    surface: amber,
+    behavior: "Vertical Sliders · Raycaster",
+    art: (
+      <svg viewBox="0 0 104 80">
+        {[
+          [6, 6, 68, ink],
+          [16, 12, 56, ink],
+          [26, 18, 44, red],
+          [36, 22, 36, red],
+          [46, 26, 28, red],
+          [56, 26, 28, red],
+          [66, 22, 36, sky],
+          [76, 16, 48, ink],
+          [86, 10, 60, ink],
+        ].map(([x, y, h, fill]) => (
+          <g key={String(x)}>
+            <rect
+              x={Number(x) + 3}
+              y="2"
+              width="2"
+              height="76"
+              fill={ink}
+              fillOpacity="0.18"
+            />
+            <rect
+              x={Number(x)}
+              y={Number(y)}
+              width="8"
+              height={Number(h)}
+              fill={String(fill)}
+            />
+            <rect
+              x={Number(x) - 1}
+              y={Number(y) - 2}
+              width="10"
+              height="3.5"
+              fill={ink}
+            />
+            <rect
+              x={Number(x) - 1}
+              y={Number(y) + Number(h) - 1.5}
+              width="10"
+              height="3.5"
+              fill={ink}
+            />
+          </g>
+        ))}
       </svg>
     ),
   },
