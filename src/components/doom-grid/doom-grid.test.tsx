@@ -511,6 +511,7 @@ it("names the screen's cell for playing and announces only a chosen pause", asyn
     [...document.querySelectorAll("[aria-live]")]
       .map((region) => region.textContent)
       .join(" ");
+  await new Promise((resolve) => setTimeout(resolve, 200));
   for (const region of document.querySelectorAll("[aria-live]")) {
     region.textContent = "";
   }
