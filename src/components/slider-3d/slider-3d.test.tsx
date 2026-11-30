@@ -80,10 +80,16 @@ describe("Slider3D", () => {
       expect(labels, `${expected} missing from snapshot`).toContain(expected);
     }
 
+    const bend = await agent.act({
+      steps: [{ ref: "Column 24", action: "setValue", args: [[45, 55]] }],
+    });
+    expect(bend.ok, bend.error?.message).toBe(true);
+
     const crush = await agent.act({
       steps: [{ ref: "Column 24", action: "setValue", args: [[48, 52]] }],
     });
-    expect(crush.ok, crush.error?.message).toBe(true);
+    expect(crush.ok).toBe(false);
+    expect(crush.error?.message).toMatch(/took \[46,54\]/);
     expect(said.some((msg) => msg.includes("Collapsed crimson vault"))).toBe(
       true,
     );
