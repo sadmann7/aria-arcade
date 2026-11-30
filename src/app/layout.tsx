@@ -16,10 +16,11 @@ const geistMono = Geist_Mono({
 const fontVariables = [geist, geistMono].map((font) => font.variable).join(" ");
 
 export const metadata: Metadata = {
-  title: { default: "UI Combo", template: "%s · UI Combo" },
+  metadataBase: new URL("https://ui-arcade.com"),
+  title: { default: "UI Arcade", template: "%s · UI Arcade" },
   description:
     "Interfaces you can play with: browser tools, agent demos and toys, each on its own page.",
-  openGraph: { siteName: "UI Combo", type: "website" },
+  openGraph: { siteName: "UI Arcade", type: "website" },
   twitter: { card: "summary_large_image" },
 };
 

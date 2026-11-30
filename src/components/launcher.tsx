@@ -92,11 +92,11 @@ export function Launcher({ experiments }: LauncherProps) {
         <header className="flex items-center justify-between gap-6 border-b border-border pb-5">
           <p className="flex items-center gap-3 font-display text-[22px] leading-[26px] tracking-[-0.03em]">
             <Mark className="size-[30px] shrink-0" />
-            UI Combo
+            UI Arcade
           </p>
           <nav aria-label="Links" className="flex items-center gap-6">
             <a
-              href="https://github.com/sadmann7/ui-combo"
+              href="https://github.com/sadmann7/ui-arcade"
               className="font-ui text-sm leading-[18px] font-medium text-secondary-foreground hover:text-foreground"
             >
               GitHub
@@ -203,10 +203,10 @@ export function Launcher({ experiments }: LauncherProps) {
 
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
           <p className="font-ui text-sm leading-5 text-muted-foreground">
-            UI Combo · interfaces you can play with
+            UI Arcade · interfaces you can play with
           </p>
           <a
-            href="https://github.com/sadmann7/ui-combo"
+            href="https://github.com/sadmann7/ui-arcade"
             className="font-ui text-sm leading-5 font-medium text-muted-foreground hover:text-foreground"
           >
             GitHub

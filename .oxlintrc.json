@@ -92,8 +92,8 @@
     "unicorn/no-array-sort": "off",
     "unicorn/catch-error-name": ["warn", { "name": "error" }],
     "unicorn/require-post-message-target-origin": "off",
-    "ui-combo/comment-style": "error",
-    "ui-combo/no-low-value-comments": "error"
+    "ui-arcade/comment-style": "error",
+    "ui-arcade/no-low-value-comments": "error"
   },
   "overrides": [
     {
