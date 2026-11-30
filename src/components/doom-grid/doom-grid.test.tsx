@@ -393,7 +393,7 @@ function stubCanvas() {
   };
 }
 
-it("paints each cell with fillRect without WebGL 2", async () => {
+it("paints each row of matching cells with one fillRect without WebGL 2", async () => {
   const { fills, nextFrame } = stubCanvas();
   render(<DoomGrid />);
   const canvas = document.querySelector("canvas");
@@ -402,15 +402,15 @@ it("paints each cell with fillRect without WebGL 2", async () => {
   expect(canvas?.getAttribute("aria-hidden")).toBe("true");
   nextFrame();
   await sendFrame(0x102030, 1);
-  expect(fills[0]).toHaveLength(64_000);
+  expect(fills[0]).toHaveLength(200);
   expect(fills[0]?.[0]).toEqual({
     x: 0,
     y: 0,
-    width: 1,
+    width: 320,
     height: 1,
     style: "rgb(16 32 48)",
   });
-  expect(fills[0]?.at(-1)).toMatchObject({ x: 319, y: 199 });
+  expect(fills[0]?.at(-1)).toMatchObject({ x: 0, y: 199, width: 320 });
 
   nextFrame();
   await sendFrame(0x102030, 2);
@@ -418,13 +418,16 @@ it("paints each cell with fillRect without WebGL 2", async () => {
   vi.restoreAllMocks();
 });
 
-it("repaints only the cells that changed", async () => {
+it("repaints only the cells that changed, a run of one color at a time", async () => {
   const { fills, nextFrame } = stubCanvas();
   render(<DoomGrid />);
   nextFrame();
   await sendFrame(0x080808, 1);
   const colors = new Int32Array(64_000).fill(0x080808);
   colors[320 * 40 + 7] = 0xf8f8f8;
+  colors[320 * 40 + 8] = 0xf8f8f8;
+  colors[320 * 40 + 9] = 0x101010;
+  colors[320 * 40 + 11] = 0x101010;
   colors[320 * 41 + 9] = 0xf8f8f8;
   nextFrame();
   act(() =>
@@ -436,10 +439,49 @@ it("repaints only the cells that changed", async () => {
       engineFrame: 2,
     }),
   );
-  await vi.waitFor(() => expect(fills[1]).toHaveLength(2));
+  await vi.waitFor(() => expect(fills[1]).toHaveLength(4));
   expect(fills[1]).toEqual([
-    { x: 7, y: 40, width: 1, height: 1, style: "rgb(248 248 248)" },
+    { x: 7, y: 40, width: 2, height: 1, style: "rgb(248 248 248)" },
+    { x: 9, y: 40, width: 1, height: 1, style: "rgb(16 16 16)" },
+    { x: 11, y: 40, width: 1, height: 1, style: "rgb(16 16 16)" },
     { x: 9, y: 41, width: 1, height: 1, style: "rgb(248 248 248)" },
+  ]);
+  vi.restoreAllMocks();
+});
+
+it("ends a run at the last cell that changed this frame", async () => {
+  const { fills, nextFrame } = stubCanvas();
+  render(<DoomGrid />);
+  nextFrame();
+  await sendFrame(0x080808, 1);
+  const colors = new Int32Array(64_000).fill(0x080808);
+  colors[320 * 40 + 7] = 0xf8f8f8;
+  colors[320 * 40 + 8] = 0x101010;
+  nextFrame();
+  act(() =>
+    reply({
+      type: "frame",
+      buffer: colors.slice().buffer,
+      columns: 320,
+      rows: 200,
+      engineFrame: 2,
+    }),
+  );
+  await vi.waitFor(() => expect(fills[1]).toHaveLength(2));
+  colors[320 * 40 + 7] = 0x101010;
+  nextFrame();
+  act(() =>
+    reply({
+      type: "frame",
+      buffer: colors.buffer,
+      columns: 320,
+      rows: 200,
+      engineFrame: 3,
+    }),
+  );
+  await vi.waitFor(() => expect(fills[2]).toHaveLength(1));
+  expect(fills[2]).toEqual([
+    { x: 7, y: 40, width: 1, height: 1, style: "rgb(16 16 16)" },
   ]);
   vi.restoreAllMocks();
 });
