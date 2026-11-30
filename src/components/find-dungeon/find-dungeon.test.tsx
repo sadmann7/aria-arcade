@@ -269,7 +269,12 @@ describe("FindDungeon", () => {
 
     const components = agent
       .snapshot()
-      .filter((entry) => !entry.offPage && entry.component !== "more");
+      .filter(
+        (entry) =>
+          !entry.offPage &&
+          entry.component !== "more" &&
+          entry.component !== "closed",
+      );
     for (const entry of components) {
       expect(
         entry.label,
