@@ -2,7 +2,7 @@ import type * as React from "react";
 
 import Link from "next/link";
 
-import { Mark } from "./mark";
+import { Logo } from "./mark";
 
 interface FallbackProps {
   code: string;
@@ -23,10 +23,9 @@ export function Fallback({
         <header className="flex items-center border-b border-border pb-5">
           <Link
             href="/"
-            className="flex items-center gap-3 font-display text-[22px] leading-[26px] tracking-[-0.03em]"
+            className="flex h-[26px] items-center text-[14px] sm:text-[21px]"
           >
-            <Mark className="size-[30px] shrink-0" />
-            UI Arcade
+            <Logo />
           </Link>
         </header>
         <main className="flex max-w-[640px] flex-col gap-5">

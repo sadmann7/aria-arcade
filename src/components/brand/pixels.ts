@@ -61,14 +61,15 @@ export function pixelWord(text: string, x = 0, y = 0, unit = 1) {
   let d = "";
   let cursor = x;
   for (const letter of text) {
-    const rows = glyphs[letter] ?? glyphs[" "];
+    const rows = glyphs[letter] ?? [];
     rows.forEach((row, rowIndex) => {
-      for (let column = 0; column < row.length; column++) {
-        if (row[column] !== "X") continue;
-        d += `M${cursor + column * unit} ${y + rowIndex * unit}h${unit}v${unit}h-${unit}z`;
+      for (const run of row.matchAll(/X+/g)) {
+        const left = cursor + run.index * unit;
+        const top = y + rowIndex * unit;
+        d += `M${left} ${top}h${run[0].length * unit}v${unit}H${left}z`;
       }
     });
-    cursor += (rows[0].length + 1) * unit;
+    cursor += ((rows[0]?.length ?? 2) + 1) * unit;
   }
   return { d, width: cursor - x - unit };
 }

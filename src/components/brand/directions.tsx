@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
+import { Logo } from "@/components/mark";
+
 import { pixelWord } from "./pixels";
 
 export type Tone = "dark" | "light";
@@ -28,6 +30,7 @@ interface LockupProps {
 interface IconProps {
   className?: string;
   tile?: boolean;
+  isApp?: boolean;
 }
 
 export interface Direction {
@@ -140,32 +143,21 @@ function CartLockup({ className }: LockupProps) {
   );
 }
 
-const pixelUi = pixelWord("UI");
-const pixelArcade = pixelWord("ARCADE", pixelUi.width + 4);
 const pixelA = pixelWord("A", 2, 2, 4);
+const pixelAppA = pixelWord("A", 7.25, 7.25, 2.5);
 
-function BitmapLockup({ className }: LockupProps) {
-  const width = pixelArcade.width + pixelUi.width + 4;
-  return (
-    <svg
-      role="img"
-      aria-label="UI Arcade"
-      viewBox={`0 0 ${width} 7`}
-      className={`h-[1em] w-auto shrink-0 ${className ?? ""}`}
-    >
-      <path d={pixelUi.d} fill="var(--color-primary)" />
-      <path d={pixelArcade.d} fill="var(--color-foreground)" />
-    </svg>
-  );
-}
-
-function BitmapIcon({ className, tile = true }: IconProps) {
+function BitmapIcon({ className, tile = true, isApp }: IconProps) {
   return (
     <svg aria-hidden="true" viewBox="0 0 32 32" className={className}>
       {tile ? (
-        <rect width="32" height="32" rx="4" fill="var(--color-background)" />
+        <rect
+          width="32"
+          height="32"
+          rx={isApp ? 0 : 4}
+          fill="var(--color-background)"
+        />
       ) : null}
-      <path d={pixelA.d} fill="var(--color-primary)" />
+      <path d={isApp ? pixelAppA.d : pixelA.d} fill="var(--color-primary)" />
     </svg>
   );
 }
@@ -264,7 +256,7 @@ export const directions: Direction[] = [
     name: "Bitmap",
     pitch:
       "A bitmap wordmark with the heavy verticals of an arcade high-score table. Every stroke lands on whole pixels, so it stays sharp from a 16px tab to the OG card.",
-    Lockup: BitmapLockup,
+    Lockup: Logo,
     Icon: BitmapIcon,
   },
   {

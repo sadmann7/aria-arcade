@@ -112,6 +112,7 @@ export function Frame({ frame }: { frame: string }) {
     <div style={{ ...toneStyles[tone], width: pixels, height: pixels }}>
       <Icon
         tile={kind === "app" || direction.favTile}
+        isApp={kind === "app"}
         className="block size-full"
       />
     </div>
@@ -173,6 +174,7 @@ export function BrandSheet() {
                       <Icon tile={direction.favTile} className="size-8" />
                       <Icon
                         tile
+                        isApp
                         className="size-[72px] overflow-hidden rounded-[16px]"
                       />
                     </div>
