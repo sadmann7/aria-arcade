@@ -1,5 +1,5 @@
 name: Engine
-description: Builds Woof and fetches Freedoom into each Doom experiment's public engine folder
+description: Builds Woof and fetches Freedoom for doom-grid, and fetches v86 and Buildroot Linux for linux-grid, into their public engine folders
 runs:
   using: composite
   steps:
@@ -44,3 +44,14 @@ runs:
         path: |
           public/doom-grid/engine
         key: ${{ steps.built.outputs.cache-primary-key }}
+
+    # Every Linux download is pinned by SHA-256, so a cache hit needs no network.
+    - name: Cache Linux engine downloads
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/linux-grid
+        key: linux-engine-${{ runner.os }}-${{ hashFiles('src/lib/linux-grid/engine/**') }}
+
+    - name: Fetch the Linux engine
+      shell: bash
+      run: pnpm setup:linux
