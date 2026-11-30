@@ -60,6 +60,12 @@ export const experiments: Experiment[] = [
       "Compose procedural CSS filter shaders with 2D Color Pickers, sample UV regions with Image Cropper, toggle passes in a Tree, and edit with Trigger Menu and Command.",
   },
   {
+    slug: "slider-3d",
+    title: "Slider 3D",
+    description:
+      "A real-time 3D raycaster rendered purely in vertical range Sliders — grab any wall's ceiling or floor thumb to crush crimson vaults open and walk through.",
+  },
+  {
     slug: "trace-workbench",
     title: "Trace Workbench",
     description:
