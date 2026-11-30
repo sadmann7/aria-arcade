@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const alt =
-  "Ctrl+F Dungeon on UI Combo: its title and description beside a gold C initial.";
+  "Ctrl+F Dungeon on UI Arcade: its title and description beside a gold C initial.";
 export const size = { width: 2400, height: 1260 };
 export const contentType = "image/png";
 
