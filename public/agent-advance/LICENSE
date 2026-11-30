@@ -1,0 +1,14 @@
+The files in this folder are not covered by the repository's MIT license.
+
+ucity-advance.gba
+  µCity Advance v1.0.3 by Antonio Niño Díaz (SkyLyrac), unmodified release build.
+  Source: https://codeberg.org/SkyLyrac/ucity-advance/src/tag/v1.0.3
+  Code: GPL-3.0-only (licenses/ucity-advance-gpl-3.0.txt)
+  Art and original music: CC-BY-NC-SA-4.0 (licenses/ucity-advance-cc-by-nc-sa-4.0.txt)
+  Music from The Mod Archive: Mod Archive Distribution License
+  (licenses/ucity-advance-mod-archive*.txt)
+
+bios.bin
+  The open replacement BIOS that ships with GBA.js by Jeffrey Pfau.
+  Source: https://github.com/endrift/gbajs
+  License: BSD-2-Clause (licenses/gbajs-bios-bsd-2-clause.txt)
