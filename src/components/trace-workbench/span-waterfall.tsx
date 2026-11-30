@@ -105,6 +105,11 @@ export function SpanWaterfall({
             onValueChange={(next, details) => {
               if (next !== null && !spanById.has(next)) {
                 details.cancel();
+                if (details.source === "agent") {
+                  throw new Error(
+                    `No span "${next}" in the span waterfall. Spans it shows: ${[...spanById.keys()].join(", ")}.`,
+                  );
+                }
                 return;
               }
               onValueChange(next);

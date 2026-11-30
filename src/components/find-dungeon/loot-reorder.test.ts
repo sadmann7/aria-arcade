@@ -22,6 +22,104 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+describe("lootReorder agent actions", () => {
+  const labels = {
+    [BRANCH_ROOM_LOOT]: "Discovered Room Loot",
+    [BRANCH_SATCHEL]: "Satchel",
+    [STARTER_ITEM_ID]: "Brass Lantern",
+    "item:obsidian-key": "Obsidian Key",
+  };
+
+  function organizer(rows: TreeReorderRow[]) {
+    const changes: TreeReorderRow[][] = [];
+    const instance = lootReorder({
+      id: "test-loot-reorder-agent",
+      rows,
+      disabledKeys: [BRANCH_ROOM_LOOT, BRANCH_SATCHEL, STARTER_ITEM_ID],
+      labels,
+      onRowsChange: (next) => {
+        changes.push(next);
+      },
+    });
+    return { instance, changes };
+  }
+
+  test("names the items when an agent asks for one that isn't there", () => {
+    const { instance, changes } = organizer(
+      appendRoomLootRow(createInitialLootRows(), "item:obsidian-key"),
+    );
+    try {
+      for (const run of [
+        () => instance.api.lootToSatchel("item:zzz"),
+        () => instance.api.returnToFloor("item:zzz"),
+        () => instance.api.move("item:zzz", null, 1),
+      ]) {
+        expect(run).toThrow(
+          'No item "item:zzz" in the satchel organizer. Items: item:obsidian-key, item:brass-lantern.',
+        );
+      }
+      expect(() =>
+        instance.api.move("item:obsidian-key", "item:zzz", 1),
+      ).toThrow(/^move takes the row to put Obsidian Key before/);
+      expect(() => instance.api.returnToFloor(STARTER_ITEM_ID)).toThrow(
+        "Brass Lantern can't be moved.",
+      );
+      expect(changes).toEqual([]);
+    } finally {
+      instance.destroy();
+    }
+  });
+
+  test("says the item stayed put when the game refuses a move", () => {
+    const rows = appendRoomLootRow(
+      createInitialLootRows(),
+      "item:cursed-gold-fang",
+    );
+    const instance = lootReorder({
+      id: "test-loot-reorder-refused",
+      rows,
+      disabledKeys: [BRANCH_ROOM_LOOT, BRANCH_SATCHEL, STARTER_ITEM_ID],
+      labels: { ...labels, "item:cursed-gold-fang": "Cursed Gold Fang" },
+      onRowsChange: (_next, details) => {
+        details.cancel();
+      },
+    });
+    try {
+      expect(() => instance.api.move("item:cursed-gold-fang", null, 1)).toThrow(
+        "Cursed Gold Fang didn't move: it is still in the room.",
+      );
+      expect(() => instance.api.lootToSatchel("item:cursed-gold-fang")).toThrow(
+        "Cursed Gold Fang didn't move to the satchel: it is still in the room.",
+      );
+      expect(() =>
+        instance.api.move("item:cursed-gold-fang", BRANCH_ROOM_LOOT, 1),
+      ).toThrow(/^move takes the row to put Cursed Gold Fang before/);
+    } finally {
+      instance.destroy();
+    }
+  });
+
+  test("says so when an item is already where an agent sends it", () => {
+    const { instance, changes } = organizer([
+      ...createInitialLootRows(),
+      { key: "item:obsidian-key", depth: 1 },
+    ]);
+    try {
+      expect(instance.api.lootToSatchel("item:obsidian-key")).toBe(
+        "Obsidian Key is already in the satchel, so nothing changed.",
+      );
+      expect(instance.api.move("item:obsidian-key", null, 1)).toBe(
+        "Obsidian Key is already there, so nothing changed.",
+      );
+      expect(changes).toEqual([]);
+      expect(instance.api.returnToFloor("item:obsidian-key")).toBe(true);
+      expect(changes).toHaveLength(1);
+    } finally {
+      instance.destroy();
+    }
+  });
+});
+
 describe("lootReorder announcements and clamping", () => {
   test("preserves custom assertive alert when onRowsChange silences and cancels a drop", () => {
     vi.useFakeTimers();
@@ -350,7 +448,7 @@ describe("lootReorder announcements and clamping", () => {
     );
     expect(instance.get().moving?.key).toBe("item:cursed-gold-fang");
 
-    const moved = instance.api.lootToSatchel("item:cursed-gold-fang");
+    const moved = instance.api.pack("item:cursed-gold-fang");
     expect(moved).toBe(false);
     expect(instance.get().moving).toBeNull();
 

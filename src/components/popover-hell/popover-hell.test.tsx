@@ -494,6 +494,21 @@ describe("PopoverHell", () => {
     expect(badDir.error?.message).toMatch(/Invalid direction/);
   });
 
+  test("tells an agent when a move runs off the edge of the arena", async () => {
+    render(<PopoverHell seed={118} />);
+
+    const offEdge = await agent.act({
+      steps: [
+        { ref: "Constellation arena", action: "jumpTo", args: ["A1"] },
+        { ref: "Constellation arena", action: "moveDirection", args: ["up"] },
+      ],
+    });
+    expect(offEdge.ok).toBe(false);
+    expect(offEdge.error?.message).toMatch(
+      /^No node up of A1, so the cursor stays there\. Try another direction\./,
+    );
+  });
+
   test("moves focus via the directional pad toolbar without stealing focus", async () => {
     const user = userEvent.setup();
     render(<PopoverHell seed={108} />);

@@ -206,7 +206,7 @@ export function TerminalWindow({
   const toggleMode = () => {
     const nextMode: TerminalMode = mode === "shell" ? "select" : "shell";
     onModeChange(nextMode);
-    if (nextMode === "shell") {
+    if (nextMode === "shell" && snapshot.rowCount > 0) {
       const target = controller.getSelection().active ?? {
         row: Math.max(0, snapshot.rowCount - 1),
         col: 0,

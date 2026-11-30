@@ -17,7 +17,8 @@ import {
 
 export interface ConstellationArenaController {
   jumpTo: (nodeId: string) => void;
-  moveDirection: (direction: Direction) => string | undefined;
+  moveDirection: (direction: Direction) => string;
+  nudge: (direction: Direction) => string | undefined;
 }
 
 interface ConstellationArenaOptions {
@@ -152,7 +153,7 @@ const constellationArena = definePrimitive({
       context.options().onNodeFocus?.(normalized);
     }
 
-    function moveDirection(direction: Direction): string | undefined {
+    function nudge(direction: Direction): string | undefined {
       if (context.store.get().isDisabled) {
         throw new Error(
           "Constellation arena is locked while paused or game over.",
@@ -203,10 +204,25 @@ const constellationArena = definePrimitive({
       }
     }
 
+    function moveDirection(direction: Direction): string {
+      const from =
+        context.store.get().focused ??
+        context.options().activeNodeId ??
+        START_NODE_ID;
+      const next = nudge(direction);
+      if (!next) {
+        throw new Error(
+          `No node ${parseDirection(direction)} of ${from}, so the cursor stays there. Try another direction.`,
+        );
+      }
+      return next;
+    }
+
     return {
       roving,
       jumpTo,
       moveDirection,
+      nudge,
       handleNodeKeyDown,
       handleNodeFocus: (key: string) => {
         if (context.store.get().isDisabled) return;
