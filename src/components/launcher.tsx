@@ -62,8 +62,9 @@ export function Launcher({ experiments }: LauncherProps) {
     placeRef.current = place;
     shelf.scrollLeft = place.shelfScroll;
     const card = shelf.querySelectorAll<HTMLElement>("a[href]")[index];
-    card?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    card?.focus({ preventScroll: true });
+    if (!card) return;
+    revealInShelf(shelf, card);
+    card.focus({ preventScroll: true });
   }, [experiments]);
 
   // Next.js scrolls a pushed route to the top in a parent layout effect, after this component's own.
@@ -276,6 +277,16 @@ function takePlace(): Place | undefined {
     window.history.replaceState(rest, "");
   }
   return place;
+}
+
+function revealInShelf(shelf: HTMLElement, card: HTMLElement) {
+  const shelfBox = shelf.getBoundingClientRect();
+  const cardBox = card.getBoundingClientRect();
+  if (cardBox.left < shelfBox.left) {
+    shelf.scrollLeft += cardBox.left - shelfBox.left;
+  } else if (cardBox.right > shelfBox.right) {
+    shelf.scrollLeft += cardBox.right - shelfBox.right;
+  }
 }
 
 const browseSteps: Record<string, number> = {
