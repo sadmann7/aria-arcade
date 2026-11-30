@@ -6,6 +6,12 @@ export interface Experiment {
 
 export const experiments: Experiment[] = [
   {
+    slug: "agent-advance",
+    title: "Agent Advance",
+    description:
+      "A Game Boy Advance an agent plays through UI SDK. It reads the screen as text and presses buttons, one frame-stepped move at a time.",
+  },
+  {
     slug: "calendar-snake",
     title: "Calendar Snake",
     description:

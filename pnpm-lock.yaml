@@ -162,6 +162,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  gbajs@1.1.2: 14979d9bd144365605976329abe147d935ab1c288648d8f7df681326ad4df130
+
 importers:
 
   .:
@@ -175,6 +178,9 @@ importers:
       cn:
         specifier: ^0.5.2
         version: 0.5.2
+      gbajs:
+        specifier: 1.1.2
+        version: 1.1.2(patch_hash=14979d9bd144365605976329abe147d935ab1c288648d8f7df681326ad4df130)
       next:
         specifier: 16.4.6
         version: 16.4.6(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1191,6 +1197,9 @@ packages:
   bcp-47@2.1.2:
     resolution: {integrity: sha512-wsv86UuNFuPnVieKLyECTT+CP1WSAHeoIg5P3xu2kA9Z+7fVPoKt7dxzSeEhtJel0AI+NW3fIW3KtTKQKUCngg==}
 
+  buffer-dataview@0.0.2:
+    resolution: {integrity: sha512-YiNEgOoMDO8KrJqptlJYZBrZ9qXajxiaWF0YPU7LC0ywmJ8RVt7R28Y8AlJy97upM5GCQyeBKDeFTXq/Xec5Ow==}
+
   caniuse-lite@1.0.30001828:
     resolution: {integrity: sha512-7MWeT+3DlrpuDybTWHl4Zb1Z80Z1fLLnOXuBjDXebzDVcqnEWUlV8JcbASg8B8BhcW8QT2UiR1KAtzYFIZHZYA==}
 
@@ -1258,6 +1267,9 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
+
+  gbajs@1.1.2:
+    resolution: {integrity: sha512-+jsgHM+qA0J/E1xE86BZu2P0ysqwIcGmkRSoyS7ECfO+Ic+jaajcVUWGx1Pp0sC/sRGWV+/mOg0Y+8IG9WKjxA==}
 
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
@@ -1460,6 +1472,10 @@ packages:
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
+
+  pngjs@3.4.0:
+    resolution: {integrity: sha512-NCrCHhWmnQklfH4MtJMRjZ2a8c80qXeMlQMv2uVp9ISJMTt562SbGd6n2oq0PaPgKm7Z6pL9E2UlLIhC+SHL3w==}
+    engines: {node: '>=4.0.0'}
 
   postcss@8.5.23:
     resolution: {integrity: sha512-g50586zr4bZmwFiTlflMu8E0bDTb5I5gertgwAKmsdUlTQIhZtunzUlD1WSzwcVWPoAVpsrA6vlfCD7oXvRwgg==}
@@ -2281,6 +2297,8 @@ snapshots:
       is-alphanumerical: 2.0.1
       is-decimal: 2.0.1
 
+  buffer-dataview@0.0.2: {}
+
   caniuse-lite@1.0.30001828: {}
 
   chai@6.3.0: {}
@@ -2327,6 +2345,11 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  gbajs@1.1.2(patch_hash=14979d9bd144365605976329abe147d935ab1c288648d8f7df681326ad4df130):
+    dependencies:
+      buffer-dataview: 0.0.2
+      pngjs: 3.4.0
 
   graceful-fs@4.2.12: {}
 
@@ -2530,6 +2553,8 @@ snapshots:
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
+
+  pngjs@3.4.0: {}
 
   postcss@8.5.23:
     dependencies:
