@@ -5,9 +5,15 @@ const MAX_ANNOUNCED_LINES = 4;
 export function describeCommandOutput(
   lines: DmesgEntry[],
   afterLineId: number,
+  nextLineId: number,
 ): string | null {
   const output = lines
-    .filter((entry) => entry.id > afterLineId && entry.kind !== "shell")
+    .filter(
+      (entry) =>
+        entry.id > afterLineId &&
+        entry.id < nextLineId &&
+        entry.kind !== "shell",
+    )
     .map((entry) => entry.text.trim())
     .filter(Boolean);
   if (output.length === 0) return null;

@@ -75,7 +75,11 @@ export function useLinuxVm(): LinuxVmState {
       const mark = commandLineIdRef.current;
       if (isCancelled || mark === null) return;
       const { dmesg } = buffer.getSnapshot();
-      const message = describeCommandOutput(dmesg, mark);
+      const message = describeCommandOutput(
+        dmesg,
+        mark,
+        buffer.getNextLineId(),
+      );
       if (message) announce(message);
       commandLineIdRef.current = nextOutputMark(dmesg, buffer.getNextLineId());
     };

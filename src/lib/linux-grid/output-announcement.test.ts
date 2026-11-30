@@ -12,9 +12,13 @@ describe("describeCommandOutput", () => {
       "uname -a\r\nLinux (none) 5.6.15 #16 i686 GNU/Linux\r\n~% ",
     );
 
-    expect(describeCommandOutput(buffer.getSnapshot().dmesg, mark)).toBe(
-      "Linux (none) 5.6.15 #16 i686 GNU/Linux",
-    );
+    expect(
+      describeCommandOutput(
+        buffer.getSnapshot().dmesg,
+        mark,
+        buffer.getNextLineId(),
+      ),
+    ).toBe("Linux (none) 5.6.15 #16 i686 GNU/Linux");
   });
 
   it("caps long output to its last lines and says how many there were", () => {
@@ -25,9 +29,13 @@ describe("describeCommandOutput", () => {
     for (let i = 1; i <= 10; i += 1) buffer.writeText(`${i}\r\n`);
     buffer.writeText("~% ");
 
-    expect(describeCommandOutput(buffer.getSnapshot().dmesg, mark)).toBe(
-      "10 lines of output, ending with:\n7\n8\n9\n10",
-    );
+    expect(
+      describeCommandOutput(
+        buffer.getSnapshot().dmesg,
+        mark,
+        buffer.getNextLineId(),
+      ),
+    ).toBe("10 lines of output, ending with:\n7\n8\n9\n10");
   });
 
   it("returns null when a command prints nothing", () => {
@@ -36,7 +44,13 @@ describe("describeCommandOutput", () => {
     const mark = buffer.getNextLineId();
     buffer.writeText("cd /\r\n/% ");
 
-    expect(describeCommandOutput(buffer.getSnapshot().dmesg, mark)).toBeNull();
+    expect(
+      describeCommandOutput(
+        buffer.getSnapshot().dmesg,
+        mark,
+        buffer.getNextLineId(),
+      ),
+    ).toBeNull();
   });
 
   it("keeps waiting for output while a command is silent after its echo", () => {
@@ -46,29 +60,39 @@ describe("describeCommandOutput", () => {
     buffer.writeText("sleep 1; uname\r\n");
 
     const silent = buffer.getSnapshot().dmesg;
-    expect(describeCommandOutput(silent, mark)).toBeNull();
+    expect(
+      describeCommandOutput(silent, mark, buffer.getNextLineId()),
+    ).toBeNull();
     const nextMark = nextOutputMark(silent, buffer.getNextLineId());
     expect(nextMark).toBe(mark);
 
     buffer.writeText("Linux\r\n~% ");
     const done = buffer.getSnapshot().dmesg;
-    expect(describeCommandOutput(done, nextMark ?? -1)).toBe("Linux");
+    expect(
+      describeCommandOutput(done, nextMark ?? -1, buffer.getNextLineId()),
+    ).toBe("Linux");
     expect(nextOutputMark(done, buffer.getNextLineId())).toBeNull();
   });
 
-  it("reads a line again once it finishes after a pause mid-line", () => {
+  it("reads a line that pauses mid-way once it finishes", () => {
     const buffer = createTerminalBuffer();
     buffer.writeText("~% ");
     const mark = buffer.getNextLineId();
     buffer.writeText("fetch\r\nConnecting... ");
 
     const partial = buffer.getSnapshot().dmesg;
-    expect(describeCommandOutput(partial, mark)).toBe("Connecting...");
+    expect(
+      describeCommandOutput(partial, mark, buffer.getNextLineId()),
+    ).toBeNull();
     const nextMark = nextOutputMark(partial, buffer.getNextLineId()) ?? -1;
 
     buffer.writeText("done\r\n~% ");
-    expect(describeCommandOutput(buffer.getSnapshot().dmesg, nextMark)).toBe(
-      "Connecting... done",
-    );
+    expect(
+      describeCommandOutput(
+        buffer.getSnapshot().dmesg,
+        nextMark,
+        buffer.getNextLineId(),
+      ),
+    ).toBe("Connecting... done");
   });
 });
