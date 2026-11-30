@@ -174,13 +174,19 @@ describe("ContainmentBreach", () => {
     await user.keyboard("j");
     expect(jammer.getAttribute("aria-pressed")).toBe("true");
 
-    await agent.act({
-      steps: [
-        { ref: "Thermal output", action: "setValue", args: [94] },
-        { ref: "Blast doors", action: "setChecked", args: [false] },
-        { ref: "Coolant routing", action: "setValue", args: ["dump"] },
-      ],
+    const thermalAttempt = await agent.act({
+      steps: [{ ref: "Thermal output", action: "setValue", args: [94] }],
     });
+    const blastAttempt = await agent.act({
+      steps: [{ ref: "Blast doors", action: "setChecked", args: [false] }],
+    });
+    const routingAttempt = await agent.act({
+      steps: [{ ref: "Coolant routing", action: "setValue", args: ["dump"] }],
+    });
+
+    expect(thermalAttempt.ok).toBe(false);
+    expect(blastAttempt.ok).toBe(false);
+    expect(routingAttempt.ok).toBe(false);
 
     expect(screen.getByText("36%")).toBeDefined();
     expect(
