@@ -1,8 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { Logo } from "@/components/mark";
-
-import { pixelWord } from "./pixels";
+import { pixelWord } from "@/components/pixels";
 
 export type Tone = "dark" | "light";
 

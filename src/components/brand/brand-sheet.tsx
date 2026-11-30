@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { notFound } from "next/navigation";
+
 import {
   type Direction,
   directions,
@@ -104,7 +106,7 @@ function Scaled({
 export function Frame({ frame }: { frame: string }) {
   const [kind, id, tone, size] = frame.split("-");
   const direction = directions.find((item) => item.id === id);
-  if (!direction || (tone !== "light" && tone !== "dark")) return null;
+  if (!direction || (tone !== "light" && tone !== "dark")) notFound();
   const { Icon } = direction;
   if (kind === "og") return <OgCard direction={direction} tone={tone} />;
   if (kind === "logo") return <ReadmeLogo direction={direction} tone={tone} />;

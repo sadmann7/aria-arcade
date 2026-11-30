@@ -1,4 +1,4 @@
-import { pixelWord } from "./brand/pixels";
+import { pixelWord } from "./pixels";
 
 const ui = pixelWord("UI");
 const arcade = pixelWord("ARCADE", ui.width + 4);
