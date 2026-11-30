@@ -4,9 +4,9 @@ export type BulletKind = "plasma" | "ricochet" | "sweeper";
 
 export type PopoverSide = "top" | "right" | "bottom" | "left";
 
-export type GameStatus = "ready" | "playing" | "paused" | "over";
+type GameStatus = "ready" | "playing" | "paused" | "over";
 
-export interface WaypointNode {
+interface WaypointNode {
   id: string;
   label: string;
   row: number;
@@ -15,7 +15,7 @@ export interface WaypointNode {
   ny: number;
 }
 
-export interface WaypointEdge {
+interface WaypointEdge {
   id: string;
   from: WaypointNode;
   to: WaypointNode;
@@ -65,7 +65,7 @@ export interface SparkEffect {
   maxTtlMs: number;
 }
 
-export interface EmpRing {
+interface EmpRing {
   x: number;
   y: number;
   radius: number;
@@ -73,7 +73,7 @@ export interface EmpRing {
   maxTtlMs: number;
 }
 
-export interface WakePoint {
+interface WakePoint {
   nodeId: string;
   nx: number;
   ny: number;
@@ -123,10 +123,10 @@ export interface GameState {
 }
 
 export const MAX_BULLETS = 12;
-export const STARTING_SHIELDS = 3;
+const STARTING_SHIELDS = 3;
 export const INVULN_DURATION_MS = 1100;
 export const SHIP_HIT_RADIUS = 13;
-export const GRAZE_MARGIN = 26;
+const GRAZE_MARGIN = 26;
 export const CORE_SCORE = 150;
 export const GRAZE_SCORE = 25;
 export const EMP_CLEAR_SCORE = 40;
@@ -219,10 +219,7 @@ export function fallbackNodeRect(nodeId: string, arena: ArenaSize): LiveRect {
   };
 }
 
-export function directionBetween(
-  fromId: string,
-  toId: string,
-): Direction | null {
+function directionBetween(fromId: string, toId: string): Direction | null {
   const from = WAYPOINT_BY_ID.get(fromId);
   const to = WAYPOINT_BY_ID.get(toId);
   if (!from || !to || from.id === to.id) return null;
@@ -293,7 +290,7 @@ function createInactiveBullet(slot: number): Bullet {
   };
 }
 
-export function spawnBulletInSlot(
+function spawnBulletInSlot(
   slot: number,
   id: number,
   wave: number,
@@ -388,7 +385,7 @@ export function spawnBulletInSlot(
   };
 }
 
-export function oppositeSide(side: PopoverSide): PopoverSide {
+function oppositeSide(side: PopoverSide): PopoverSide {
   if (side === "top") return "bottom";
   if (side === "bottom") return "top";
   if (side === "left") return "right";
@@ -463,7 +460,7 @@ export function startRun(
   };
 }
 
-export function rectPointDistance(rect: LiveRect, px: number, py: number) {
+function rectPointDistance(rect: LiveRect, px: number, py: number) {
   const clampedX = Math.max(rect.left, Math.min(px, rect.right));
   const clampedY = Math.max(rect.top, Math.min(py, rect.bottom));
   return Math.hypot(px - clampedX, py - clampedY);
@@ -513,7 +510,7 @@ export function moveShipToNode(
   return { state: next, events };
 }
 
-export function collectEnergyCore(
+function collectEnergyCore(
   state: GameState,
   arena: ArenaSize,
 ): { state: GameState; events: GameEvent[] } {
