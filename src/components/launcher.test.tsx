@@ -141,6 +141,26 @@ it("keeps the detail panel on the focused cartridge while the pointer hovers ano
   ).toBeNull();
 });
 
+it("puts focus back on the cartridge a history entry opened", () => {
+  const [, second] = experiments;
+  if (!second) throw new Error("Needs two experiments.");
+  window.history.replaceState(
+    {
+      launcherPlace: { slug: second.slug, shelfScroll: 240, pageScroll: 0 },
+    },
+    "",
+  );
+  window.scrollTo = vi.fn();
+
+  render(<Launcher experiments={experiments} />);
+  expect(document.activeElement).toBe(cartridges()[1]);
+  expect(screen.getByRole("toolbar").scrollLeft).toBe(240);
+  expect(
+    screen.getByRole("link", { name: `Play ${second.title}` }),
+  ).toHaveProperty("pathname", `/${second.slug}`);
+  window.history.replaceState(null, "");
+});
+
 function layOutShelf(scrollLeft: number) {
   const shelf = screen.getByRole("toolbar");
   Object.defineProperties(shelf, {

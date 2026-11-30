@@ -50,6 +50,24 @@ export function Launcher({ experiments }: LauncherProps) {
     };
   }, []);
 
+  React.useLayoutEffect(() => {
+    const place = readPlace();
+    const index = experiments.findIndex(
+      (experiment) => experiment.slug === place?.slug,
+    );
+    const shelf = shelfRef.current;
+    if (!place || index === -1 || !shelf) return;
+    shelf.scrollLeft = place.shelfScroll;
+    const card = shelf.querySelectorAll<HTMLElement>("a[href]")[index];
+    card?.focus({ preventScroll: true });
+  }, [experiments]);
+
+  // Next.js scrolls a pushed route to the top in a parent layout effect, after this component's own.
+  React.useEffect(() => {
+    const place = readPlace();
+    if (place) window.scrollTo({ top: place.pageScroll, behavior: "instant" });
+  }, []);
+
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (
@@ -73,6 +91,19 @@ export function Launcher({ experiments }: LauncherProps) {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [activeIndex]);
+
+  function onOpen(slug: string) {
+    const place: Place = {
+      slug,
+      shelfScroll: shelfRef.current?.scrollLeft ?? 0,
+      pageScroll: window.scrollY,
+    };
+    lastPlace = place;
+    window.history.replaceState(
+      { ...window.history.state, [placeKey]: place },
+      "",
+    );
+  }
 
   function onPage(direction: 1 | -1) {
     const shelf = shelfRef.current;
@@ -181,6 +212,7 @@ export function Launcher({ experiments }: LauncherProps) {
                       experiment={experiment}
                       isActive={experiment.slug === active.slug}
                       onActivate={() => setActiveSlug(experiment.slug)}
+                      onOpen={() => onOpen(experiment.slug)}
                     />
                   ))}
                 </Toolbar>
@@ -191,7 +223,10 @@ export function Launcher({ experiments }: LauncherProps) {
                     </p>
                   ))}
                 </div>
-                <Detail experiment={active} />
+                <Detail
+                  experiment={active}
+                  onOpen={() => onOpen(active.slug)}
+                />
               </>
             ) : (
               <p className="font-ui text-base text-muted-foreground">
@@ -217,6 +252,24 @@ export function Launcher({ experiments }: LauncherProps) {
   );
 }
 
+interface Place {
+  slug: string;
+  shelfScroll: number;
+  pageScroll: number;
+}
+
+const placeKey = "launcherPlace";
+
+let lastPlace: Place | undefined;
+
+function readPlace(): Place | undefined {
+  const state: unknown = window.history.state;
+  if (state && typeof state === "object" && placeKey in state) {
+    return state[placeKey] as Place;
+  }
+  return lastPlace;
+}
+
 const browseSteps: Record<string, number> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -230,14 +283,20 @@ interface CartridgeProps {
   experiment: Experiment;
   isActive: boolean;
   onActivate: () => void;
+  onOpen: () => void;
 }
 
-function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
+function Cartridge({
+  experiment,
+  isActive,
+  onActivate,
+  onOpen,
+}: CartridgeProps) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
 
   return (
     <ToolbarLink
-      render={<Link href={`/${experiment.slug}`} />}
+      render={<Link href={`/${experiment.slug}`} onNavigate={onOpen} />}
       aria-describedby={`launcher-${experiment.slug}`}
       data-active={isActive ? "" : undefined}
       onFocus={onActivate}
@@ -308,7 +367,12 @@ function ShelfButton({ children, ...props }: React.ComponentProps<"button">) {
   );
 }
 
-function Detail({ experiment }: { experiment: Experiment }) {
+interface DetailProps {
+  experiment: Experiment;
+  onOpen: () => void;
+}
+
+function Detail({ experiment, onOpen }: DetailProps) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
 
   return (
@@ -326,6 +390,7 @@ function Detail({ experiment }: { experiment: Experiment }) {
       </div>
       <Link
         href={`/${experiment.slug}`}
+        onNavigate={onOpen}
         className="flex h-11 items-center gap-2.5 bg-primary px-[18px] font-ui text-sm leading-[18px] font-semibold text-primary-foreground hover:bg-ring"
       >
         Play <span className="sr-only">{experiment.title}</span>
