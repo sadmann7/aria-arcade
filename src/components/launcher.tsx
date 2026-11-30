@@ -241,12 +241,10 @@ export function Launcher({ experiments }: LauncherProps) {
 }
 
 function onShelfFocus(event: React.FocusEvent<HTMLDivElement>) {
+  if (!event.target.matches(":focus-visible")) return;
   const from = event.relatedTarget;
-  if (from instanceof Node && event.currentTarget.contains(from)) {
-    playShelfSound("move");
-  } else if (event.target.matches(":focus-visible")) {
-    playShelfSound("select");
-  }
+  const isMove = from instanceof Node && event.currentTarget.contains(from);
+  playShelfSound(isMove ? "move" : "select");
 }
 
 function onLaunch(event: React.MouseEvent) {
