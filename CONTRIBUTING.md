@@ -1,6 +1,6 @@
 # Contributing Guide
 
-Thank you for investing your time in contributing to UI Combo.
+Thank you for investing your time in contributing to UI Arcade.
 
 If you have any questions, feel free to reach out to [@sadmann17](https://x.com/sadmann17).
 
@@ -21,8 +21,8 @@ Code under a license other than MIT stays in one folder inside its experiment's 
 ### Clone the project
 
 ```shell
-git clone https://github.com/sadmann7/ui-combo
-cd ui-combo
+git clone https://github.com/sadmann7/ui-arcade
+cd ui-arcade
 ```
 
 ### Create a new branch

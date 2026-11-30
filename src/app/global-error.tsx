@@ -24,11 +24,11 @@ export default function GlobalError({ retry }: GlobalErrorProps) {
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body>
-        <title>Something broke · UI Combo</title>
+        <title>Something broke · UI Arcade</title>
         <Fallback
           code="Error · The cartridge crashed"
           title="Something broke"
-          description="UI Combo hit an error it couldn't recover from. Try again, or go back to the gallery."
+          description="UI Arcade hit an error it couldn't recover from. Try again, or go back to the gallery."
         >
           <button
             type="button"
