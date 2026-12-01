@@ -144,7 +144,7 @@ export function EditorScreen({ build }: EditorScreenProps) {
               </CircuitReadout>
 
               <ClockToolbar
-                className={`${panel} bottom-4 left-1/2 max-w-[calc(100%-32px)] -translate-x-1/2 overflow-x-auto max-[720px]:right-4 max-[720px]:left-4 max-[720px]:max-w-none max-[720px]:translate-x-0 max-[720px]:flex-wrap max-[720px]:justify-center max-[720px]:overflow-visible`}
+                className={`${panel} bottom-4 left-1/2 w-max max-w-[calc(100%-32px)] -translate-x-1/2 flex-wrap justify-center max-[720px]:right-4 max-[720px]:left-4 max-[720px]:w-auto max-[720px]:max-w-none max-[720px]:translate-x-0`}
                 running={state.running}
                 isInsideChip={state.path.length > 0}
               />
