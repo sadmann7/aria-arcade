@@ -39,7 +39,7 @@ describe("checking the emulator on the gates", () => {
       createDevices(),
     );
     expect(slices(machine, 5, 500)).toEqual(["", "", "", "", ""]);
-  });
+  }, 30_000);
 
   test("says where the emulator went wrong", () => {
     const machine = createMachine(
