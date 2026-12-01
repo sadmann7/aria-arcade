@@ -19,10 +19,13 @@ import {
   applyPositionsToBoxes,
   boundingRectOfWindows,
   bringWindowToFront,
-  CASCADE_LAYOUT,
+  createCascadeLayout,
+  createTileLayout,
   DEFAULT_VIEWPORT,
   positionsFromBoxes,
+  TILE_HEIGHT,
   TILE_LAYOUT,
+  TILE_WIDTH,
   WINDOW_IDS,
   WINDOW_MIN_SIZE,
   WINDOW_TITLES,
@@ -41,6 +44,7 @@ export interface DesktopCanvasController {
     windows: Record<WindowId, ResizeBox>,
     viewport?: Viewport,
   ) => boolean;
+  rearrange: () => boolean;
 }
 
 export interface DesktopCanvasOptions {
@@ -59,6 +63,7 @@ interface DesktopCanvasState {
   moving: MoveDraft | null;
   resizing: ResizeDraft | null;
   order: WindowId[];
+  arrangement: "tile" | "cascade" | null;
 }
 
 interface WindowSlotProps {
@@ -124,6 +129,7 @@ export const desktopCanvas = definePrimitive({
     moving: null,
     resizing: null,
     order: [...WINDOW_IDS],
+    arrangement: "tile",
   }),
   live: ["viewport", "moving", "resizing"],
   api: (context) => {
@@ -156,6 +162,7 @@ export const desktopCanvas = definePrimitive({
         context.store.set({
           positions: positionsFromBoxes(nextWindows),
           windows: nextWindows,
+          arrangement: null,
         });
         return true;
       },
@@ -181,6 +188,7 @@ export const desktopCanvas = definePrimitive({
         context.store.set({
           windows: nextWindows,
           positions: positionsFromBoxes(nextWindows),
+          arrangement: null,
         });
         return true;
       },
@@ -224,9 +232,31 @@ export const desktopCanvas = definePrimitive({
     const resetView = () =>
       viewport.setViewport(DEFAULT_VIEWPORT, { reason: "imperative" });
 
-    const tileWindows = () => applyLayout(TILE_LAYOUT, DEFAULT_VIEWPORT);
+    const arrange = (
+      arrangement: "tile" | "cascade",
+      nextViewport?: Viewport,
+    ) => {
+      const root = context.element("root");
+      const width = root?.clientWidth || TILE_WIDTH;
+      const height = root?.clientHeight || TILE_HEIGHT;
+      context.store.set({ arrangement });
+      return applyLayout(
+        arrangement === "tile"
+          ? createTileLayout(width, height)
+          : createCascadeLayout(width, height),
+        nextViewport,
+      );
+    };
 
-    const cascadeWindows = () => applyLayout(CASCADE_LAYOUT, DEFAULT_VIEWPORT);
+    const tileWindows = () => arrange("tile", DEFAULT_VIEWPORT);
+
+    const cascadeWindows = () => arrange("cascade", DEFAULT_VIEWPORT);
+
+    const rearrange = () => {
+      const { arrangement, moving, resizing } = context.store.get();
+      if (!arrangement || moving || resizing) return false;
+      return arrange(arrangement);
+    };
 
     return {
       viewport,
@@ -244,6 +274,7 @@ export const desktopCanvas = definePrimitive({
       resetView,
       tileWindows,
       cascadeWindows,
+      rearrange,
       applyLayout,
     };
   },
