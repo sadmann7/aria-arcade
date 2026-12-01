@@ -4,8 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { experiments } from "@/lib/experiments";
+import { playShelfSound } from "@/lib/shelf-sounds";
 
 import { Launcher } from "./launcher";
+
+vi.mock("@/lib/shelf-sounds", () => ({ playShelfSound: vi.fn() }));
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -16,7 +19,11 @@ beforeAll(() => {
   window.matchMedia ??= () => ({ matches: false }) as unknown as MediaQueryList;
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  window.history.replaceState(null, "");
+});
 
 function cartridges() {
   return within(
@@ -141,6 +148,74 @@ it("keeps the detail panel on the focused cartridge while the pointer hovers ano
   ).toBeNull();
 });
 
+it("puts focus back on the cartridge a history entry opened", () => {
+  const [, second] = experiments;
+  if (!second) throw new Error("Needs two experiments.");
+  window.history.replaceState(
+    {
+      launcherPlace: { slug: second.slug, shelfScroll: 240, pageScroll: 300 },
+    },
+    "",
+  );
+  const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+
+  render(<Launcher experiments={experiments} />);
+  expect(document.activeElement).toBe(cartridges()[1]);
+  expect(screen.getByRole("toolbar").scrollLeft).toBe(240);
+  expect(
+    screen.getByRole("link", { name: `Play ${second.title}` }),
+  ).toHaveProperty("pathname", `/${second.slug}`);
+  expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 300 }));
+  expect(window.history.state).not.toHaveProperty("launcherPlace");
+});
+
+it("moves the selection to the cartridge in view once the shelf stops scrolling", () => {
+  render(<Launcher experiments={experiments} />);
+  const shelf = screen.getByRole("toolbar");
+  const fifth = experiments[4];
+  if (!fifth) throw new Error("Needs five experiments.");
+  shelf.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 300);
+  for (const [index, card] of cartridges().entries()) {
+    card.getBoundingClientRect = () =>
+      new DOMRect(index * 220 - shelf.scrollLeft, 0, 196, 272);
+  }
+
+  act(() => cartridges()[0]?.focus());
+  shelf.scrollLeft = 880;
+  act(() => {
+    shelf.dispatchEvent(new Event("scroll"));
+  });
+  expect(document.activeElement).toBe(cartridges()[0]);
+  act(() => {
+    shelf.dispatchEvent(new Event("scrollend"));
+  });
+  expect(
+    screen.getByRole("link", { name: `Play ${fifth.title}` }),
+  ).toHaveProperty("pathname", `/${fifth.slug}`);
+  expect(screen.getByText(`5 / ${experiments.length}`)).not.toBeNull();
+  expect(document.activeElement).toBe(cartridges()[4]);
+});
+
+it("keeps the selection while most of its cartridge is still in view", () => {
+  render(<Launcher experiments={experiments} />);
+  const shelf = screen.getByRole("toolbar");
+  const [first] = experiments;
+  if (!first) throw new Error("Needs an experiment.");
+  shelf.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 300);
+  for (const [index, card] of cartridges().entries()) {
+    card.getBoundingClientRect = () =>
+      new DOMRect(index * 220 - shelf.scrollLeft, 0, 196, 272);
+  }
+
+  shelf.scrollLeft = 60;
+  act(() => {
+    shelf.dispatchEvent(new Event("scrollend"));
+  });
+  expect(
+    screen.getByRole("link", { name: `Play ${first.title}` }),
+  ).toHaveProperty("pathname", `/${first.slug}`);
+});
+
 function layOutShelf(scrollLeft: number) {
   const shelf = screen.getByRole("toolbar");
   Object.defineProperties(shelf, {
@@ -186,7 +261,6 @@ it("leaves the shelf buttons out of the tab order", async () => {
 
   await user.tab();
   await user.tab();
-  await user.tab();
   expect(cartridges()).toContain(document.activeElement);
 });
 
@@ -196,20 +270,11 @@ it("says so when there are no experiments", () => {
   expect(screen.queryByRole("toolbar")).toBeNull();
 });
 
-it("starts with sound off and remembers turning it on", async () => {
+it("blips when the shelf gets keyboard focus and on each move", async () => {
   const user = userEvent.setup();
-  window.localStorage.clear();
   render(<Launcher experiments={experiments} />);
-  const sound = screen.getByRole("button", { name: "Sound" });
 
-  expect(sound.getAttribute("aria-pressed")).toBe("false");
-  await user.click(sound);
-  expect(sound.getAttribute("aria-pressed")).toBe("true");
-  cleanup();
-
-  render(<Launcher experiments={experiments} />);
-  expect(
-    screen.getByRole("button", { name: "Sound" }).getAttribute("aria-pressed"),
-  ).toBe("true");
-  window.localStorage.clear();
+  await user.keyboard("{ArrowRight}");
+  await user.keyboard("{ArrowRight}");
+  expect(vi.mocked(playShelfSound).mock.calls).toEqual([["select"], ["move"]]);
 });

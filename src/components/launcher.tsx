@@ -1,21 +1,14 @@
 "use client";
 
-import { Toggle } from "@ui-sdk/react/toggle";
 import { Toolbar, ToolbarLink } from "@ui-sdk/react/toolbar";
 import Link from "next/link";
 import * as React from "react";
 
 import type { Experiment } from "@/lib/experiments";
 
-import {
-  isSoundOn,
-  playShelfSound,
-  setSoundOn,
-  subscribeSound,
-  takeLaunched,
-} from "@/lib/shelf-sounds";
+import { playShelfSound } from "@/lib/shelf-sounds";
 
-import { Mark } from "./mark";
+import { Logo } from "./mark";
 import { fallbackPreview, previews } from "./previews";
 
 interface LauncherProps {
@@ -30,11 +23,6 @@ export function Launcher({ experiments }: LauncherProps) {
   );
   const active = experiments[activeIndex];
   const shelfRef = React.useRef<HTMLDivElement>(null);
-  const isSoundEnabled = React.useSyncExternalStore(
-    subscribeSound,
-    isSoundOn,
-    () => false,
-  );
   const [overflow, setOverflow] = React.useState({
     hasBefore: false,
     hasAfter: false,
@@ -65,6 +53,76 @@ export function Launcher({ experiments }: LauncherProps) {
   }, []);
 
   React.useEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function onSettle() {
+      clearTimeout(timer);
+      if (!shelf) return;
+      const cards = [...shelf.querySelectorAll<HTMLElement>("a[href]")];
+      const current = cards.findIndex((card) =>
+        card.hasAttribute("data-active"),
+      );
+      const card = cards[current];
+      if (!card || isInView(shelf, card, "center")) return;
+      const nearest = (mode: "whole" | "center") =>
+        cards
+          .flatMap((other, index) =>
+            isInView(shelf, other, mode) ? [index] : [],
+          )
+          .sort((a, b) => Math.abs(a - current) - Math.abs(b - current))[0];
+      const next = nearest("whole") ?? nearest("center");
+      const slug = next === undefined ? undefined : experiments[next]?.slug;
+      if (next === undefined || !slug) return;
+      setActiveSlug(slug);
+      if (shelf.contains(document.activeElement)) {
+        cards[next]?.focus({ preventScroll: true });
+      }
+    }
+    function onScroll() {
+      clearTimeout(timer);
+      timer = setTimeout(onSettle, 150);
+    }
+    shelf.addEventListener("scroll", onScroll, { passive: true });
+    shelf.addEventListener("scrollend", onSettle);
+    return () => {
+      clearTimeout(timer);
+      shelf.removeEventListener("scroll", onScroll);
+      shelf.removeEventListener("scrollend", onSettle);
+    };
+  }, [experiments]);
+
+  function onActivate(slug: string, card: HTMLElement) {
+    const shelf = shelfRef.current;
+    if (shelf && card.matches(":focus-visible")) revealInShelf(shelf, card);
+    setActiveSlug(slug);
+  }
+
+  const placeRef = React.useRef<Place>(undefined);
+
+  React.useLayoutEffect(() => {
+    const place = takePlace();
+    const index = experiments.findIndex(
+      (experiment) => experiment.slug === place?.slug,
+    );
+    const shelf = shelfRef.current;
+    if (!place || index === -1 || !shelf) return;
+    playShelfSound("back");
+    placeRef.current = place;
+    shelf.scrollLeft = place.shelfScroll;
+    const card = shelf.querySelectorAll<HTMLElement>("a[href]")[index];
+    if (!card) return;
+    revealInShelf(shelf, card);
+    card.focus({ preventScroll: true });
+  }, [experiments]);
+
+  // Next.js scrolls a pushed route to the top in a parent layout effect, after this component's own.
+  React.useEffect(() => {
+    const place = placeRef.current;
+    if (place) window.scrollTo({ top: place.pageScroll, behavior: "instant" });
+  }, []);
+
+  React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (
         event.defaultPrevented ||
@@ -88,9 +146,19 @@ export function Launcher({ experiments }: LauncherProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [activeIndex]);
 
-  React.useEffect(() => {
-    if (takeLaunched()) playShelfSound("back");
-  }, []);
+  function onOpen(slug: string) {
+    playShelfSound("launch");
+    const place: Place = {
+      slug,
+      shelfScroll: shelfRef.current?.scrollLeft ?? 0,
+      pageScroll: window.scrollY,
+    };
+    lastPlace = place;
+    window.history.replaceState(
+      { ...window.history.state, [placeKey]: place },
+      "",
+    );
+  }
 
   function onPage(direction: 1 | -1) {
     const shelf = shelfRef.current;
@@ -108,15 +176,10 @@ export function Launcher({ experiments }: LauncherProps) {
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 pt-6 pb-10 sm:gap-16 sm:px-8 sm:pt-8">
         <header className="flex items-center justify-between gap-6 border-b border-border pb-5">
-          <p className="flex items-center gap-3 font-display text-[22px] leading-[26px] tracking-[-0.03em]">
-            <Mark className="size-[30px] shrink-0" />
-            UI Arcade
+          <p className="flex h-[26px] items-center text-[14px] sm:text-[21px]">
+            <Logo />
           </p>
           <nav aria-label="Links" className="flex items-center gap-6">
-            <SoundToggle
-              isOn={isSoundEnabled}
-              onPressedChange={onSoundChange}
-            />
             <a
               href="https://github.com/sadmann7/ui-arcade"
               className="font-ui text-sm leading-[18px] font-medium text-secondary-foreground hover:text-foreground"
@@ -203,7 +266,8 @@ export function Launcher({ experiments }: LauncherProps) {
                       key={experiment.slug}
                       experiment={experiment}
                       isActive={experiment.slug === active.slug}
-                      onActivate={() => setActiveSlug(experiment.slug)}
+                      onActivate={(card) => onActivate(experiment.slug, card)}
+                      onOpen={() => onOpen(experiment.slug)}
                     />
                   ))}
                 </Toolbar>
@@ -214,7 +278,10 @@ export function Launcher({ experiments }: LauncherProps) {
                     </p>
                   ))}
                 </div>
-                <Detail experiment={active} />
+                <Detail
+                  experiment={active}
+                  onOpen={() => onOpen(active.slug)}
+                />
               </>
             ) : (
               <p className="font-ui text-base text-muted-foreground">
@@ -240,6 +307,16 @@ export function Launcher({ experiments }: LauncherProps) {
   );
 }
 
+interface Place {
+  slug: string;
+  shelfScroll: number;
+  pageScroll: number;
+}
+
+const placeKey = "launcherPlace";
+
+let lastPlace: Place | undefined;
+
 function onShelfFocus(event: React.FocusEvent<HTMLDivElement>) {
   if (!event.target.matches(":focus-visible")) return;
   const from = event.relatedTarget;
@@ -247,20 +324,59 @@ function onShelfFocus(event: React.FocusEvent<HTMLDivElement>) {
   playShelfSound(isMove ? "move" : "select");
 }
 
-function onLaunch(event: React.MouseEvent) {
-  if (
-    event.button === 0 &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.shiftKey
-  )
-    playShelfSound("launch");
+function takePlace(): Place | undefined {
+  const state: unknown = window.history.state;
+  let place = lastPlace;
+  lastPlace = undefined;
+  if (state && typeof state === "object" && placeKey in state) {
+    const { [placeKey]: saved, ...rest } = state;
+    place = saved as Place;
+    window.history.replaceState(rest, "");
+  }
+  return place;
 }
 
-function onSoundChange(isOn: boolean) {
-  setSoundOn(isOn);
-  if (isOn) playShelfSound("select");
+function isInView(
+  shelf: HTMLElement,
+  card: HTMLElement,
+  mode: "whole" | "center",
+) {
+  const shelfBox = shelf.getBoundingClientRect();
+  const style = getComputedStyle(shelf);
+  const left =
+    shelfBox.left +
+    (Number.parseFloat(style.getPropertyValue("--fade-before")) || 0);
+  const right =
+    shelfBox.right -
+    (Number.parseFloat(style.getPropertyValue("--fade-after")) || 0);
+  const cardBox = card.getBoundingClientRect();
+  if (mode === "whole") {
+    return cardBox.left >= left - 1 && cardBox.right <= right + 1;
+  }
+  const center = cardBox.left + cardBox.width / 2;
+  return center >= left && center <= right;
+}
+
+function revealInShelf(shelf: HTMLElement, card: HTMLElement) {
+  const shelfBox = shelf.getBoundingClientRect();
+  const cardBox = card.getBoundingClientRect();
+  const padding =
+    Number.parseFloat(getComputedStyle(shelf).scrollPaddingLeft) || 0;
+  const snapTo = (box: DOMRect) =>
+    shelf.scrollLeft + box.left - shelfBox.left - padding;
+  if (cardBox.left < shelfBox.left) {
+    shelf.scrollLeft = snapTo(cardBox);
+    return;
+  }
+  if (cardBox.right <= shelfBox.right) return;
+  const needed = shelf.scrollLeft + cardBox.right - shelfBox.right;
+  for (const other of shelf.querySelectorAll<HTMLElement>("a[href]")) {
+    const target = snapTo(other.getBoundingClientRect());
+    if (target >= needed - 1) {
+      shelf.scrollLeft = target;
+      return;
+    }
+  }
 }
 
 const browseSteps: Record<string, number> = {
@@ -275,19 +391,24 @@ const cartridgeShape =
 interface CartridgeProps {
   experiment: Experiment;
   isActive: boolean;
-  onActivate: () => void;
+  onActivate: (card: HTMLElement) => void;
+  onOpen: () => void;
 }
 
-function Cartridge({ experiment, isActive, onActivate }: CartridgeProps) {
+function Cartridge({
+  experiment,
+  isActive,
+  onActivate,
+  onOpen,
+}: CartridgeProps) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
 
   return (
     <ToolbarLink
-      render={<Link href={`/${experiment.slug}`} />}
+      render={<Link href={`/${experiment.slug}`} onNavigate={onOpen} />}
       aria-describedby={`launcher-${experiment.slug}`}
       data-active={isActive ? "" : undefined}
-      onFocus={onActivate}
-      onClick={onLaunch}
+      onFocus={(event) => onActivate(event.currentTarget)}
       className="group relative flex h-[272px] w-[196px] shrink-0 snap-start outline-none after:absolute after:inset-x-0 after:-bottom-3 after:h-[3px] after:bg-ring after:opacity-0 focus-visible:after:opacity-100 data-active:-translate-y-4 motion-safe:transition-[translate] motion-safe:duration-200"
     >
       <span
@@ -355,39 +476,12 @@ function ShelfButton({ children, ...props }: React.ComponentProps<"button">) {
   );
 }
 
-interface SoundToggleProps {
-  isOn: boolean;
-  onPressedChange: (isOn: boolean) => void;
+interface DetailProps {
+  experiment: Experiment;
+  onOpen: () => void;
 }
 
-function SoundToggle({ isOn, onPressedChange }: SoundToggleProps) {
-  return (
-    <Toggle
-      pressed={isOn}
-      onPressedChange={onPressedChange}
-      className="flex items-center gap-2 font-ui text-sm leading-[18px] font-medium text-secondary-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:underline data-pressed:text-primary"
-    >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        className="size-4"
-      >
-        <path d="M2.5 6h2.5l3.5-3v10l-3.5-3h-2.5z" />
-        {isOn ? (
-          <path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9" />
-        ) : (
-          <path d="m11 6 3.5 4m0-4L11 10" />
-        )}
-      </svg>
-      Sound
-    </Toggle>
-  );
-}
-
-function Detail({ experiment }: { experiment: Experiment }) {
+function Detail({ experiment, onOpen }: DetailProps) {
   const preview = previews[experiment.slug] ?? fallbackPreview;
 
   return (
@@ -405,7 +499,7 @@ function Detail({ experiment }: { experiment: Experiment }) {
       </div>
       <Link
         href={`/${experiment.slug}`}
-        onClick={onLaunch}
+        onNavigate={onOpen}
         className="flex h-11 items-center gap-2.5 bg-primary px-[18px] font-ui text-sm leading-[18px] font-semibold text-primary-foreground hover:bg-ring"
       >
         Play <span className="sr-only">{experiment.title}</span>

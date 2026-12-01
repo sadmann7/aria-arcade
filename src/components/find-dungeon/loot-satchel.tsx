@@ -205,7 +205,7 @@ export function LootSatchel({
     if (!item) return;
     const parent = getLootParent(lootRows, value);
     if (parent === BRANCH_ROOM_LOOT) {
-      reorderController.lootToSatchel(value);
+      reorderController.pack(value);
       return;
     }
     if (parent === BRANCH_SATCHEL && item.kind === "healing") {
@@ -453,7 +453,7 @@ export function LootSatchel({
           focusableWhenDisabled
           onClick={() => {
             if (selectedLootId && canPackSelected) {
-              reorderController.lootToSatchel(selectedLootId);
+              reorderController.pack(selectedLootId);
             }
           }}
           className="flex-1 rounded-control border border-primary/45 bg-primary/18 px-2 py-1.5 font-ui text-[11px] leading-4 font-semibold whitespace-nowrap text-foreground transition-colors hover:bg-primary/28 data-disabled:cursor-not-allowed data-disabled:border-divider data-disabled:bg-white/4 data-disabled:text-muted-foreground"

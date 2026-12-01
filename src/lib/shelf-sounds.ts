@@ -1,53 +1,25 @@
 export type ShelfSound = "move" | "select" | "launch" | "back";
 
-const storageKey = "ui-arcade:shelf-sound";
 const moveGapMs = 120;
+const afterBackMs = 300;
 
-const listeners = new Set<() => void>();
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 let lastMoveAt = -Infinity;
-let hasLaunched = false;
-
-export function subscribeSound(listener: () => void) {
-  listeners.add(listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", listener);
-  };
-}
-
-export function isSoundOn() {
-  try {
-    return window.localStorage.getItem(storageKey) === "on";
-  } catch {
-    return false;
-  }
-}
-
-export function setSoundOn(isOn: boolean) {
-  try {
-    window.localStorage.setItem(storageKey, isOn ? "on" : "off");
-  } catch {}
-  for (const listener of listeners) listener();
-}
-
-export function takeLaunched() {
-  const launched = hasLaunched;
-  hasLaunched = false;
-  return launched;
-}
+let lastBackAt = -Infinity;
 
 export function playShelfSound(sound: ShelfSound) {
-  if (sound === "launch") hasLaunched = true;
-  if (!isSoundOn()) return;
+  if (typeof window === "undefined") return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive)
+    return;
+  const now = performance.now();
   if (sound === "move") {
-    const now = performance.now();
     if (now - lastMoveAt < moveGapMs) return;
     lastMoveAt = now;
   }
+  if (sound === "select" && now - lastBackAt < afterBackMs) return;
+  if (sound === "back") lastBackAt = now;
   const ctx = ensureContext();
   if (!ctx || !output) return;
   const at = ctx.currentTime + 0.005;
@@ -55,7 +27,6 @@ export function playShelfSound(sound: ShelfSound) {
 }
 
 function ensureContext() {
-  if (typeof window === "undefined") return null;
   if (!context) {
     try {
       context = new AudioContext();

@@ -36,7 +36,7 @@ export interface TerminalGridController {
     startCol: number,
     endRow: number,
     endCol: number,
-  ) => boolean;
+  ) => true | string;
   clearSelection: () => boolean;
   reset: () => void;
   copySelection: () => TerminalCopyPayload | null;
@@ -148,6 +148,14 @@ function keyToShellData(event: KeyboardEvent): string | null {
   if (event.key === "ArrowLeft") return "\x1b[D";
   if (event.key.length === 1) return event.key;
   return null;
+}
+
+function fits(value: unknown, count: number): value is number {
+  return (
+    Number.isInteger(value) &&
+    (value as number) >= 0 &&
+    (value as number) < count
+  );
 }
 
 export const terminalGrid = definePrimitive({
@@ -301,8 +309,28 @@ export const terminalGrid = definePrimitive({
       }
     };
 
-    const focusCell = (cell: GridCell) =>
-      grid.focus(cell, { reason: "imperative" });
+    const checkCell = (row: unknown, col: unknown): GridCell => {
+      const { rows, columns } = context.options();
+      if (!fits(row, rows) || !fits(col, columns)) {
+        throw new Error(
+          rows === 0
+            ? "The terminal has no rows yet."
+            : `The terminal has rows 0 to ${rows - 1} and columns 0 to ${columns - 1}, so it has no cell at row ${JSON.stringify(row)}, column ${JSON.stringify(col)}.`,
+        );
+      }
+      return { row, col };
+    };
+
+    const focusCell = (cell: GridCell) => {
+      if (typeof cell !== "object" || cell === null) {
+        throw new Error(
+          `focusCell takes a cell like { row: 0, col: 0 }, not ${JSON.stringify(cell)}.`,
+        );
+      }
+      return grid.focus(checkCell(cell.row, cell.col), {
+        reason: "imperative",
+      });
+    };
 
     const selectRange = (
       startRow: number,
@@ -310,22 +338,14 @@ export const terminalGrid = definePrimitive({
       endRow: number,
       endCol: number,
     ) => {
-      const maxRow = Math.max(0, context.options().rows - 1);
-      const maxCol = Math.max(0, context.options().columns - 1);
-      const anchor = {
-        row: Math.max(0, Math.min(maxRow, startRow)),
-        col: Math.max(0, Math.min(maxCol, startCol)),
-      };
-      const end = {
-        row: Math.max(0, Math.min(maxRow, endRow)),
-        col: Math.max(0, Math.min(maxCol, endCol)),
-      };
+      const anchor = checkCell(startRow, startCol);
+      const end = checkCell(endRow, endCol);
       context.store.set({ active: anchor });
       const selected = range.select({ anchor, end }, { reason: "imperative" });
       if (!selected) emitSelection();
       revealCell(anchor);
       context.options().virtualizer.refresh();
-      return selected;
+      return selected || "That range is already selected, so nothing changed.";
     };
 
     const clearSelection = () => range.select(null, { reason: "imperative" });

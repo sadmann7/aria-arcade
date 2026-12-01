@@ -52,7 +52,6 @@ beforeEach(() => {
   starts = 0;
   contexts = 0;
   now = 1000;
-  window.localStorage.clear();
   vi.stubGlobal("AudioContext", FakeAudioContext);
   vi.spyOn(performance, "now").mockImplementation(() => now);
 });
@@ -62,54 +61,44 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("stays silent until sound is turned on", async () => {
+function played(
+  sounds: typeof import("./shelf-sounds"),
+  sound: "move" | "select" | "launch" | "back",
+) {
+  const before = starts;
+  sounds.playShelfSound(sound);
+  return starts > before;
+}
+
+it("plays without any setting once the page has had a gesture", async () => {
   const sounds = await load();
-  expect(sounds.isSoundOn()).toBe(false);
+  expect(played(sounds, "launch")).toBe(true);
+  expect(contexts).toBe(1);
+});
+
+it("waits for the first click or key press before making a sound", async () => {
+  vi.stubGlobal("navigator", { userActivation: { hasBeenActive: false } });
+  const sounds = await load();
   sounds.playShelfSound("move");
   sounds.playShelfSound("launch");
   expect(contexts).toBe(0);
-
-  sounds.setSoundOn(true);
-  sounds.playShelfSound("move");
-  expect(contexts).toBe(1);
-  expect(starts).toBeGreaterThan(0);
-});
-
-it("remembers the choice between visits", async () => {
-  (await load()).setSoundOn(true);
-  expect((await load()).isSoundOn()).toBe(true);
-  (await load()).setSoundOn(false);
-  expect((await load()).isSoundOn()).toBe(false);
-});
-
-it("tells subscribers when sound is turned on or off", async () => {
-  const sounds = await load();
-  const listener = vi.fn();
-  const unsubscribe = sounds.subscribeSound(listener);
-  sounds.setSoundOn(true);
-  expect(listener).toHaveBeenCalledOnce();
-  unsubscribe();
-  sounds.setSoundOn(false);
-  expect(listener).toHaveBeenCalledOnce();
 });
 
 it("plays one move at most every 120ms while an arrow key is held", async () => {
   const sounds = await load();
-  sounds.setSoundOn(true);
   let moves = 0;
   for (let repeat = 0; repeat < 30; repeat++) {
-    const before = starts;
-    sounds.playShelfSound("move");
-    if (starts > before) moves++;
+    if (played(sounds, "move")) moves++;
     now += 33;
   }
   expect(moves).toBe(8);
 });
 
-it("ejects only when coming back from a launch", async () => {
+it("keeps the restored cartridge's focus from blipping over the eject", async () => {
   const sounds = await load();
-  expect(sounds.takeLaunched()).toBe(false);
-  sounds.playShelfSound("launch");
-  expect(sounds.takeLaunched()).toBe(true);
-  expect(sounds.takeLaunched()).toBe(false);
+  expect(played(sounds, "back")).toBe(true);
+  now += 50;
+  expect(played(sounds, "select")).toBe(false);
+  now += 300;
+  expect(played(sounds, "select")).toBe(true);
 });
