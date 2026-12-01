@@ -56,7 +56,7 @@ export function Shell({
   const closeRef = React.useRef<HTMLButtonElement>(null);
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col gap-[18px] overflow-x-clip px-4 pt-5 pb-6 sm:px-7 lg:h-dvh lg:min-h-[44rem]">
+    <main className="relative isolate flex min-h-dvh flex-col gap-[18px] overflow-x-clip px-4 pt-5 pb-6 sm:px-7 xl:h-dvh xl:min-h-[44rem]">
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 items-center gap-3.5">
           <Link
@@ -118,7 +118,7 @@ export function Shell({
         }}
         className="contents"
       >
-        <div className="silk-stage flex flex-1 flex-col gap-6 rounded-stage p-4 sm:p-6 lg:min-h-0 lg:flex-row">
+        <div className="silk-stage flex flex-1 flex-col gap-6 rounded-stage p-4 sm:p-6 lg:flex-row xl:min-h-0">
           <div className={`flex min-w-0 flex-1 ${stageClassName ?? ""}`}>
             {children}
           </div>
