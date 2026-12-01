@@ -147,16 +147,20 @@ describe("ShaderStudio", () => {
   test("refuses an agent's pass list that isn't a list of passes", async () => {
     render(<ShaderStudio />);
 
-    for (const args of [
-      [true],
-      ["Bloom Glow", false],
-      [["pass-bloom", "pass-unknown"]],
-    ]) {
+    for (const [args, message] of [
+      [[true], /takes a list, not true/],
+      [
+        [["pass-bloom", "pass-unknown"]],
+        /^No item "pass-unknown" in Pass hierarchy \(c\d+\)\.$/,
+      ],
+    ] as const) {
       const result = await agent.act({
-        steps: [{ ref: "Pass hierarchy", action: "setChecked", args }],
+        steps: [
+          { ref: "Pass hierarchy", action: "setChecked", args: [...args] },
+        ],
       });
       expect(result.ok, JSON.stringify(args)).toBe(false);
-      expect(result.error?.message).toMatch(/didn't take/);
+      expect(result.error?.message).toMatch(message);
     }
 
     expect(screen.getByText("Passes").nextElementSibling?.textContent).toBe(
@@ -181,6 +185,41 @@ describe("ShaderStudio", () => {
     expect(screen.getByText("Passes").nextElementSibling?.textContent).toBe(
       "1",
     );
+  });
+
+  test("refuses a pass name with a flag and tells the agent to send a list", async () => {
+    render(<ShaderStudio />);
+    const shaderAgent = (window as unknown as { shaderAgent: typeof agent })
+      .shaderAgent;
+    const passCount = () =>
+      screen.getByText("Passes").nextElementSibling?.textContent;
+
+    for (const args of [
+      ["Bloom Glow", false],
+      ["pass-bloom", true],
+      [["pass-bloom"], true],
+    ]) {
+      const result = await shaderAgent.act({
+        steps: [{ ref: "Pass hierarchy", action: "setChecked", args }],
+      });
+      expect(result.ok, JSON.stringify(args)).toBe(false);
+      expect(result.error?.message).toMatch(
+        /^setChecked on Pass hierarchy takes one argument, the list of passes that should be on, such as setChecked\(\["Bloom Glow", "CRT Scanlines"\]\), not 2 arguments\. Passes: Color Grade Uniforms, Bloom Glow, CRT Scanlines, Optical Vignette, Chromatic Shift\.$/,
+      );
+      expect(passCount()).toBe("4");
+    }
+
+    const result = await shaderAgent.act({
+      steps: [
+        {
+          ref: "Pass hierarchy",
+          action: "setChecked",
+          args: [["Bloom Glow", "Optical Vignette"]],
+        },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(passCount()).toBe("2");
   });
 
   test("marks a partly checked branch's checkbox as indeterminate", () => {

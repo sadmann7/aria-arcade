@@ -313,6 +313,25 @@ describe("MotionEditor", () => {
     expect(cameraLayers()).toHaveLength(4);
   });
 
+  test("refuses an agent that selects a span the keyframe tracks don't have", async () => {
+    render(<MotionEditor />);
+    const selected = () =>
+      agent.snapshot().find((entry) => entry.label === "Keyframe tracks")
+        ?.value;
+    const before = selected();
+
+    const result = await agent.act({
+      steps: [
+        { ref: "Keyframe tracks", action: "setValue", args: ["zzz-unknown"] },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error?.message).toMatch(
+      /^No item "zzz-unknown" in Keyframe tracks \(c\d+\)\. Its items: /,
+    );
+    expect(selected()).toBe(before);
+  });
+
   test("applies a layer's easing to every span in it", async () => {
     const user = userEvent.setup();
     render(<MotionEditor />);

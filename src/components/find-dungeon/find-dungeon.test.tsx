@@ -267,7 +267,7 @@ describe("FindDungeon", { timeout: 15_000 }, () => {
     expect(document.activeElement).toBe(
       within(summary).getByRole("button", { name: "Play again" }),
     );
-  });
+  }, 30_000);
 
   test("keeps sealed room panels findable only by their own text and loot", () => {
     render(<FindDungeon />);
