@@ -4,8 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { experiments } from "@/lib/experiments";
+import { playShelfSound } from "@/lib/shelf-sounds";
 
 import { Launcher } from "./launcher";
+
+vi.mock("@/lib/shelf-sounds", () => ({ playShelfSound: vi.fn() }));
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -265,4 +268,13 @@ it("says so when there are no experiments", () => {
   render(<Launcher experiments={[]} />);
   expect(screen.getByText("No experiments yet.")).not.toBeNull();
   expect(screen.queryByRole("toolbar")).toBeNull();
+});
+
+it("blips when the shelf gets keyboard focus and on each move", async () => {
+  const user = userEvent.setup();
+  render(<Launcher experiments={experiments} />);
+
+  await user.keyboard("{ArrowRight}");
+  await user.keyboard("{ArrowRight}");
+  expect(vi.mocked(playShelfSound).mock.calls).toEqual([["select"], ["move"]]);
 });
