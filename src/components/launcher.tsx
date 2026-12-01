@@ -6,6 +6,8 @@ import * as React from "react";
 
 import type { Experiment } from "@/lib/experiments";
 
+import { playShelfSound } from "@/lib/shelf-sounds";
+
 import { Logo } from "./mark";
 import { fallbackPreview, previews } from "./previews";
 
@@ -105,6 +107,7 @@ export function Launcher({ experiments }: LauncherProps) {
     );
     const shelf = shelfRef.current;
     if (!place || index === -1 || !shelf) return;
+    playShelfSound("back");
     placeRef.current = place;
     shelf.scrollLeft = place.shelfScroll;
     const card = shelf.querySelectorAll<HTMLElement>("a[href]")[index];
@@ -144,6 +147,7 @@ export function Launcher({ experiments }: LauncherProps) {
   }, [activeIndex]);
 
   function onOpen(slug: string) {
+    playShelfSound("launch");
     const place: Place = {
       slug,
       shelfScroll: shelfRef.current?.scrollLeft ?? 0,
@@ -252,6 +256,7 @@ export function Launcher({ experiments }: LauncherProps) {
                 <Toolbar
                   ref={shelfRef}
                   aria-label="Experiments"
+                  onFocus={onShelfFocus}
                   data-has-before={overflow.hasBefore ? "" : undefined}
                   data-has-after={overflow.hasAfter ? "" : undefined}
                   className="-mx-4 flex snap-x snap-proximity scroll-px-4 [scrollbar-width:thin] [scrollbar-color:var(--color-primary)_transparent] items-end gap-6 overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_var(--fade-before),black_calc(100%-var(--fade-after)),transparent)] px-4 pt-6 pb-4 [--fade-after:0px] [--fade-before:0px] data-has-after:[--fade-after:64px] data-has-before:[--fade-before:64px] sm:-mx-2 sm:scroll-px-2 sm:px-2"
@@ -311,6 +316,13 @@ interface Place {
 const placeKey = "launcherPlace";
 
 let lastPlace: Place | undefined;
+
+function onShelfFocus(event: React.FocusEvent<HTMLDivElement>) {
+  if (!event.target.matches(":focus-visible")) return;
+  const from = event.relatedTarget;
+  const isMove = from instanceof Node && event.currentTarget.contains(from);
+  playShelfSound(isMove ? "move" : "select");
+}
 
 function takePlace(): Place | undefined {
   const state: unknown = window.history.state;
