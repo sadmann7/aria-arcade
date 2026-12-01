@@ -51,7 +51,7 @@ const inside: Tool[] = [
 const control = buttonVariants({
   variant: "ghost",
   className:
-    "min-h-0 cursor-pointer rounded-lg border-0 px-3 py-1.5 text-[13px] text-foreground hover:not-disabled:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-muted aria-disabled:cursor-default aria-disabled:text-muted-foreground aria-disabled:opacity-60 aria-disabled:hover:not-disabled:bg-transparent",
+    "min-h-0 cursor-pointer rounded-lg border-0 px-3 py-1.5 text-[13px] max-[1100px]:px-2 text-foreground hover:not-disabled:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-muted aria-disabled:cursor-default aria-disabled:text-muted-foreground aria-disabled:opacity-60 aria-disabled:hover:not-disabled:bg-transparent",
 });
 
 const group = "flex flex-wrap items-center justify-center gap-1";
