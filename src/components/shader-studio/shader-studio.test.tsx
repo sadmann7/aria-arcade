@@ -187,22 +187,39 @@ describe("ShaderStudio", () => {
     );
   });
 
-  test.fails("refuses a pass label with a checked flag instead of checking only that pass", async () => {
+  test("refuses a pass name with a flag and tells the agent to send a list", async () => {
     render(<ShaderStudio />);
+    const shaderAgent = (window as unknown as { shaderAgent: typeof agent })
+      .shaderAgent;
+    const passCount = () =>
+      screen.getByText("Passes").nextElementSibling?.textContent;
 
-    const result = await agent.act({
+    for (const args of [
+      ["Bloom Glow", false],
+      ["pass-bloom", true],
+      [["pass-bloom"], true],
+    ]) {
+      const result = await shaderAgent.act({
+        steps: [{ ref: "Pass hierarchy", action: "setChecked", args }],
+      });
+      expect(result.ok, JSON.stringify(args)).toBe(false);
+      expect(result.error?.message).toMatch(
+        /^setChecked on Pass hierarchy takes one argument, the list of passes that should be on, such as setChecked\(\["Bloom Glow", "CRT Scanlines"\]\), not 2 arguments\. Passes: Color Grade Uniforms, Bloom Glow, CRT Scanlines, Optical Vignette, Chromatic Shift\.$/,
+      );
+      expect(passCount()).toBe("4");
+    }
+
+    const result = await shaderAgent.act({
       steps: [
         {
           ref: "Pass hierarchy",
           action: "setChecked",
-          args: ["Bloom Glow", false],
+          args: [["Bloom Glow", "Optical Vignette"]],
         },
       ],
     });
-    expect(result.ok).toBe(false);
-    expect(screen.getByText("Passes").nextElementSibling?.textContent).toBe(
-      "4",
-    );
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(passCount()).toBe("2");
   });
 
   test("marks a partly checked branch's checkbox as indeterminate", () => {
