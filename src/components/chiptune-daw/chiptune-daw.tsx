@@ -346,17 +346,17 @@ export function ChiptuneDaw() {
           <ResizablePanel
             id="daw-top"
             minSize={30}
-            className="flex min-h-0 flex-col overflow-hidden"
+            className="flex min-h-0 flex-col overflow-hidden max-md:flex-none!"
           >
             <Resizable
               aria-label="Arrangement and mixer"
               defaultLayout={[58, 42]}
-              className="flex min-h-0 flex-1 gap-2"
+              className="flex min-h-0 flex-1 gap-2 max-md:flex-col!"
             >
               <ResizablePanel
                 id="daw-arrangement"
                 minSize={32}
-                className="silk-glass flex min-h-0 flex-col gap-2.5 overflow-hidden rounded-card p-3"
+                className="silk-glass flex min-h-0 flex-col gap-2.5 overflow-hidden rounded-card p-3 max-md:flex-none!"
               >
                 <Arrangement
                   pattern={pattern}
@@ -368,7 +368,7 @@ export function ChiptuneDaw() {
 
               <ResizableHandle
                 aria-label="Resize mixer"
-                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary max-md:hidden"
               >
                 <span
                   aria-hidden="true"
@@ -379,7 +379,7 @@ export function ChiptuneDaw() {
               <ResizablePanel
                 id="daw-mixer"
                 minSize={28}
-                className="silk-glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-card p-3"
+                className="silk-glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-card p-3 max-md:flex-none!"
               >
                 <Mixer
                   presetId={findPresetByPattern(pattern)?.value ?? null}
@@ -405,7 +405,7 @@ export function ChiptuneDaw() {
 
           <ResizableHandle
             aria-label="Resize sequencer"
-            className="flex h-2 shrink-0 cursor-row-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+            className="flex h-2 shrink-0 cursor-row-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary max-md:hidden"
           >
             <span
               aria-hidden="true"
@@ -416,7 +416,7 @@ export function ChiptuneDaw() {
           <ResizablePanel
             id="daw-sequencer"
             minSize={28}
-            className="silk-glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-card p-3"
+            className="silk-glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-card p-3 max-md:flex-none!"
           >
             <Sequencer
               pattern={pattern}

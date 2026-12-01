@@ -274,12 +274,12 @@ export function ShaderStudio() {
         <Resizable
           aria-label="Studio layout"
           defaultLayout={[27, 45, 28]}
-          className="flex min-h-0 flex-1 gap-2"
+          className="flex min-h-0 flex-1 gap-2 max-md:flex-col!"
         >
           <ResizablePanel
             id="shader-left"
             minSize={20}
-            className="silk-glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-card p-3"
+            className="silk-glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-card p-3 max-md:flex-none!"
           >
             <div className="flex flex-col gap-1.5">
               <h2
@@ -361,7 +361,7 @@ export function ShaderStudio() {
 
           <ResizableHandle
             aria-label="Resize preview stage"
-            className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+            className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary max-md:hidden"
           >
             <span
               aria-hidden="true"
@@ -372,7 +372,7 @@ export function ShaderStudio() {
           <ResizablePanel
             id="shader-center"
             minSize={30}
-            className="silk-glass flex min-h-0 flex-col gap-3 overflow-hidden rounded-card p-3"
+            className="silk-glass flex min-h-0 flex-col gap-3 overflow-hidden rounded-card p-3 max-md:flex-none!"
           >
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -456,7 +456,7 @@ export function ShaderStudio() {
 
           <ResizableHandle
             aria-label="Resize uniforms rack"
-            className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+            className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary max-md:hidden"
           >
             <span
               aria-hidden="true"
@@ -467,7 +467,7 @@ export function ShaderStudio() {
           <ResizablePanel
             id="shader-right"
             minSize={22}
-            className="silk-glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-card p-3"
+            className="silk-glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-card p-3 max-md:flex-none!"
           >
             <UniformsRack
               uniforms={uniforms}
