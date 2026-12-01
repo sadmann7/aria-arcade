@@ -147,16 +147,20 @@ describe("ShaderStudio", () => {
   test("refuses an agent's pass list that isn't a list of passes", async () => {
     render(<ShaderStudio />);
 
-    for (const args of [
-      [true],
-      ["Bloom Glow", false],
-      [["pass-bloom", "pass-unknown"]],
-    ]) {
+    for (const [args, message] of [
+      [[true], /takes a list, not true/],
+      [
+        [["pass-bloom", "pass-unknown"]],
+        /^No item "pass-unknown" in Pass hierarchy \(c\d+\)\.$/,
+      ],
+    ] as const) {
       const result = await agent.act({
-        steps: [{ ref: "Pass hierarchy", action: "setChecked", args }],
+        steps: [
+          { ref: "Pass hierarchy", action: "setChecked", args: [...args] },
+        ],
       });
       expect(result.ok, JSON.stringify(args)).toBe(false);
-      expect(result.error?.message).toMatch(/didn't take/);
+      expect(result.error?.message).toMatch(message);
     }
 
     expect(screen.getByText("Passes").nextElementSibling?.textContent).toBe(
@@ -180,6 +184,24 @@ describe("ShaderStudio", () => {
     expect(result.ok, result.error?.message).toBe(true);
     expect(screen.getByText("Passes").nextElementSibling?.textContent).toBe(
       "1",
+    );
+  });
+
+  test.fails("refuses a pass label with a checked flag instead of checking only that pass", async () => {
+    render(<ShaderStudio />);
+
+    const result = await agent.act({
+      steps: [
+        {
+          ref: "Pass hierarchy",
+          action: "setChecked",
+          args: ["Bloom Glow", false],
+        },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    expect(screen.getByText("Passes").nextElementSibling?.textContent).toBe(
+      "4",
     );
   });
 

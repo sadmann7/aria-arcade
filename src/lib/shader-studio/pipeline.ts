@@ -101,22 +101,6 @@ export const PASS_TREE: TreeItemData[] = [
   },
 ];
 
-function collectPassValues(items: TreeItemData[]): string[] {
-  return items.flatMap((item) => [
-    item.value,
-    ...collectPassValues(item.children ?? []),
-  ]);
-}
-
-const PASS_VALUES = new Set(collectPassValues(PASS_TREE));
-
-export function isPassList(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.every((pass) => typeof pass === "string" && PASS_VALUES.has(pass))
-  );
-}
-
 export const UNIFORM_TRIGGERS = [
   { value: "u_primary", label: "u_primary", keywords: ["color", "main"] },
   { value: "u_accent", label: "u_accent", keywords: ["color", "secondary"] },

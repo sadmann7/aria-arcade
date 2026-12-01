@@ -410,6 +410,24 @@ describe("TimeLoop", () => {
     });
   });
 
+  test("refuses an agent that selects a span the loop tracks don't have", async () => {
+    render(<TimeLoop />);
+    const selected = () =>
+      agent.snapshot().find((entry) => entry.label === "Loop tracks")?.value;
+    const before = selected();
+
+    const result = await agent.act({
+      steps: [
+        { ref: "Loop tracks", action: "setValue", args: ["zzz-unknown"] },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error?.message).toMatch(
+      /^No item "zzz-unknown" in Loop tracks \(c\d+\)\. Its items: /,
+    );
+    expect(selected()).toBe(before);
+  });
+
   test("gates Reset room with data-agent-confirm once ghosts or progress exist", async () => {
     const user = userEvent.setup();
     render(<TimeLoop />);

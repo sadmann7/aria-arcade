@@ -49,7 +49,6 @@ import {
   compileShaderPipeline,
   DEFAULT_CROP,
   getTextureAsset,
-  isPassList,
   PASS_DIRECTIVES,
   PASS_TREE,
   presetConfirm,
@@ -296,10 +295,7 @@ export function ShaderStudio() {
                 mode="none"
                 checkStrategy="leaf"
                 checked={enabledPasses}
-                onCheckedChange={(next, details) => {
-                  if (isPassList(next)) setEnabledPasses(next);
-                  else details.cancel();
-                }}
+                onCheckedChange={setEnabledPasses}
                 expanded={expandedPasses}
                 onExpandedChange={setExpandedPasses}
                 className="flex flex-col gap-0.5"

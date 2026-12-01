@@ -182,6 +182,29 @@ describe("ChiptuneDaw", () => {
     expect(screen.getByText("148 BPM")).toBeDefined();
   });
 
+  test("refuses an agent that selects a span the arrangement timeline doesn't have", async () => {
+    render(<ChiptuneDaw />);
+    const selected = () =>
+      agent.snapshot().find((entry) => entry.label === "Arrangement timeline")
+        ?.value;
+    const before = selected();
+
+    const result = await agent.act({
+      steps: [
+        {
+          ref: "Arrangement timeline",
+          action: "setValue",
+          args: ["zzz-unknown"],
+        },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error?.message).toMatch(
+      /^No item "zzz-unknown" in Arrangement timeline \(c\d+\)\. Its items: /,
+    );
+    expect(selected()).toBe(before);
+  });
+
   test("reports a jam's changes to agents and drops the stale preset name", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<ChiptuneDaw />);
