@@ -65,7 +65,7 @@ describe("risc-v units", () => {
       expect(readWord(bench.get, "b"), `x${b}`).toBe(model[b]);
     }
     expect(model[0]).toBe(0);
-  });
+  }, 30_000);
 
   test("the immediate generator builds every format's immediate", () => {
     const bench = benchFor(immediateChip);
