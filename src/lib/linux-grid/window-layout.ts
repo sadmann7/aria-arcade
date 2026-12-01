@@ -46,6 +46,85 @@ export function createMobileLayout(width: number): Record<WindowId, ResizeBox> {
   };
 }
 
+export const MOBILE_BREAKPOINT = 768;
+export const TILE_WIDTH = 1360;
+export const TILE_HEIGHT = 732;
+const GAP = 16;
+const INSPECTOR_MIN_WIDTH = 360;
+
+export function createTileLayout(
+  width: number,
+  height = TILE_HEIGHT,
+): Record<WindowId, ResizeBox> {
+  if (width < MOBILE_BREAKPOINT) return createMobileLayout(width);
+  const inner = Math.floor(width) - GAP * 3;
+  const inspectorWidth = Math.min(
+    TILE_LAYOUT.inspector.width,
+    Math.max(INSPECTOR_MIN_WIDTH, inner - TILE_LAYOUT.terminal.width),
+  );
+  const terminalWidth = Math.min(
+    TILE_LAYOUT.terminal.width,
+    inner - inspectorWidth,
+  );
+  const columnHeight = Math.min(
+    TILE_LAYOUT.inspector.height,
+    Math.floor(height) - GAP * 2,
+  );
+  const dmesgHeight = Math.max(
+    WINDOW_MIN_SIZE.dmesg.height,
+    Math.round(
+      (columnHeight * TILE_LAYOUT.dmesg.height) / TILE_LAYOUT.inspector.height,
+    ),
+  );
+  const terminalHeight = Math.max(
+    WINDOW_MIN_SIZE.terminal.height,
+    columnHeight - GAP - dmesgHeight,
+  );
+  return {
+    terminal: { x: GAP, y: GAP, width: terminalWidth, height: terminalHeight },
+    dmesg: {
+      x: GAP,
+      y: GAP + terminalHeight + GAP,
+      width: terminalWidth,
+      height: dmesgHeight,
+    },
+    inspector: {
+      x: GAP + terminalWidth + GAP,
+      y: GAP,
+      width: inspectorWidth,
+      height: Math.max(WINDOW_MIN_SIZE.inspector.height, columnHeight),
+    },
+  };
+}
+
+export function createCascadeLayout(
+  width: number,
+  height = TILE_HEIGHT,
+): Record<WindowId, ResizeBox> {
+  const next = { ...CASCADE_LAYOUT };
+  for (const id of WINDOW_IDS) {
+    const box = CASCADE_LAYOUT[id];
+    const boxWidth = Math.max(
+      WINDOW_MIN_SIZE[id].width,
+      Math.min(box.width, Math.floor(width) - GAP * 2),
+    );
+    const x = Math.max(
+      GAP / 2,
+      Math.min(box.x, Math.floor(width) - GAP - boxWidth),
+    );
+    const boxHeight = Math.max(
+      WINDOW_MIN_SIZE[id].height,
+      Math.min(box.height, Math.floor(height) - GAP * 2),
+    );
+    const y = Math.max(
+      GAP / 2,
+      Math.min(box.y, Math.floor(height) - GAP - boxHeight),
+    );
+    next[id] = { x, y, width: boxWidth, height: boxHeight };
+  }
+  return next;
+}
+
 export function positionsFromBoxes(
   boxes: Record<WindowId, ResizeBox>,
 ): Record<WindowId, MovePoint> {

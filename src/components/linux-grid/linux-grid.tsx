@@ -16,9 +16,8 @@ import { registerLinuxGridWebMcp } from "@/lib/linux-grid/agent";
 import { TERMINAL_COLS } from "@/lib/linux-grid/terminal-buffer";
 import { MISSING_ENGINE_BANNER } from "@/lib/linux-grid/v86-client";
 import {
-  createMobileLayout,
   DEFAULT_VIEWPORT,
-  TILE_LAYOUT,
+  MOBILE_BREAKPOINT,
   type WindowId,
 } from "@/lib/linux-grid/window-layout";
 
@@ -177,25 +176,19 @@ export function LinuxGrid() {
   React.useEffect(() => {
     const frame = canvasFrameRef.current;
     if (!frame || typeof ResizeObserver === "undefined") return;
-    const syncLayout = (width: number) => {
+    const syncLayout = () => {
+      const width = frame.clientWidth;
       if (width <= 0) return;
-      const nextKind = width < 768 ? "mobile" : "desktop";
-      if (layoutModeRef.current === nextKind) return;
-      layoutModeRef.current = nextKind;
-      if (nextKind === "mobile") {
-        canvasController.applyLayout(
-          createMobileLayout(width),
-          DEFAULT_VIEWPORT,
-        );
-      } else {
-        canvasController.applyLayout(TILE_LAYOUT, DEFAULT_VIEWPORT);
+      const nextKind = width < MOBILE_BREAKPOINT ? "mobile" : "desktop";
+      if (layoutModeRef.current === nextKind) {
+        canvasController.rearrange();
+        return;
       }
+      layoutModeRef.current = nextKind;
+      canvasController.tileWindows();
     };
-    syncLayout(frame.clientWidth);
-    const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width ?? frame.clientWidth;
-      syncLayout(width);
-    });
+    syncLayout();
+    const observer = new ResizeObserver(syncLayout);
     observer.observe(frame);
     return () => observer.disconnect();
   }, [canvasController]);
@@ -278,12 +271,7 @@ export function LinuxGrid() {
   };
 
   const handleTile = () => {
-    const width = canvasFrameRef.current?.clientWidth ?? 1280;
-    if (width > 0 && width < 768) {
-      canvasController.applyLayout(createMobileLayout(width), DEFAULT_VIEWPORT);
-    } else {
-      canvasController.tileWindows();
-    }
+    canvasController.tileWindows();
     announce("Tiled all three dialog windows.");
   };
 
