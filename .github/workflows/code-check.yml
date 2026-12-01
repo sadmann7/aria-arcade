@@ -10,6 +10,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+permissions:
+  contents: read
+
 env:
   FORCE_COLOR: 3
 
@@ -82,7 +85,6 @@ jobs:
     env:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       TARGET: ${{ github.event_name == 'push' && 'production' || 'preview' }}
       PROD_FLAG: ${{ github.event_name == 'push' && '--prod' || '' }}
     steps:
@@ -91,14 +93,20 @@ jobs:
       - uses: ./.github/setup
       - uses: ./.github/engine
 
-      # Vercel can't build the engine, so it gets a build made here.
+      - name: Pull project settings
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: pnpm dlx vercel@65.12.1 pull --yes --environment=$TARGET
+
+      # Vercel can't build the engine, so it gets a build made here, without
+      # the token, since the build runs every dependency's scripts.
       - name: Build
-        run: |
-          pnpm dlx vercel@65.12.1 pull --yes --environment=$TARGET
-          pnpm dlx vercel@65.12.1 build $PROD_FLAG
+        run: pnpm dlx vercel@65.12.1 build $PROD_FLAG
 
       - name: Deploy
         id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           pnpm dlx vercel@65.12.1 deploy --prebuilt $PROD_FLAG --archive=tgz | tee deploy.log
           echo "url=$(tail -n 1 deploy.log)" >> "$GITHUB_OUTPUT"
