@@ -19,6 +19,8 @@ function leafLabels(items: TreeItemData[]): string[] {
 
 const PASS_LABELS = leafLabels(PASS_TREE);
 
+// TODO: https://github.com/vercel-labs/ui/issues/1688
+// Remove this check once UI SDK refuses the extra argument itself.
 function checkPassList(step: AgentAction) {
   if (step.component !== "tree" || step.action !== "setChecked") return true;
   if (step.args.length === 1 && Array.isArray(step.args[0])) return true;
