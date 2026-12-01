@@ -393,17 +393,17 @@ export function TraceWorkbench() {
           <ResizablePanel
             id="trace-upper"
             minSize={35}
-            className="flex min-h-0 flex-col overflow-hidden"
+            className="flex min-h-0 flex-col overflow-hidden max-md:flex-none!"
           >
             <Resizable
               aria-label="Spans and payload"
               defaultLayout={[62, 38]}
-              className="flex min-h-0 flex-1 gap-2"
+              className="flex min-h-0 flex-1 gap-2 max-md:flex-col!"
             >
               <ResizablePanel
                 id="trace-waterfall-panel"
                 minSize={35}
-                className="silk-glass flex min-h-0 flex-col gap-2 overflow-hidden rounded-card p-3"
+                className="silk-glass flex min-h-0 flex-col gap-2 overflow-hidden rounded-card p-3 max-md:flex-none!"
               >
                 <SpanWaterfall
                   spans={filteredSpans}
@@ -417,7 +417,7 @@ export function TraceWorkbench() {
 
               <ResizableHandle
                 aria-label="Resize payload tree"
-                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary max-md:hidden"
               >
                 <span
                   aria-hidden="true"
@@ -428,7 +428,7 @@ export function TraceWorkbench() {
               <ResizablePanel
                 id="trace-payload-panel"
                 minSize={25}
-                className="silk-glass flex min-h-0 flex-col gap-2 overflow-hidden rounded-card p-3"
+                className="silk-glass flex min-h-0 flex-col gap-2 overflow-hidden rounded-card p-3 max-md:flex-none!"
               >
                 <PayloadInspector key={activeSpan?.value} span={activeSpan} />
               </ResizablePanel>
@@ -437,7 +437,7 @@ export function TraceWorkbench() {
 
           <ResizableHandle
             aria-label="Resize log tailer"
-            className="flex h-2 shrink-0 cursor-row-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+            className="flex h-2 shrink-0 cursor-row-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary max-md:hidden"
           >
             <span
               aria-hidden="true"
@@ -448,7 +448,7 @@ export function TraceWorkbench() {
           <ResizablePanel
             id="trace-logs-panel"
             minSize={22}
-            className="silk-glass flex min-h-0 flex-col gap-2 overflow-hidden rounded-card p-3"
+            className="silk-glass flex min-h-0 flex-col gap-2 overflow-hidden rounded-card p-3 max-md:flex-none!"
           >
             <LogTailer />
           </ResizablePanel>
