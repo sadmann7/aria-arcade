@@ -417,17 +417,17 @@ export function MotionEditor() {
           <ResizablePanel
             id="motion-top"
             minSize={32}
-            className="flex min-h-0 flex-col gap-2 overflow-hidden"
+            className="flex min-h-0 flex-col gap-2 overflow-hidden max-md:flex-none!"
           >
             <Resizable
               aria-label="Stage split"
               defaultLayout={[58, 42]}
-              className="flex min-h-0 flex-1 gap-2"
+              className="flex min-h-0 flex-1 gap-2 max-md:flex-col!"
             >
               <ResizablePanel
                 id="motion-stage"
                 minSize={35}
-                className="silk-glass flex min-h-0 flex-col gap-2 overflow-hidden rounded-card p-3"
+                className="silk-glass flex min-h-0 flex-col gap-2 overflow-hidden rounded-card p-3 max-md:flex-none!"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -476,7 +476,7 @@ export function MotionEditor() {
 
               <ResizableHandle
                 aria-label="Resize camera viewport"
-                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary max-md:hidden"
               >
                 <span
                   aria-hidden="true"
@@ -487,7 +487,7 @@ export function MotionEditor() {
               <ResizablePanel
                 id="motion-camera"
                 minSize={26}
-                className="silk-glass flex min-h-0 flex-col gap-2 overflow-y-auto rounded-card p-3"
+                className="silk-glass flex min-h-0 flex-col gap-2 overflow-y-auto rounded-card p-3 max-md:flex-none!"
               >
                 <CameraPanel
                   crop={cameraCrop}
@@ -502,7 +502,7 @@ export function MotionEditor() {
 
           <ResizableHandle
             aria-label="Resize keyframe tracks"
-            className="flex h-2 shrink-0 cursor-row-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary"
+            className="flex h-2 shrink-0 cursor-row-resize items-center justify-center rounded-full bg-white/5 hover:bg-primary/40 data-dragging:bg-primary max-md:hidden"
           >
             <span
               aria-hidden="true"
@@ -513,7 +513,7 @@ export function MotionEditor() {
           <ResizablePanel
             id="motion-bottom"
             minSize={28}
-            className="silk-glass flex min-h-0 flex-col gap-2.5 overflow-hidden rounded-card p-3"
+            className="silk-glass flex min-h-0 flex-col gap-2.5 overflow-hidden rounded-card p-3 max-md:flex-none!"
           >
             <KeyframeTracks
               layers={layers}
