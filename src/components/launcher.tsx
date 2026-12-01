@@ -6,7 +6,7 @@ import * as React from "react";
 
 import type { Experiment } from "@/lib/experiments";
 
-import { Mark } from "./mark";
+import { Logo } from "./mark";
 import { fallbackPreview, previews } from "./previews";
 
 interface LauncherProps {
@@ -172,9 +172,8 @@ export function Launcher({ experiments }: LauncherProps) {
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 pt-6 pb-10 sm:gap-16 sm:px-8 sm:pt-8">
         <header className="flex items-center justify-between gap-6 border-b border-border pb-5">
-          <p className="flex items-center gap-3 font-display text-[22px] leading-[26px] tracking-[-0.03em]">
-            <Mark className="size-[30px] shrink-0" />
-            UI Arcade
+          <p className="flex h-[26px] items-center text-[14px] sm:text-[21px]">
+            <Logo />
           </p>
           <nav aria-label="Links" className="flex items-center gap-6">
             <a
