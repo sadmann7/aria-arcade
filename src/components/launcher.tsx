@@ -174,11 +174,20 @@ export function Launcher({ experiments }: LauncherProps) {
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 pt-6 pb-10 sm:gap-16 sm:px-8 sm:pt-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pt-6 pb-10 sm:gap-10 sm:px-8 sm:pt-8">
         <header className="flex items-center justify-between gap-6 border-b border-border pb-5">
-          <p className="flex h-[26px] items-center text-[14px] sm:text-[21px]">
-            <Logo />
-          </p>
+          <div className="flex items-center gap-4">
+            <h1 className="flex h-[26px] items-center text-[14px] sm:text-[21px]">
+              <Logo />
+            </h1>
+            <span
+              aria-hidden="true"
+              className="h-4 w-px bg-border max-sm:hidden"
+            />
+            <p className="font-ui text-sm leading-[18px] text-muted-foreground max-sm:hidden">
+              Interfaces you can play with
+            </p>
+          </div>
           <nav aria-label="Links" className="flex items-center gap-6">
             <a
               href="https://github.com/sadmann7/ui-arcade"
@@ -189,26 +198,7 @@ export function Launcher({ experiments }: LauncherProps) {
           </nav>
         </header>
 
-        <main className="flex flex-col gap-12 sm:gap-14">
-          <section
-            aria-labelledby="launcher-title"
-            className="flex max-w-[1040px] flex-col gap-5"
-          >
-            <p className="font-mono text-xs leading-4 tracking-[0.14em] text-primary uppercase">
-              Browser tools · Agent demos · Toys
-            </p>
-            <h1
-              id="launcher-title"
-              className="font-display text-[44px] leading-[48px] tracking-[-0.04em] text-balance sm:text-[72px] sm:leading-[76px]"
-            >
-              Interfaces you can <span className="text-primary">play with</span>
-            </h1>
-            <p className="max-w-[640px] font-ui text-lg leading-7 text-pretty text-secondary-foreground sm:text-xl sm:leading-[30px]">
-              Each one stands on its own page. Pick a cartridge and press Enter
-              to play.
-            </p>
-          </section>
-
+        <main className="flex flex-col">
           <section
             aria-labelledby="launcher-experiments"
             className="flex flex-col gap-6"
