@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import { AnnouncerReset } from "@/components/announcer-reset";
+import { siteUrl } from "@/lib/site";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -18,10 +19,11 @@ const geistMono = Geist_Mono({
 const fontVariables = [geist, geistMono].map((font) => font.variable).join(" ");
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ui-arcade.com"),
+  metadataBase: new URL(siteUrl),
   title: { default: "UI Arcade", template: "%s · UI Arcade" },
   description:
     "Interfaces you can play with: browser tools, agent demos and toys, each on its own page.",
+  alternates: { canonical: "./" },
   openGraph: { siteName: "UI Arcade", type: "website" },
   twitter: { card: "summary_large_image" },
 };
